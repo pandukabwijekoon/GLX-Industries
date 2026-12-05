@@ -17,11 +17,16 @@ const settingsSchema = new mongoose.Schema({
     taxId: String,
     currency: {
         type: String,
-        default: 'LKR'
+        default: 'EUR'
     },
     currencySymbol: {
         type: String,
-        default: 'Rs.'
+        default: '€'
+    },
+    language: {
+        type: String,
+        enum: ['en', 'it'],
+        default: 'en'
     },
     managerSmsPhone: {
         type: String,
@@ -41,7 +46,7 @@ const settingsSchema = new mongoose.Schema({
     },
     defaultTaxRate: {
         type: Number,
-        default: 0
+        default: 22
     },
     lowStockThreshold: {
         type: Number,
@@ -49,7 +54,7 @@ const settingsSchema = new mongoose.Schema({
     },
     appHubPinnedPaths: {
         type: [String],
-        default: ['/invoices', '/customers', '/pos']
+        default: ['/manufacturing-products', '/invoices', '/customers', '/pos']
     },
     // Custom Print Templates
     invoiceCustomTemplateUrl: String,

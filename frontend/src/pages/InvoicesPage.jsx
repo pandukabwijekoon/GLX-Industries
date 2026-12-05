@@ -30,6 +30,7 @@ const paymentStatusVariant = {
 };
 
 import { usePermission } from '../hooks/usePermission';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function InvoicesPage() {
     const navigate = useNavigate();
@@ -102,7 +103,7 @@ export default function InvoicesPage() {
     const totalPages = data?.totalPages || 1;
     const aging = agingData?.data || { buckets: {}, counts: {}, totalOutstanding: 0 };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     const handleQuickPaySubmit = async (e) => {

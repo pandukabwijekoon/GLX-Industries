@@ -19,8 +19,9 @@ import { invoicesApi } from '../features/invoices/invoicesApi';
 import { billsApi } from '../features/bills/billsApi';
 import { useCreatePayment } from '../features/payments/usePayments';
 import AddBankAccountButton from '../components/finance/AddBankAccountButton';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
-const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
 export default function PaymentFormPage() {
     const navigate = useNavigate();
@@ -204,7 +205,7 @@ export default function PaymentFormPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <Input label="Payment Date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} />
-                                <Input label="Amount (LKR)" required type="number" step="0.01" min="0.01"
+                                <Input label={`Amount (${getActiveCurrCode()})`} required type="number" step="0.01" min="0.01"
                                     value={amount} onChange={(e) => setAmount(e.target.value)} />
                             </div>
 

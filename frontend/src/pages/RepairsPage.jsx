@@ -13,6 +13,7 @@ import EmptyState from '../components/ui/EmptyState';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useRepairs } from '../features/returns/useReturns';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     pending: 'default', in_progress: 'warning', awaiting_parts: 'warning',
@@ -28,7 +29,7 @@ export default function RepairsPage() {
     const { data, isLoading } = useRepairs(filters);
     const repairs = data?.data || [];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const columns = [

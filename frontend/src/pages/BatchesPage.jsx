@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import DynamicForm from '../components/ui/DynamicForm';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const BatchesPage = () => {
     const [batches, setBatches] = useState([]);
@@ -442,7 +443,7 @@ const BatchesPage = () => {
 
                                         <div className="w-32 text-right pb-2">
                                             <label className="block text-[10px] uppercase font-bold text-gray-400 mb-1">Cost</label>
-                                            <span className="text-sm font-semibold text-gray-800">LKR {machineCost.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                            <span className="text-sm font-semibold text-gray-800">{getActiveCurrSymbol()} {machineCost.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                         </div>
 
                                         <button
@@ -466,7 +467,7 @@ const BatchesPage = () => {
                                 return (
                                     <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-sm text-blue-800 flex justify-between items-center font-bold mt-2">
                                         <span>Total Machine Operation Cost:</span>
-                                        <span className="text-base text-blue-900">LKR {totalMachineCost.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                        <span className="text-base text-blue-900">{getActiveCurrSymbol()} {totalMachineCost.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                     </div>
                                 );
                             }

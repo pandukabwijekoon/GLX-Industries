@@ -12,6 +12,7 @@ import Select from '../components/ui/Select';
 import Textarea from '../components/ui/Textarea';
 import { useRepair, useStartRepair, useCompleteRepair } from '../features/returns/useReturns';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     pending: 'default', in_progress: 'warning', awaiting_parts: 'warning',
@@ -36,7 +37,7 @@ export default function RepairDetailPage() {
     const [notes, setNotes] = useState('');
 
     const repair = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     if (!repair) return <div className="py-16 text-center text-gray-500">Loading...</div>;
 

@@ -16,6 +16,7 @@ import Pagination from '../components/ui/Pagination';
 import EmptyState from '../components/ui/EmptyState';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { usePayments } from '../features/payments/usePayments';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function ChequeLedgerPage() {
     const navigate = useNavigate();
@@ -64,7 +65,7 @@ export default function ChequeLedgerPage() {
     const total = data?.total || 0;
     const totalPages = data?.totalPages || 1;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     // Calculate quick stats based on returned cheques (or all cheques in this search page)
@@ -126,7 +127,7 @@ export default function ChequeLedgerPage() {
         },
         { key: 'bankName', label: 'Bank', render: (r) => <span className="font-medium text-gray-700">{r.bankName || '—'}</span> },
         {
-            key: 'amount', label: 'Amount (LKR)',
+            key: 'amount', label: `Amount (${getActiveCurrCode()})`,
             render: (r) => <span className={`font-mono font-bold ${r.direction === 'received' ? 'text-emerald-600' : 'text-rose-600'}`}>
                 {r.direction === 'received' ? '+' : '-'}{fmt(r.amount)}
             </span>,

@@ -5,6 +5,7 @@ import {
     Activity, Calendar, Filter
 } from 'lucide-react';
 import api from '../api/axios';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function AnalyticsPage() {
     const [loading, setLoading] = useState(true);
@@ -117,7 +118,7 @@ export default function AnalyticsPage() {
                         </div>
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl font-bold text-slate-800">LKR {stats.revenue.toLocaleString()}</span>
+                        <span className="text-2xl font-bold text-slate-800">{getActiveCurrSymbol()} {stats.revenue.toLocaleString()}</span>
                         <span className="flex items-center text-xs font-medium text-emerald-600">
                             <ArrowUpRight className="w-3.5 h-3.5 mr-0.5" />
                             {stats.revenueChange}%
@@ -151,7 +152,7 @@ export default function AnalyticsPage() {
                         </div>
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl font-bold text-slate-800">LKR {stats.expenses.toLocaleString()}</span>
+                        <span className="text-2xl font-bold text-slate-800">{getActiveCurrSymbol()} {stats.expenses.toLocaleString()}</span>
                         <span className="flex items-center text-xs font-medium text-rose-600">
                             <ArrowDownRight className="w-3.5 h-3.5 mr-0.5" />
                             {stats.expensesChange}%

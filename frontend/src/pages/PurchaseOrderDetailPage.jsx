@@ -13,6 +13,7 @@ import QaApprovalModal from '../features/purchaseOrders/QaApprovalModal';
 import SendGrnSmsModal from '../features/purchaseOrders/SendGrnSmsModal';
 import { usePurchaseOrder, useChangePoStatus, useApproveGrnQA } from '../features/purchaseOrders/usePurchaseOrders';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', pending_approval: 'warning', approved: 'info',
@@ -57,7 +58,7 @@ export default function PurchaseOrderDetailPage() {
         }
     };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     if (isLoading || !po) return <div className="py-16 text-center text-gray-500">Loading...</div>;

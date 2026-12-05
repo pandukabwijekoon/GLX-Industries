@@ -195,6 +195,70 @@ export const docTranslations = {
         netSalary: "நிகர சம்பளம் (Net Salary)",
         employeeSignature: "ஊழியர் கையொப்பம்",
         approvedBy: "அங்கீகரித்த அதிகாரி",
+    },
+    it: {
+        quotation: "PREVENTIVO",
+        estimate: "STIMA / PREVENTIVO",
+        invoice: "FATTURA COMMERCIALE",
+        proforma: "FATTURA PROFORMA",
+        date: "Data",
+        validUntil: "Valido Fino Al",
+        quoteNo: "N. Preventivo",
+        estimateNo: "N. Stima",
+        invoiceNo: "N. Fattura",
+        vehicleNo: "Targa Veicolo",
+        vehicleModel: "Modello Veicolo",
+        bodyDimensions: "Dimensioni Allestimento",
+        billTo: "Intestato A / Cliente",
+        phone: "Telefono",
+        email: "Email",
+        address: "Indirizzo",
+        itemCode: "Cod. Articolo",
+        description: "DESCRIZIONE",
+        qty: "QTÀ",
+        rate: "PREZZO",
+        unitPrice: "Prezzo Unitario",
+        discount: "Sconto",
+        amount: "IMPORTO",
+        subtotal: "SUBTOTALE",
+        laborCost: "Costo Manodopera / Lavorazione",
+        tax: "IVA / Imposta",
+        grandTotal: "TOTALE GENERALE",
+        advancePaid: "ACCONTO VERSATO",
+        advanceAmount: "Acconto Ricevuto",
+        advancePercentage: "Acconto (%)",
+        balanceDue: "SALDO DOVUTO",
+        termsAndConditions: "Termini e Condizioni",
+        conditionOfPayments: "Condizioni di Pagamento",
+        completionOfWork: "Tempi di Consegna / Esecuzione",
+        validity: "Validità Offerta",
+        warranty: "Garanzia",
+        authorizedSignature: "Firma Autorizzata",
+        companySeal: "Timbro Ufficiale",
+        customerAcceptance: "Accettazione e Firma del Cliente",
+        thankYou: "Grazie per la Vostra fiducia!",
+        remarks: "Note",
+        sales: "Commerciale",
+        branch: "Sede / Filiale",
+        yoursFaithfully: "Distinti Saluti,",
+
+        // Payment Sheet Translations
+        paySheetTitle: "PROSPETTO PAGA DIPENDENTE",
+        employeeName: "Nome Dipendente",
+        hourlyRate: "Tariffa Oraria",
+        dateFrom: "Dal",
+        dateTo: "Al",
+        colDate: "Data",
+        colIn: "ENTRATA",
+        colOut: "USCITA",
+        colHours: "ORE",
+        colDaySalary: "PAGA GIORNALIERA",
+        colAdvance: "ACCONTO",
+        totalSalary: "Totale Retribuzione",
+        totalAdvances: "Totale Acconti",
+        netSalary: "Netto in Busta",
+        employeeSignature: "Firma del Dipendente",
+        approvedBy: "Approvato e Autorizzato Da",
     }
 };
 
@@ -204,21 +268,25 @@ export const docTranslations = {
 export const defaultConditions = {
     conditionOfPayments: {
         en: "a). 0% Advance Payment with the firm Order.\nb). Balance Payment on Completion of Work",
+        it: "a). 0% Acconto alla conferma d'ordine.\nb). Saldo alla consegna / completamento lavori.",
         si: "a). ස්ථිර ඇණවුම සමඟ 0% අත්තිකාරම් ගෙවීම.\nb). වැඩ නිම වූ පසු ඉතිරි ගෙවීම සිදු කළ යුතුය.",
         ta: "a). உறுதியான ஆர்டருடன் 0% முன்பணம்.\nb). வேலை முடிந்தவுடன் மீதி தொகை செலுத்தப்பட வேண்டும்."
     },
     completionOfWork: {
         en: "4 to 6 working Days after the Order Confirmation.",
+        it: "Da 4 a 6 giorni lavorativi dalla conferma dell'ordine.",
         si: "ඇණවුම තහවුරු කිරීමෙන් පසු වැඩ කරන දින 4 සිට 6 දක්වා.",
         ta: "ஆர்டர் உறுதிப்படுத்தப்பட்ட பிறகு 4 முதல் 6 வேலை நாட்கள்."
     },
     validityQuotation: {
         en: "30 Working Days From the Issued Date..",
+        it: "30 giorni lavorativi dalla data di emissione.",
         si: "නිකුත් කළ දින සිට වැඩ කරන දින 30ක් පමණි..",
         ta: "வழங்கப்பட்ட தேதியிலிருந்து 30 வேலை நாட்கள்.."
     },
     warrantyCondition: {
         en: "a). Please See the Description..\nb). Warranty Will be Issued with the Invoice.",
+        it: "a). Si veda la descrizione dettagliata.\nb). La garanzia sarà rilasciata unitamente alla fattura.",
         si: "a). කරුණාකර විස්තරය බලන්න..\nb). වගකීම් සහතිකය ඉන්වොයිසිය සමඟ නිකුත් කෙරේ.",
         ta: "a). தயவுசெய்து விவரக்குறிப்பைப் பார்க்கவும்..\nb). விலைப்பட்டியலுடன் உத்தரவாதம் வழங்கப்படும்."
     }
@@ -226,7 +294,7 @@ export const defaultConditions = {
 
 /**
  * Dynamic Condition Translator
- * Automatically translates standard and semi-custom conditions between EN, SI, and TA.
+ * Automatically translates standard and semi-custom conditions between EN, IT, SI, and TA.
  */
 export const translateCondition = (type, rawText, targetLang = 'en') => {
     if (!rawText || typeof rawText !== 'string') {
@@ -244,6 +312,9 @@ export const translateCondition = (type, rawText, targetLang = 'en') => {
         const advMatch = trimmed.match(/(\d+)\s*%/);
         const advPerc = advMatch ? advMatch[1] : '0';
 
+        if (targetLang === 'it') {
+            return `a). ${advPerc}% Acconto alla conferma d'ordine.\nb). Saldo alla consegna / completamento lavori.`;
+        }
         if (targetLang === 'si') {
             return `a). ස්ථිර ඇණවුම සමඟ ${advPerc}% අත්තිකාරම් ගෙවීම.\nb). වැඩ නිම වූ පසු ඉතිරි ගෙවීම සිදු කළ යුතුය.`;
         }
@@ -257,6 +328,9 @@ export const translateCondition = (type, rawText, targetLang = 'en') => {
         const daysMatch = trimmed.match(/(\d+)\s*(?:to|-)\s*(\d+)/i);
         if (daysMatch) {
             const [, fromD, toD] = daysMatch;
+            if (targetLang === 'it') {
+                return `Da ${fromD} a ${toD} giorni lavorativi dalla conferma dell'ordine.`;
+            }
             if (targetLang === 'si') {
                 return `ඇණවුම තහවුරු කිරීමෙන් පසු වැඩ කරන දින ${fromD} සිට ${toD} දක්වා.`;
             }
@@ -267,6 +341,7 @@ export const translateCondition = (type, rawText, targetLang = 'en') => {
         const singleDayMatch = trimmed.match(/(\d+)\s*working\s*days/i);
         if (singleDayMatch) {
             const d = singleDayMatch[1];
+            if (targetLang === 'it') return `Entro ${d} giorni lavorativi dalla conferma dell'ordine.`;
             if (targetLang === 'si') return `ඇණවුම තහවුරු කිරීමෙන් පසු වැඩ කරන දින ${d}ක් ඇතුළත.`;
             if (targetLang === 'ta') return `ஆர்டர் உறுதிப்படுத்தப்பட்ட பிறகு ${d} வேலை நாட்களுக்குள்.`;
         }
@@ -277,6 +352,9 @@ export const translateCondition = (type, rawText, targetLang = 'en') => {
     if (type === 'validityQuotation') {
         const valMatch = trimmed.match(/(\d+)\s*working\s*days/i) || trimmed.match(/(\d+)\s*days/i);
         const days = valMatch ? valMatch[1] : '30';
+        if (targetLang === 'it') {
+            return `${days} giorni lavorativi dalla data di emissione.`;
+        }
         if (targetLang === 'si') {
             return `නිකුත් කළ දින සිට වැඩ කරන දින ${days}ක් පමණි..`;
         }
@@ -288,6 +366,9 @@ export const translateCondition = (type, rawText, targetLang = 'en') => {
 
     // 4. Warranty
     if (type === 'warrantyCondition') {
+        if (targetLang === 'it') {
+            return defaultConditions.warrantyCondition.it;
+        }
         if (targetLang === 'si') {
             return defaultConditions.warrantyCondition.si;
         }

@@ -12,6 +12,7 @@ import Textarea from '../components/ui/Textarea';
 import EmptyState from '../components/ui/EmptyState';
 import { grnsApi } from '../features/purchaseOrders/purchaseOrdersApi';
 import { useCreateBillFromGrn } from '../features/bills/useBills';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function BillFromGrnPage() {
     const navigate = useNavigate();
@@ -34,7 +35,7 @@ export default function BillFromGrnPage() {
     const selectedGrns = grns.filter((g) => selectedIds.includes(g._id));
     const totalAmount = selectedGrns.reduce((s, g) => s + (g.totalAcceptedValue || 0), 0);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const toggle = (id) => setSelectedIds((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
 

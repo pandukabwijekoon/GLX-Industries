@@ -8,6 +8,7 @@ import Modal from '../ui/Modal';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 const EMPTY_FORM = {
     bankName: '',
@@ -110,7 +111,7 @@ export default function AddBankAccountButton({ onCreated, className = '', label 
                                 ]}
                             />
                         </div>
-                        <Input label="Starting Balance (LKR)" type="number" value={formData.balance} onChange={setField('balance')} />
+                        <Input label={`Starting Balance (${getActiveCurrCode()})`} type="number" value={formData.balance} onChange={setField('balance')} />
                         <div className="flex justify-end gap-2 pt-2">
                             <Button variant="outline" onClick={close} disabled={saving}>Cancel</Button>
                             <Button variant="primary" onClick={handleSave} loading={saving}>Save Bank Account</Button>

@@ -58,6 +58,8 @@ const PERMISSIONS = [
     { code: 'bom.manage', label: 'Manage BOMs', module: 'production', description: 'CRUD bills of materials' },
     { code: 'production.view', label: 'View Production Orders', module: 'production', description: 'View production orders' },
     { code: 'production.manage', label: 'Manage Production Orders', module: 'production', description: 'Create/edit production orders' },
+    { code: 'manufacturing.view', label: 'View Manufacturing Products', module: 'production', description: 'View manufacturing products daily schedule' },
+    { code: 'manufacturing.manage', label: 'Manage Manufacturing Products', module: 'production', description: 'Add and save manufacturing products' },
 
     // After-Sales
     { code: 'returns.view', label: 'View Returns', module: 'after_sales', description: 'View customer returns' },
@@ -218,13 +220,7 @@ export const ROLE_PERMISSIONS = {
 // ── Seed function ───────────────────────────────────────────────────────────
 export async function seedPermissions() {
     try {
-        const existing = await Permission.countDocuments();
-        if (existing >= PERMISSIONS.length) {
-            console.log('✓ Permissions already seeded, skipping');
-            return;
-        }
-
-        // Upsert all permissions
+        // Always upsert all permissions so newly added permission codes are registered
         const ops = PERMISSIONS.map((p) => ({
             updateOne: {
                 filter: { code: p.code },
@@ -233,7 +229,7 @@ export async function seedPermissions() {
             },
         }));
         await Permission.bulkWrite(ops);
-        console.log(`✓ Seeded ${PERMISSIONS.length} permissions`);
+        console.log(`✓ Verified/seeded ${PERMISSIONS.length} permissions`);
     } catch (error) {
         console.error('✗ Error seeding permissions:', error.message);
     }

@@ -9,6 +9,7 @@ import Select from '../../components/ui/Select';
 import Textarea from '../../components/ui/Textarea';
 import { supplierFormSchema } from './supplierSchemas';
 import { useCreateSupplier, useUpdateSupplier } from './useSuppliers';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 const tabs = [
     { id: 'basic', label: 'Basic Info' },
@@ -256,7 +257,7 @@ export default function SupplierFormModal({ isOpen, onClose, supplier = null }) 
 
                             <div className="grid grid-cols-2 gap-4">
                                 <Input label="Credit Days" type="number" {...register('creditDays')} />
-                                <Input label="Credit Limit (LKR)" type="number" step="0.01" {...register('creditLimit')} />
+                                <Input label={`Credit Limit (${getActiveCurrCode()})`} type="number" step="0.01" {...register('creditLimit')} />
                             </div>
 
                             <Input label="Average Lead Time (Days)" type="number" {...register('averageLeadTimeDays')} />

@@ -13,6 +13,7 @@ import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import DynamicForm from '../components/ui/DynamicForm';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const DailyPnLPage = () => {
     const queryClient = useQueryClient();
@@ -176,16 +177,16 @@ const DailyPnLPage = () => {
                             <div className="space-y-3 mb-6">
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-500 font-medium text-gray-900">Revenue</span>
-                                    <span className="font-bold text-gray-900">LKR {record.totalRevenue?.toLocaleString()}</span>
+                                    <span className="font-bold text-gray-900">{getActiveCurrSymbol()} {record.totalRevenue?.toLocaleString()}</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-500 font-medium text-gray-900">Expenses</span>
-                                    <span className="font-bold text-red-500">LKR {record.totalExpenses?.toLocaleString()}</span>
+                                    <span className="font-bold text-red-500">{getActiveCurrSymbol()} {record.totalExpenses?.toLocaleString()}</span>
                                 </div>
                                 <div className="pt-3 border-t flex justify-between">
                                     <span className="text-sm font-black text-gray-900 uppercase">Net Profit</span>
                                     <span className={`text-lg font-black ${record.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                        LKR {record.netProfit?.toLocaleString()}
+                                        {getActiveCurrSymbol()} {record.netProfit?.toLocaleString()}
                                     </span>
                                 </div>
                             </div>

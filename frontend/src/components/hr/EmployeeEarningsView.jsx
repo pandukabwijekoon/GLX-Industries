@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ShieldAlert, Eye, DollarSign, Calendar, Lock, AlertTriangle } from 'lucide-react';
 import api from '../../api/axios';
 import { formatMinutesHM } from '../../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
 export default function EmployeeEarningsView() {
   const [profile, setProfile] = useState(null);
@@ -160,7 +161,7 @@ export default function EmployeeEarningsView() {
           <div className="p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-100">
             <span className="text-xs text-slate-500 font-medium">Basic Wage / Salary</span>
             <p className="text-lg sm:text-xl font-bold text-slate-800 mt-1 break-all">
-              LKR {basicSalary.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getActiveCurrSymbol()} {basicSalary.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
           </div>
 
@@ -181,7 +182,7 @@ export default function EmployeeEarningsView() {
           <div className="p-3.5 sm:p-4 bg-indigo-50 rounded-xl border border-indigo-100">
             <span className="text-xs text-indigo-700 font-medium">Net Estimated Earnings</span>
             <p className="text-lg sm:text-xl font-bold text-indigo-600 mt-1 break-all">
-              LKR {netEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getActiveCurrSymbol()} {netEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
           </div>
         </div>
@@ -199,11 +200,11 @@ export default function EmployeeEarningsView() {
           </div>
           <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-200">
             <span className="text-slate-500">Late Arrival Penalties</span>
-            <span className="font-medium text-rose-600 text-right">LKR {attendanceSummary?.totalLatePenalty?.toLocaleString() || 0}</span>
+            <span className="font-medium text-rose-600 text-right">{getActiveCurrSymbol()} {attendanceSummary?.totalLatePenalty?.toLocaleString() || 0}</span>
           </div>
           <div className="flex items-center justify-between gap-2 py-1">
             <span className="text-slate-500">Early Leave Penalties</span>
-            <span className="font-medium text-rose-600 text-right">LKR {attendanceSummary?.totalEarlyPenalty?.toLocaleString() || 0}</span>
+            <span className="font-medium text-rose-600 text-right">{getActiveCurrSymbol()} {attendanceSummary?.totalEarlyPenalty?.toLocaleString() || 0}</span>
           </div>
         </div>
       </div>

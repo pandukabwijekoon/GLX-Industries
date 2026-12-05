@@ -15,6 +15,7 @@ import { salesOrdersApi } from '../features/salesOrders/salesOrdersApi';
 import { useGenerateFromSO } from '../features/invoices/useInvoices';
 
 import { useSearchParams } from 'react-router-dom';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function InvoiceFromSalesOrderPage() {
     const navigate = useNavigate();
@@ -39,7 +40,7 @@ export default function InvoiceFromSalesOrderPage() {
 
     const totalAmount = selectedOrders.reduce((s, o) => s + (o?.grandTotal || 0), 0);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const toggle = (id) => {
         setSelectedIds((prev) =>

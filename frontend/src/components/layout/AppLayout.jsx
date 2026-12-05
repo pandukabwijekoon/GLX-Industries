@@ -7,9 +7,19 @@ import KeyboardShortcutBar from './KeyboardShortcutBar';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import { useSocket } from '../../hooks/useSocket';
 import { useGlobalKeyboard } from '../../hooks/useGlobalKeyboard';
+import { useSettings } from '../../features/settings/useSettings';
+import { useLocaleStore } from '../../store/localeStore';
 
 export default function AppLayout() {
     const { themeMode } = useThemeStore();
+    const { data: settingsData } = useSettings();
+    const syncFromServerSettings = useLocaleStore((s) => s.syncFromServerSettings);
+
+    useEffect(() => {
+        if (settingsData?.data) {
+            syncFromServerSettings(settingsData.data);
+        }
+    }, [settingsData?.data, syncFromServerSettings]);
 
     // Initialize global keyboard shortcuts and system controls
     useGlobalKeyboard();

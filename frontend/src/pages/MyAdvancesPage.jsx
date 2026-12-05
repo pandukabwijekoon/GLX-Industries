@@ -10,6 +10,7 @@ import Table from '../components/ui/Table';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import { useMyAdvanceLedger } from '../features/hr/useHr';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     pending: 'warning',
@@ -28,11 +29,7 @@ export default function MyAdvancesPage() {
     const totalPages = Math.ceil(total / filters.limit);
 
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            minimumFractionDigits: 2
-        }).format(amount || 0);
+        return formatDynamicCurrency(amount || 0, { minimumFractionDigits: 2 });
     };
 
     const columns = [

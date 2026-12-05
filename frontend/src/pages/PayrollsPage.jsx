@@ -14,6 +14,7 @@ import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import EmptyState from '../components/ui/EmptyState';
 import { usePayrolls, useProcessPayroll } from '../features/hr/useHr';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const months = [
     { value: 1, label: 'January' }, { value: 2, label: 'February' }, { value: 3, label: 'March' },
@@ -39,7 +40,7 @@ export default function PayrollsPage() {
 
     const payrolls = data?.data || [];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const submitProcess = async () => {
         try {

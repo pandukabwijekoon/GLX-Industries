@@ -19,6 +19,7 @@ import EmptyState from '../components/ui/EmptyState';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useEmployees, useDepartments, useDeleteEmployee } from '../features/hr/useHr';
 import { employeesApi } from '../features/hr/hrApi';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const statusVariant = {
     active: 'success', inactive: 'danger', on_leave: 'warning', probation: 'info',
@@ -192,7 +193,7 @@ export default function EmployeesPage() {
         },
         { key: 'department', label: 'Department', render: (r) => <span className="text-xs text-slate-700 font-medium">{r.departmentId?.name || '—'}</span> },
         { key: 'designation', label: 'Designation', render: (r) => <span className="text-xs text-slate-700 font-medium">{r.designationId?.name || '—'}</span> },
-        { key: 'hourlyRate', label: 'Hourly Rate', render: (r) => <span className="font-mono text-xs font-bold text-slate-800">Rs. {Number(r.hourlyRate || r.labourRate || 260).toFixed(0)}</span> },
+        { key: 'hourlyRate', label: 'Hourly Rate', render: (r) => <span className="font-mono text-xs font-bold text-slate-800">{getActiveCurrSymbol()} {Number(r.hourlyRate || r.labourRate || 260).toFixed(0)}</span> },
         { key: 'employmentType', label: 'Type', render: (r) => <Badge>{r.employmentType?.replace(/_/g, ' ')}</Badge> },
         {
             key: 'status', label: 'Status & Toggle', width: '160px', render: (r) => {

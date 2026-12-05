@@ -13,6 +13,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Modal from '../components/ui/Modal';
 import { useReturn, useReturnActions } from '../features/returns/useReturns';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', approved: 'info', awaiting_return: 'info',
@@ -62,7 +63,7 @@ export default function ReturnDetailPage() {
         }
     }, [ret]);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     if (isLoading || !ret) return <div className="py-16 text-center text-gray-500">Loading...</div>;
@@ -282,7 +283,7 @@ export default function ReturnDetailPage() {
                                     }} />
                             </div>
                             <div className="grid grid-cols-2 gap-3 mt-2">
-                                <Input label="Refund amount (LKR)" type="number" step="0.01" min="0"
+                                <Input label={`Refund amount (${getActiveCurrCode()})`} type="number" step="0.01" min="0"
                                     value={p.refundAmount}
                                     onChange={(e) => {
                                         const newP = [...processItems]; newP[idx].refundAmount = e.target.value; setProcessItems(newP);

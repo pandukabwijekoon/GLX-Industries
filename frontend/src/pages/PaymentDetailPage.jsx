@@ -17,6 +17,7 @@ import PaymentReceiptPrintView from '../components/print/PaymentReceiptPrintView
 import { exportElementToPDF, printElementAsPDF, buildPaymentFileName } from '../utils/dataExport';
 import EditReceiptModal from '../features/payments/EditReceiptModal';
 import { usePermission } from '../hooks/usePermission';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function PaymentDetailPage() {
     const { id } = useParams();
@@ -36,7 +37,7 @@ export default function PaymentDetailPage() {
 
     const p = data?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const handlePrintReceipt = () => {

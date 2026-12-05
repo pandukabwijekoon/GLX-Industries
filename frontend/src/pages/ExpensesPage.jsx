@@ -6,6 +6,7 @@ import {
 import api from '../api/axios';
 import AddBankAccountButton from '../components/finance/AddBankAccountButton';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const EXPENSE_CATEGORIES = [
   'Raw Materials',
@@ -250,7 +251,7 @@ export default function ExpensesPage() {
               </div>
             </div>
             <p className="text-2xl font-bold text-slate-800 mt-2">
-              LKR {summary.grandTotal?.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {getActiveCurrSymbol()} {summary.grandTotal?.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
           </div>
 
@@ -265,7 +266,7 @@ export default function ExpensesPage() {
               {summary.byCategory?.[0]?._id || 'N/A'}
             </p>
             <span className="text-xs text-slate-500">
-              LKR {summary.byCategory?.[0]?.total?.toLocaleString() || 0}
+              {getActiveCurrSymbol()} {summary.byCategory?.[0]?.total?.toLocaleString() || 0}
             </span>
           </div>
 
@@ -277,7 +278,7 @@ export default function ExpensesPage() {
               </div>
             </div>
             <p className="text-xl font-bold text-slate-800 mt-2">
-              LKR {(summary.byPaymentMethod?.find(m => m._id === 'Cash')?.total || 0).toLocaleString()}
+              {getActiveCurrSymbol()} {(summary.byPaymentMethod?.find(m => m._id === 'Cash')?.total || 0).toLocaleString()}
             </p>
           </div>
 
@@ -289,7 +290,7 @@ export default function ExpensesPage() {
               </div>
             </div>
             <p className="text-xl font-bold text-slate-800 mt-2">
-              LKR {((summary.byPaymentMethod?.find(m => m._id === 'Cheque')?.total || 0) + (summary.byPaymentMethod?.find(m => m._id === 'Bank Transfer')?.total || 0)).toLocaleString()}
+              {getActiveCurrSymbol()} {((summary.byPaymentMethod?.find(m => m._id === 'Cheque')?.total || 0) + (summary.byPaymentMethod?.find(m => m._id === 'Bank Transfer')?.total || 0)).toLocaleString()}
             </p>
           </div>
         </div>
@@ -569,7 +570,7 @@ export default function ExpensesPage() {
                         <div>
                           <label className="block text-[10px] text-gray-500 font-bold uppercase">Subtotal</label>
                           <span className="text-xs font-mono block text-gray-700 mt-1">
-                            {new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(item.subtotal || 0)}
+                            {formatDynamicCurrency(item.subtotal || 0)}
                           </span>
                         </div>
                         <div className="text-right pt-4">

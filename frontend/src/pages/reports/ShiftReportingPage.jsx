@@ -12,6 +12,7 @@ import Select from '../../components/ui/Select';
 import Badge from '../../components/ui/Badge';
 import { useShiftWiseReport } from '../../features/reports/useReports';
 import { formatHoursHM } from '../../utils/timeFormat';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function ShiftReportingPage() {
     const navigate = useNavigate();
@@ -49,12 +50,7 @@ export default function ShiftReportingPage() {
     };
 
     const fmtLKR = (val) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(val || 0);
+        return formatDynamicCurrency(val || 0, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
 
     const renderShiftSection = (shiftName, data, icon) => {

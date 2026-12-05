@@ -14,6 +14,7 @@ import Textarea from '../components/ui/Textarea';
 import ProductAutocompleteSelect from '../components/ui/ProductAutocompleteSelect';
 import api from '../api/axios';
 import { formatHoursHM, minutesToHours, payForMinutes } from '../utils/timeFormat';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const statusVariants = {
     active: 'info',
@@ -101,11 +102,11 @@ export default function ProjectDetailPage() {
                     let rateText = '';
                     if (emp.basicWageRate && emp.basicWageRate > 0) {
                         cost = payForMinutes(totalMins, emp.basicWageRate);
-                        rateText = `LKR ${emp.basicWageRate}/hr (Hourly)`;
+                        rateText = `${getActiveCurrSymbol()} ${emp.basicWageRate}/hr (Hourly)`;
                     } else if (emp.basicSalary && emp.basicSalary > 0) {
                         const hourlyRate = emp.basicSalary / (26 * 8);
                         cost = payForMinutes(totalMins, hourlyRate);
-                        rateText = `LKR ${hourlyRate.toFixed(2)}/hr (Monthly Fixed)`;
+                        rateText = `${getActiveCurrSymbol()} ${hourlyRate.toFixed(2)}/hr (Monthly Fixed)`;
                     } else {
                         rateText = 'No rate configured';
                     }
@@ -282,7 +283,7 @@ export default function ProjectDetailPage() {
         }
     };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     if (isLoading || !project) {
@@ -588,7 +589,7 @@ export default function ProjectDetailPage() {
                                                 </div>
                                             </div>
                                             <span className="text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#132238] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded-lg">
-                                                LKR {emp.basicWageRate || emp.hourlyRate || 0}/hr
+                                                {getActiveCurrSymbol()} {emp.basicWageRate || emp.hourlyRate || 0}/hr
                                             </span>
                                         </div>
                                     ))
@@ -682,7 +683,7 @@ export default function ProjectDetailPage() {
                                 />
                             </div>
 
-                            <Input label="Amount (LKR)" type="number" required value={expAmount} onChange={(e) => setExpAmount(e.target.value)} min="0.01" step="0.01" />
+                            <Input label={`Amount (${getActiveCurrCode()})`} type="number" required value={expAmount} onChange={(e) => setExpAmount(e.target.value)} min="0.01" step="0.01" />
 
                             <Textarea label="Notes" rows={2} value={expNotes} onChange={(e) => setExpNotes(e.target.value)} placeholder="Enter details..." />
 
@@ -757,7 +758,7 @@ export default function ProjectDetailPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <Input label="Quantity" type="number" required value={materialQty} onChange={(e) => setMaterialQty(e.target.value)} min="1" step="1" />
-                                <Input label="Buying Price (LKR)" type="number" required value={materialBuyingPrice} onChange={(e) => setMaterialBuyingPrice(e.target.value)} min="0" step="0.01" />
+                                <Input label={`Buying Price (${getActiveCurrCode()})`} type="number" required value={materialBuyingPrice} onChange={(e) => setMaterialBuyingPrice(e.target.value)} min="0" step="0.01" />
                             </div>
 
                             <div className="flex flex-wrap justify-end gap-2 pt-4 border-t border-gray-200 dark:border-slate-800">

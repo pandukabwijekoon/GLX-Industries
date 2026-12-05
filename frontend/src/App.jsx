@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage';
 import AppHubPage from './pages/AppHubPage';
 import DashboardPage from './pages/DashboardPage';
 import ProductsPage from './pages/ProductsPage';
+import ManufacturingProductsPage from './pages/ManufacturingProductsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import BrandsPage from './pages/BrandsPage';
 import DataEntryManagerPage from './pages/DataEntryManagerPage';
@@ -138,8 +139,12 @@ import DailyStockStatusReportPage from './pages/reports/DailyStockStatusReportPa
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
 import ErrorBoundary from './components/ErrorBoundary';
+import { useLocaleStore } from './store/localeStore';
 
 function App() {
+  // Subscribe App to active language & currency so active route components re-render in-place (preserving state) on switch
+  useLocaleStore((s) => `${s.language}:${s.currency}:${s.currencySymbol}`);
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -161,6 +166,8 @@ function App() {
         <Route path="/hub" element={<AppHubPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/products" element={<ProtectedRoute requiredAnyPermission={['products.view', 'inventory.view', 'sales.view', 'dashboard.view']}><ProductsPage /></ProtectedRoute>} />
+        <Route path="/manufacturing-products" element={<ProtectedRoute requiredAnyPermission={['manufacturing.view', 'production.view', 'products.view', 'inventory.view', 'dashboard.view']}><ManufacturingProductsPage /></ProtectedRoute>} />
+        <Route path="/manufacturing/products" element={<Navigate to="/manufacturing-products" replace />} />
         <Route path="/barcode-generator" element={<ProtectedRoute requiredAnyPermission={['products.view', 'inventory.view', 'sales.view', 'dashboard.view']}><BarcodeGeneratorPage /></ProtectedRoute>} />
         <Route path="/data-entry-manager" element={<ProtectedRoute requiredAnyPermission={['products.view', 'inventory.view', 'sales.view', 'dashboard.view']}><DataEntryManagerPage /></ProtectedRoute>} />
         <Route path="/categories" element={<Navigate to="/data-entry-manager?tab=categories" replace />} />

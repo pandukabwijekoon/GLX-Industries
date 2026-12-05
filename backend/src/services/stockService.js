@@ -119,6 +119,10 @@ export const increaseStock = async ({
     stockItem.lastMovementDate = new Date();
     await stockItem.save();
     checkAndAlertLowStock(productId);
+    try {
+        const io = getIO();
+        if (io) io.emit('stock_update', { productId, warehouseId });
+    } catch (_) {}
 
     // Record movement
     const movement = new StockMovement({
@@ -216,6 +220,10 @@ export const decreaseStock = async ({
         stockItem.lastMovementDate = new Date();
         await stockItem.save();
         checkAndAlertLowStock(productId);
+        try {
+            const io = getIO();
+            if (io) io.emit('stock_update', { productId, warehouseId });
+        } catch (_) {}
 
         const movement = new StockMovement({
             productId,
@@ -275,6 +283,10 @@ export const decreaseStock = async ({
         item.quantities.onHand = item.quantities.openStock + (item.quantities.balanceStock || 0);
         item.lastMovementDate = new Date();
         await item.save();
+        try {
+            const io = getIO();
+            if (io) io.emit('stock_update', { productId, warehouseId });
+        } catch (_) {}
 
         remainingQty -= qtyToDeduct;
         totalCostOfDepleted += qtyToDeduct * item.costPerUnit;

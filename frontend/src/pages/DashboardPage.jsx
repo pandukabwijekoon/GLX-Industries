@@ -31,7 +31,10 @@ import { useSocket } from '../hooks/useSocket';
 import { useAuthStore } from '../store/authStore';
 import { useMyProfile, useMyPayslips, useLeaves, useAttendance, useCreateLeave, useMyAdvanceLedger, useCreateSalaryAdvance } from '../features/hr/useHr';
 import EmployeeAdvanceHub from '../components/dashboard/EmployeeAdvanceHub';
+import { useCurrency } from '../utils/currency';
+import { useTranslation } from '../i18n/useTranslation';
 import toast from 'react-hot-toast';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
@@ -47,6 +50,8 @@ export default function DashboardPage() {
     const { data: kpisData, isLoading: kpisLoading } = useDashboardKpis();
     const { data: revenueData } = useRevenueChart(6);
     const { socket } = useSocket();
+    const { fmt: formatMoney, fmtShort: formatShortMoney } = useCurrency();
+    const { t, isItalian } = useTranslation();
 
     const [activeTab, setActiveTab] = useState('general'); // general, operations, finance, sales, hr, advances
     const [deptData, setDeptData] = useState(null);
@@ -152,12 +157,8 @@ export default function DashboardPage() {
     }, [socket, qc]);
 
     const k = kpisData?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 0 }).format(n || 0);
-    const fmtShort = (n) => {
-        if (n >= 1000000) return `LKR ${(n / 1000000).toFixed(1)}M`;
-        if (n >= 1000) return `LKR ${(n / 1000).toFixed(0)}k`;
-        return fmt(n);
-    };
+    const fmt = (n) => formatMoney(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    const fmtShort = (n) => formatShortMoney(n);
 
     const triggerCamera = () => {
         const input = document.createElement('input');
@@ -251,17 +252,34 @@ export default function DashboardPage() {
             <div className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                     <span className="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-slate-200 flex items-center gap-1.5">
-                        <Layers size={15} className="text-blue-600 dark:text-blue-400" /> Module Shortcuts &amp; Quick Access (ප්‍රධාන පිටු වෙත කෙටිමං)
+                        <Layers size={15} className="text-blue-600 dark:text-blue-400" /> {t('Module Shortcuts & Quick Access')}
                     </span>
-                    <span className="text-[11px] text-gray-500 dark:text-slate-400 font-semibold hidden sm:inline">Direct 1-Click Access</span>
+                    <span className="text-[11px] text-gray-500 dark:text-slate-400 font-semibold hidden sm:inline">{t('Direct 1-Click Access')}</span>
                 </div>
 
-                {/* 6 Primary Requested Module Shortcuts */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {/* Primary Module Shortcuts (including Manufacturing Products & POS) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                    {/* 0. Manufacturing Products */}
+                    <button 
+                        onClick={() => navigate('/manufacturing-products')} 
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-teal-200 dark:border-teal-900/60 bg-white dark:bg-[#111F33] hover:bg-teal-50/50 dark:hover:bg-teal-950/30 hover:border-teal-400 dark:hover:border-teal-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
+                    >
+                        <div className="flex items-center justify-between mb-2.5">
+                            <span className="p-2.5 bg-teal-100 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 rounded-xl group-hover:scale-110 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs">
+                                <Factory size={18} />
+                            </span>
+                            <ArrowRight size={14} className="text-teal-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
+                        </div>
+                        <div>
+                            <span className="text-[10px] text-teal-600 dark:text-teal-400 block font-bold uppercase tracking-wider">{isItalian ? 'Produzione' : 'Production'}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors">{t('Manufacturing Products')}</span>
+                        </div>
+                    </button>
+
                     {/* 1. Invoice */}
                     <button 
                         onClick={() => navigate('/invoices')} 
-                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-[#111F33] hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 hover:border-emerald-400 dark:hover:border-emerald-700 hover:shadow-md transition-all text-left shadow-xs"
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-[#111F33] hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 hover:border-emerald-400 dark:hover:border-emerald-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
                     >
                         <div className="flex items-center justify-between mb-2.5">
                             <span className="p-2.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 rounded-xl group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-xs">
@@ -270,16 +288,15 @@ export default function DashboardPage() {
                             <ArrowRight size={14} className="text-emerald-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
                         </div>
                         <div>
-                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block font-bold uppercase tracking-wider">Billing &amp; Sales</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">Invoice</span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-400 block mt-0.5">ඉන්වොයිසි</span>
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block font-bold uppercase tracking-wider">{t('Billing & Sales')}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">{t('Invoice')}</span>
                         </div>
                     </button>
 
                     {/* 2. Quotation */}
                     <button 
                         onClick={() => navigate('/crm/quotations?type=quotation')} 
-                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-[#111F33] hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 hover:border-indigo-400 dark:hover:border-indigo-700 hover:shadow-md transition-all text-left shadow-xs"
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-[#111F33] hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 hover:border-indigo-400 dark:hover:border-indigo-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
                     >
                         <div className="flex items-center justify-between mb-2.5">
                             <span className="p-2.5 bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 rounded-xl group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-xs">
@@ -288,16 +305,15 @@ export default function DashboardPage() {
                             <ArrowRight size={14} className="text-indigo-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
                         </div>
                         <div>
-                            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 block font-bold uppercase tracking-wider">CRM &amp; Pricing</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors">Quotation</span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-400 block mt-0.5">මිල ගණන්</span>
+                            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 block font-bold uppercase tracking-wider">{t('CRM & Pricing')}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors">{t('Quotation')}</span>
                         </div>
                     </button>
 
                     {/* 3. Estimate */}
                     <button 
                         onClick={() => navigate('/crm/quotations?type=estimate')} 
-                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-[#111F33] hover:bg-amber-50/50 dark:hover:bg-amber-950/30 hover:border-amber-400 dark:hover:border-amber-700 hover:shadow-md transition-all text-left shadow-xs"
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-[#111F33] hover:bg-amber-50/50 dark:hover:bg-amber-950/30 hover:border-amber-400 dark:hover:border-amber-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
                     >
                         <div className="flex items-center justify-between mb-2.5">
                             <span className="p-2.5 bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 rounded-xl group-hover:scale-110 group-hover:bg-amber-600 group-hover:text-white transition-all shadow-xs">
@@ -306,9 +322,8 @@ export default function DashboardPage() {
                             <ArrowRight size={14} className="text-amber-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
                         </div>
                         <div>
-                            <span className="text-[10px] text-amber-600 dark:text-amber-400 block font-bold uppercase tracking-wider">Vehicle Repair</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">Estimate</span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-400 block mt-0.5">ඇස්තමේන්තු</span>
+                            <span className="text-[10px] text-amber-600 dark:text-amber-400 block font-bold uppercase tracking-wider">{t('POS')}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">{t('Estimate')}</span>
                         </div>
                     </button>
 
@@ -321,7 +336,7 @@ export default function DashboardPage() {
                                 if (el) el.scrollIntoView({ behavior: 'smooth' });
                             }, 100);
                         }} 
-                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-purple-200 dark:border-purple-900/60 bg-white dark:bg-[#111F33] hover:bg-purple-50/50 dark:hover:bg-purple-950/30 hover:border-purple-400 dark:hover:border-purple-700 hover:shadow-md transition-all text-left shadow-xs"
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-purple-200 dark:border-purple-900/60 bg-white dark:bg-[#111F33] hover:bg-purple-50/50 dark:hover:bg-purple-950/30 hover:border-purple-400 dark:hover:border-purple-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
                     >
                         <div className="flex items-center justify-between mb-2.5">
                             <span className="p-2.5 bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 rounded-xl group-hover:scale-110 group-hover:bg-purple-600 group-hover:text-white transition-all shadow-xs">
@@ -330,16 +345,15 @@ export default function DashboardPage() {
                             <ArrowRight size={14} className="text-purple-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
                         </div>
                         <div>
-                            <span className="text-[10px] text-purple-600 dark:text-purple-400 block font-bold uppercase tracking-wider">Human Resources</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">Employee Master</span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-400 block mt-0.5">සේවක Master &amp; Advances</span>
+                            <span className="text-[10px] text-purple-600 dark:text-purple-400 block font-bold uppercase tracking-wider">{t('Human Resources')}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">{t('Employee Master')}</span>
                         </div>
                     </button>
 
                     {/* 5. Stock (In / Out) */}
                     <button 
                         onClick={() => navigate('/stock/movements')} 
-                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-[#111F33] hover:bg-rose-50/50 dark:hover:bg-rose-950/30 hover:border-rose-400 dark:hover:border-rose-700 hover:shadow-md transition-all text-left shadow-xs"
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-[#111F33] hover:bg-rose-50/50 dark:hover:bg-rose-950/30 hover:border-rose-400 dark:hover:border-rose-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
                     >
                         <div className="flex items-center justify-between mb-2.5">
                             <span className="p-2.5 bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 rounded-xl group-hover:scale-110 group-hover:bg-rose-600 group-hover:text-white transition-all shadow-xs">
@@ -348,16 +362,15 @@ export default function DashboardPage() {
                             <ArrowRight size={14} className="text-rose-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
                         </div>
                         <div>
-                            <span className="text-[10px] text-rose-600 dark:text-rose-400 block font-bold uppercase tracking-wider">Warehouse Movements</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">Stock (In / Out)</span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-400 block mt-0.5">තොග හුවමාරු</span>
+                            <span className="text-[10px] text-rose-600 dark:text-rose-400 block font-bold uppercase tracking-wider">{t('Warehouse Movements')}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">{t('Stock (In / Out)')}</span>
                         </div>
                     </button>
 
                     {/* 6. Stock Overview */}
                     <button 
                         onClick={() => navigate('/stock')} 
-                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-sky-200 dark:border-sky-900/60 bg-white dark:bg-[#111F33] hover:bg-sky-50/50 dark:hover:bg-sky-950/30 hover:border-sky-400 dark:hover:border-sky-700 hover:shadow-md transition-all text-left shadow-xs"
+                        className="group flex flex-col justify-between p-3.5 rounded-2xl border border-sky-200 dark:border-sky-900/60 bg-white dark:bg-[#111F33] hover:bg-sky-50/50 dark:hover:bg-sky-950/30 hover:border-sky-400 dark:hover:border-sky-700 hover:shadow-md transition-all text-left shadow-xs cursor-pointer"
                     >
                         <div className="flex items-center justify-between mb-2.5">
                             <span className="p-2.5 bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 rounded-lg group-hover:scale-110 group-hover:bg-sky-600 group-hover:text-white transition-all shadow-xs">
@@ -366,9 +379,8 @@ export default function DashboardPage() {
                             <ArrowRight size={14} className="text-sky-400 group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
                         </div>
                         <div>
-                            <span className="text-[10px] text-sky-600 dark:text-sky-400 block font-bold uppercase tracking-wider">Inventory Levels</span>
-                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors">Stock Overview</span>
-                            <span className="text-[10px] text-gray-400 dark:text-slate-400 block mt-0.5">තොග ශේෂයන්</span>
+                            <span className="text-[10px] text-sky-600 dark:text-sky-400 block font-bold uppercase tracking-wider">{t('Inventory Levels')}</span>
+                            <span className="text-sm font-black text-gray-900 dark:text-white group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors">{t('Stock Overview')}</span>
                         </div>
                     </button>
                 </div>
@@ -429,7 +441,7 @@ export default function DashboardPage() {
                 <div className="bg-white dark:bg-[#111F33] border border-gray-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm space-y-3">
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                         <span className="text-xs font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                            <Calendar size={15} className="text-blue-600 dark:text-blue-400" /> Filter Period / කාල සීමාව
+                            <Calendar size={15} className="text-blue-600 dark:text-blue-400" /> {t('Filter Period')}
                         </span>
 
                         {/* Date Range Filter with quick presets */}
@@ -1001,7 +1013,7 @@ function EmployeeDashboard() {
         return attDate.getTime() === today.getTime();
     });
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 0 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 0 });
 
     const baseSalary = profile.basicSalary || (profile.labourRate ? (profile.paymentType === 'per_day' ? profile.labourRate * 26 : profile.labourRate * 200) : 0);
     const calcPreview = advanceForm.advanceType === 'percentage'
@@ -1309,7 +1321,7 @@ function EmployeeDashboard() {
                     <Select
                         label="Calculation Type (ගණනය කිරීමේ ක්‍රමය)"
                         options={[
-                            { value: 'amount', label: 'Fixed Amount (LKR)' },
+                            { value: 'amount', label: `Fixed Amount (${getActiveCurrCode()})` },
                             { value: 'percentage', label: 'Percentage (%) of Basic Salary' },
                         ]}
                         value={advanceForm.advanceType}
@@ -1318,7 +1330,7 @@ function EmployeeDashboard() {
 
                     {advanceForm.advanceType === 'amount' ? (
                         <Input
-                            label="Requested Amount (LKR)"
+                            label={`Requested Amount (${getActiveCurrCode()})`}
                             type="number"
                             required
                             placeholder="e.g. 10000"

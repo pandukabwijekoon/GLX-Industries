@@ -8,6 +8,7 @@ import Input from '../../components/ui/Input';
 import Textarea from '../../components/ui/Textarea';
 import Select from '../../components/ui/Select';
 import { useProductionAction } from './useProduction';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 export default function CompleteProductionModal({ isOpen, onClose, productionOrder }) {
     const { complete } = useProductionAction();
@@ -203,7 +204,7 @@ export default function CompleteProductionModal({ isOpen, onClose, productionOrd
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                    <Input label="Overhead Cost (LKR)" type="number" step="0.01" min="0"
+                    <Input label={`Overhead Cost (${getActiveCurrCode()})`} type="number" step="0.01" min="0"
                         value={overheadCost} onChange={(e) => setOverheadCost(e.target.value)} />
                 </div>
 

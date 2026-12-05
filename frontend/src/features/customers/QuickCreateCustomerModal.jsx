@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import { useCreateCustomer } from './useCustomers';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 /**
  * Lightweight modal to quickly create a customer with minimum required fields.
@@ -109,7 +110,7 @@ export default function QuickCreateCustomerModal({ isOpen, onClose, onCreated })
 
                 {form.paymentTermsType === 'credit' && (
                     <div className="grid grid-cols-2 gap-3">
-                        <Input label="Credit Limit (LKR)" type="number" min="0" value={form.creditLimit}
+                        <Input label={`Credit Limit (${getActiveCurrCode()})`} type="number" min="0" value={form.creditLimit}
                             onChange={(e) => setForm((f) => ({ ...f, creditLimit: e.target.value }))} />
                         <Input label="Credit Days" type="number" min="0" value={form.creditDays}
                             onChange={(e) => setForm((f) => ({ ...f, creditDays: e.target.value }))} />

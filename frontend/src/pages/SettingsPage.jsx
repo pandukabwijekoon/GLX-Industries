@@ -11,6 +11,8 @@ import {
 import { useSettings, useUpdateSettings } from '../features/settings/useSettings';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
+import { useLocaleStore, SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES } from '../store/localeStore';
+import { useTranslation } from '../i18n/useTranslation';
 import api from '../api/axios';
 
 const settingsSchema = z.object({
@@ -102,6 +104,8 @@ export default function SettingsPage() {
     const updateMutation = useUpdateSettings();
     const [activeTab, setActiveTab] = useState('company');
     const { user: currentUser, updateUser } = useAuthStore();
+    const { language, setLanguage, currency: activeStoreCurrency, currencySymbol: activeStoreSymbol, setCurrency: setStoreCurrency } = useLocaleStore();
+    const { t, isItalian } = useTranslation();
     const [profileFirstName, setProfileFirstName] = useState(currentUser?.firstName || '');
     const [profileLastName, setProfileLastName] = useState(currentUser?.lastName || '');
     const [profilePhone, setProfilePhone] = useState(currentUser?.phone || '');
@@ -156,10 +160,10 @@ export default function SettingsPage() {
         resolver: zodResolver(settingsSchema),
         defaultValues: {
             companyName: 'GLX INDUSTRIES',
-            companyWebsite: 'www.glxgroup.lk',
-            currency: 'LKR',
-            currencySymbol: 'Rs.',
-            defaultTaxRate: 0,
+            companyWebsite: 'www.glxgroup.it',
+            currency: 'EUR',
+            currencySymbol: '€',
+            defaultTaxRate: 22,
             lowStockThreshold: 10,
             managerSmsPhone: '',
             bossTitle: 'Authorized Signature / Managing Director',
@@ -234,7 +238,10 @@ export default function SettingsPage() {
     }, [data, reset]);
 
     const onSubmit = async (formData) => {
-        await updateMutation.mutateAsync(formData);
+        await updateMutation.mutateAsync({ ...formData, language });
+        if (formData.currency) {
+            setStoreCurrency(formData.currency, formData.currencySymbol, { syncBackend: false });
+        }
         setSaved(true);
         setTimeout(() => setSaved(false), 3000);
     };
@@ -460,16 +467,18 @@ export default function SettingsPage() {
 
                                         <div className="col-span-1 sm:col-span-2 p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40">
                                             <label className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wide block mb-1">
-                                                Manager SMS Alert Phone (කළමනාකරුගේ SMS අංකය)
+                                                {isItalian ? 'Telefono Avvisi SMS Responsabile' : 'Manager SMS Alert Phone'}
                                             </label>
                                             <p className="text-xs text-amber-800/80 dark:text-amber-400/80 mb-2">
-                                                Whenever a payment is recorded or an SMS is sent, the system asks whether to send a copy to this number. Leave empty to never ask. Save settings to apply.
+                                                {isItalian
+                                                    ? 'Quando viene registrato un pagamento o inviato un SMS, il sistema chiede se inviare una copia a questo numero. Lascia vuoto per disattivare.'
+                                                    : 'Whenever a payment is recorded or an SMS is sent, the system asks whether to send a copy to this number. Leave empty to never ask.'}
                                             </p>
                                             <div className="max-w-md">
                                                 <StyledInput
-                                                    label="Manager Phone Number (කළමනාකරුගේ SMS අංකය)"
+                                                    label={isItalian ? 'Numero Cellulare Responsabile' : 'Manager Phone Number'}
                                                     icon={Phone}
-                                                    placeholder="+94716666888"
+                                                    placeholder="+39 333 1234567"
                                                     error={errors.managerSmsPhone?.message}
                                                     registration={register('managerSmsPhone')}
                                                 />
@@ -548,17 +557,19 @@ export default function SettingsPage() {
                                             <div className="flex items-center gap-2 mb-1.5">
                                                 <Phone className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                                                 <span className="text-sm font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
-                                                    Manager Phone Number (කළමනාකරුගේ SMS දුරකථන අංකය)
+                                                    {isItalian ? 'Numero SMS Responsabile' : 'Manager SMS Phone Number'}
                                                 </span>
                                             </div>
                                             <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mb-3 font-medium">
-                                                Payment එකක් save කරද්දී හෝ SMS එකක් යවද්දී, මේ අංකයටත් copy එකක් යවන්නද කියලා system එක හැම වෙලාවෙම අහනවා. අංකය හිස්ව තිබ්බොත් අහන්නේ නැහැ.
+                                                {isItalian
+                                                    ? 'Quando viene salvato un pagamento o inviato un SMS documento, il sistema chiederà se inviare una copia anche a questo recapito.'
+                                                    : 'When saving a payment or dispatching a document SMS, the system prompts whether to send a copy to this number.'}
                                             </p>
                                             <div className="max-w-md">
                                                 <StyledInput
-                                                    label="Manager SMS Mobile Number (කළමනාකරුගේ අංකය)"
+                                                    label={isItalian ? 'Numero Cellulare Responsabile' : 'Manager SMS Mobile Number'}
                                                     icon={Phone}
-                                                    placeholder="+94716666888 or 0716666888"
+                                                    placeholder="+39 333 1234567"
                                                     error={errors.managerSmsPhone?.message}
                                                     registration={register('managerSmsPhone')}
                                                 />
@@ -677,28 +688,78 @@ export default function SettingsPage() {
                             {/* ── FINANCIAL DEFAULTS ────────────────────── */}
                             {activeTab === 'finance' && (
                                 <div>
-                                    <SectionBadge icon={DollarSign} label="Currency Configuration" accent="emerald" />
+                                    <SectionBadge icon={DollarSign} label={t('Currency Configuration')} accent="emerald" />
+
+                                    {/* Quick Preset Currency & Language Selector */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                        <div>
+                                            <label className="text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wide block mb-1.5">
+                                                {isItalian ? 'Lingua Predefinita di Sistema' : 'System Interface Language'}
+                                            </label>
+                                            <div className="flex gap-2">
+                                                {SUPPORTED_LANGUAGES.map((lang) => (
+                                                    <button
+                                                        key={lang.code}
+                                                        type="button"
+                                                        onClick={() => setLanguage(lang.code)}
+                                                        className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                                                            language === lang.code
+                                                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                                                                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                                                        }`}
+                                                    >
+                                                        {lang.nativeLabel} ({lang.short})
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wide block mb-1.5">
+                                                {isItalian ? 'Selezione Rapida Valuta' : 'Quick Currency Preset'}
+                                            </label>
+                                            <select
+                                                value={watch('currency') || activeStoreCurrency}
+                                                onChange={(e) => {
+                                                    const chosen = SUPPORTED_CURRENCIES.find((c) => c.code === e.target.value);
+                                                    if (chosen) {
+                                                        setValue('currency', chosen.code, { shouldDirty: true });
+                                                        setValue('currencySymbol', chosen.symbol, { shouldDirty: true });
+                                                        setStoreCurrency(chosen.code, chosen.symbol);
+                                                    }
+                                                }}
+                                                className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-sm font-semibold text-gray-800 dark:text-white outline-none focus:border-emerald-500 cursor-pointer"
+                                            >
+                                                {SUPPORTED_CURRENCIES.map((c) => (
+                                                    <option key={c.code} value={c.code}>
+                                                        {c.code} ({c.symbol}) — {isItalian ? c.nameIt : c.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
                                         <StyledInput
-                                            label="System Currency"
+                                            label={t('System Currency')}
                                             icon={Globe}
-                                            placeholder="LKR"
+                                            placeholder="EUR"
                                             error={errors.currency?.message}
                                             registration={register('currency')}
                                         />
                                         <StyledInput
-                                            label="Currency Symbol"
+                                            label={t('Currency Symbol')}
                                             icon={DollarSign}
-                                            placeholder="Rs."
+                                            placeholder="€"
                                             error={errors.currencySymbol?.message}
                                             registration={register('currencySymbol')}
                                         />
                                         <StyledInput
-                                            label="Default Tax Rate (%)"
+                                            label={t('Default Tax Rate (%)')}
                                             icon={Hash}
                                             type="number"
                                             step="0.01"
-                                            placeholder="0.00"
+                                            placeholder="22.00"
                                             error={errors.defaultTaxRate?.message}
                                             registration={register('defaultTaxRate')}
                                         />
@@ -707,9 +768,13 @@ export default function SettingsPage() {
                                     <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60 p-4 flex gap-3">
                                         <CheckCircle2 size={18} className="text-emerald-500 flex-shrink-0 mt-0.5" />
                                         <div>
-                                            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Sri Lanka Rupee (LKR)</p>
+                                            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                                                {isItalian ? 'Valuta Attiva Globale' : 'Active Global Currency'}: {watch('currency') || activeStoreCurrency} ({watch('currencySymbol') || activeStoreSymbol})
+                                            </p>
                                             <p className="text-xs text-emerald-600/70 dark:text-emerald-400/80 mt-0.5">
-                                                All quotations, invoices, and cost summaries will use these currency settings system-wide.
+                                                {isItalian
+                                                    ? 'Tutti i prezzi sul POS, preventivi, fatture, scontrini, anagrafiche prodotti e report si aggiornano automaticamente con questa valuta.'
+                                                    : 'All POS screens, product lists, quotations, invoices, receipts, and reports automatically display prices in this currency.'}
                                             </p>
                                         </div>
                                     </div>

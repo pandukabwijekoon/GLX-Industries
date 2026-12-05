@@ -17,6 +17,7 @@ import RecordAdvanceModal from '../components/RecordAdvanceModal';
 import PaySalaryModal from '../components/PaySalaryModal';
 import { Plus, Wallet, CheckCircle2, Lock } from 'lucide-react';
 import { formatHoursHM, formatMinutesHM, hoursToMinutes, minutesToHours, payForHours, parseDurationToHours } from '../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 // Helper: Format Date to YYYY-MM-DD
 const formatDateStr = (d) => {
@@ -2129,7 +2130,7 @@ export default function EmployeePaymentRecordSheetPage() {
                         <div className="bg-indigo-50/80 border border-indigo-200 px-2.5 py-1 rounded-lg text-center min-w-[95px]">
                             <span className="text-[9px] text-indigo-700 font-semibold block uppercase">Net Payable</span>
                             <span className="font-extrabold text-indigo-950 font-mono text-xs">
-                                Rs. {Number(dynamicTotals.netSalary).toLocaleString()}
+                                {getActiveCurrSymbol()} {Number(dynamicTotals.netSalary).toLocaleString()}
                             </span>
                         </div>
                     </div>
@@ -2289,7 +2290,7 @@ export default function EmployeePaymentRecordSheetPage() {
                             <div className="flex items-center gap-2 font-mono">
                                 <span className="text-slate-500 dark:text-slate-400 text-[11px]">Unsettled Net Salary:</span>
                                 <span className="text-emerald-700 dark:text-emerald-300 font-bold text-sm">
-                                    Rs. {Math.round(sheetData.unsettledTotals.netSalary).toLocaleString()}
+                                    {getActiveCurrSymbol()} {Math.round(sheetData.unsettledTotals.netSalary).toLocaleString()}
                                 </span>
                             </div>
                         )}
@@ -2363,7 +2364,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                 </tr>
                                 <tr className="border-b border-black">
                                     <td className="bg-[#BAC8E8]/40 font-bold px-2 py-1 border-r border-black uppercase text-gray-800">Hourly Wage Rate</td>
-                                    <td className="px-2 py-1 font-mono font-bold text-black">Rs. {Number(effectiveHourlyRate).toFixed(2)} / Hr</td>
+                                    <td className="px-2 py-1 font-mono font-bold text-black">{getActiveCurrSymbol()} {Number(effectiveHourlyRate).toFixed(2)} / Hr</td>
                                 </tr>
                                 <tr className="border-b border-black">
                                     <td className="bg-[#BAC8E8]/40 font-bold px-2 py-1 border-r border-black uppercase text-gray-800">Pay Period</td>
@@ -2388,7 +2389,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                 </tr>
                                 <tr className="border-b border-black">
                                     <td className="bg-[#BAC8E8]/40 font-bold px-2 py-1 border-r border-black uppercase text-gray-800">Gross Earnings</td>
-                                    <td className="px-2 py-1 font-mono font-bold text-right text-black">Rs. {Number(dynamicTotals.totalSalary).toLocaleString()}</td>
+                                    <td className="px-2 py-1 font-mono font-bold text-right text-black">{getActiveCurrSymbol()} {Number(dynamicTotals.totalSalary).toLocaleString()}</td>
                                 </tr>
                                 <tr className="border-b border-black">
                                     <td className="bg-[#BAC8E8]/40 font-bold px-2 py-1 border-r border-black uppercase text-gray-800">Advance & Deductions</td>
@@ -2399,7 +2400,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                 <tr className="bg-[#BAC8E8] font-bold">
                                     <td className="font-extrabold px-2 py-1 border-r border-black uppercase text-black text-[10px]">NET SALARY PAYABLE</td>
                                     <td className="px-2 py-1 font-mono font-black text-right text-black text-[11.5px]">
-                                        Rs. {Number(dynamicTotals.netSalary).toLocaleString()}
+                                        {getActiveCurrSymbol()} {Number(dynamicTotals.netSalary).toLocaleString()}
                                     </td>
                                 </tr>
                             </tbody>
@@ -2459,7 +2460,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                 <div className="bg-slate-50 border border-slate-200/90 rounded-lg px-3 py-1 text-center min-w-[110px]">
                                     <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 block">Wage Rate / Hr</span>
                                     <div className="flex items-center justify-center gap-1">
-                                        <span className="text-[11px] text-emerald-600 font-bold">Rs.</span>
+                                        <span className="text-[11px] text-emerald-600 font-bold">{getActiveCurrSymbol()}</span>
                                         <input
                                             type="text"
                                             inputMode="numeric"
@@ -2691,7 +2692,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                 <div className="flex-1">
                                     <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 block">Total Month Advance</span>
                                     <div className="relative">
-                                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">Rs.</span>
+                                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">{getActiveCurrSymbol()}</span>
                                         <input
                                             type="text"
                                             inputMode="numeric"
@@ -2729,27 +2730,27 @@ export default function EmployeePaymentRecordSheetPage() {
                         </div>
                         <div className="bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-center">
                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Gross Earnings</span>
-                            <span className="text-sm sm:text-base font-black font-mono text-slate-900 dark:text-white">Rs. {Math.round(dynamicTotals.totalSalary).toLocaleString()}</span>
+                            <span className="text-sm sm:text-base font-black font-mono text-slate-900 dark:text-white">{getActiveCurrSymbol()} {Math.round(dynamicTotals.totalSalary).toLocaleString()}</span>
                             <span className="text-[8.5px] text-slate-400 block">
                                 Basic: Rs. {Math.round(dynamicTotals.basicSalary).toLocaleString()} {dynamicTotals.otCommission > 0 ? `| OT: Rs. ${Math.round(dynamicTotals.otCommission).toLocaleString()}` : ''}
                             </span>
                         </div>
                         <div className="bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-center">
                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Advance Taken</span>
-                            <span className="text-sm sm:text-base font-black font-mono text-amber-600 dark:text-amber-400">Rs. {Math.round(dynamicTotals.totalAdvance).toLocaleString()}</span>
+                            <span className="text-sm sm:text-base font-black font-mono text-amber-600 dark:text-amber-400">{getActiveCurrSymbol()} {Math.round(dynamicTotals.totalAdvance).toLocaleString()}</span>
                             <span className="text-[8.5px] text-slate-400 block">deducted</span>
                         </div>
                         {includeEpfEtf && (
                             <div className="bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-center">
                                 <span className="text-[9px] font-bold text-rose-500 uppercase tracking-wider block">EPF ({epfEmployeeRate}%)</span>
-                                <span className="text-sm sm:text-base font-black font-mono text-rose-600">-Rs. {Math.round(dynamicTotals.epfEmployeeDeduction).toLocaleString()}</span>
+                                <span className="text-sm sm:text-base font-black font-mono text-rose-600">-{getActiveCurrSymbol()} {Math.round(dynamicTotals.epfEmployeeDeduction).toLocaleString()}</span>
                                 <span className="text-[8.5px] text-slate-400 block">statutory</span>
                             </div>
                         )}
                         <div className={`bg-gradient-to-br from-emerald-500/10 to-teal-500/10 dark:from-emerald-950/40 dark:to-teal-950/40 border border-emerald-300 dark:border-emerald-800 p-2 rounded-xl text-center ${includeEpfEtf ? '' : 'col-span-2 sm:col-span-1'}`}>
                             <span className="text-[9px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block">Net Payable</span>
                             <span className="text-base sm:text-lg font-black font-mono text-emerald-700 dark:text-emerald-400">
-                                Rs. {Math.round(dynamicTotals.netSalary).toLocaleString()}
+                                {getActiveCurrSymbol()} {Math.round(dynamicTotals.netSalary).toLocaleString()}
                             </span>
                             <span className="text-[8.5px] text-emerald-700/80 font-bold block">Take home</span>
                         </div>

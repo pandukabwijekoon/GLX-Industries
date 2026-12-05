@@ -20,6 +20,7 @@ import { useCreatePurchaseOrder } from '../features/purchaseOrders/usePurchaseOr
 import { PackagePlus, Building2 } from 'lucide-react';
 import QuickCreateProductModal from '../features/products/QuickCreateProductModal';
 import QuickCreateSupplierModal from '../features/suppliers/QuickCreateSupplierModal'; // we'll create this
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function PurchaseOrderFormPage() {
     const navigate = useNavigate();
@@ -93,7 +94,7 @@ export default function PurchaseOrderFormPage() {
         return { sub: +sub.toFixed(2), disc: +disc.toFixed(2), tax: +tax.toFixed(2), grand: +grand.toFixed(2) };
     }, [items, shippingCost, otherCharges]);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const submit = async (asDraft) => {
         if (!supplierId) { toast.error('Select a supplier'); return; }

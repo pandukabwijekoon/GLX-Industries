@@ -16,6 +16,7 @@ import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import { advancesApi, departmentsApi } from '../features/hr/hrApi';
 import { formatHoursHM } from '../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const formatLocalDateStr = (d = new Date()) => {
     const year = d.getFullYear();
@@ -82,7 +83,7 @@ export default function AdvancePaymentPage() {
             queryClient.invalidateQueries(['normal-payslip']);
             setIsDisburseModalOpen(false);
             toast.success(
-                `Rs. ${Number(variables.amount).toLocaleString()} advance issued successfully to ${selectedEmployeeForAdvance?.fullName || 'employee'}!`,
+                `${getActiveCurrSymbol()} ${Number(variables.amount).toLocaleString()} advance issued successfully to ${selectedEmployeeForAdvance?.fullName || 'employee'}!`,
                 { icon: '💵' }
             );
         },
@@ -258,7 +259,7 @@ export default function AdvancePaymentPage() {
                                 Total Earned Wages
                             </p>
                             <h3 className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">
-                                Rs. {Number(summary.overallAccruedEarnings || 0).toLocaleString()}
+                                {getActiveCurrSymbol()} {Number(summary.overallAccruedEarnings || 0).toLocaleString()}
                             </h3>
                         </div>
                         <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
@@ -280,7 +281,7 @@ export default function AdvancePaymentPage() {
                                 Advances Given (Month)
                             </p>
                             <h3 className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-300 mt-0.5">
-                                Rs. {Number(summary.overallAdvancesIssued || 0).toLocaleString()}
+                                {getActiveCurrSymbol()} {Number(summary.overallAdvancesIssued || 0).toLocaleString()}
                             </h3>
                         </div>
                         <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400">
@@ -300,7 +301,7 @@ export default function AdvancePaymentPage() {
                                 Available Advance Pool
                             </p>
                             <h3 className="text-xl sm:text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-0.5">
-                                Rs. {Number(summary.overallAvailableAdvance || 0).toLocaleString()}
+                                {getActiveCurrSymbol()} {Number(summary.overallAvailableAdvance || 0).toLocaleString()}
                             </h3>
                         </div>
                         <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
@@ -545,8 +546,8 @@ export default function AdvancePaymentPage() {
                                                 <p className="text-[11px] font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">
                                                     {isEmpActive
                                                         ? (emp.paymentType === 'monthly'
-                                                            ? `Rs. ${Number(emp.monthlySalary).toLocaleString()}/mo`
-                                                            : `Rs. ${Number(emp.hourlyRate).toFixed(0)}/hr`)
+                                                            ? `${getActiveCurrSymbol()} ${Number(emp.monthlySalary).toLocaleString()}/mo`
+                                                            : `${getActiveCurrSymbol()} ${Number(emp.hourlyRate).toFixed(0)}/hr`)
                                                         : 'Rs. 0'}
                                                 </p>
                                             </td>
@@ -567,7 +568,7 @@ export default function AdvancePaymentPage() {
                                                 </div>
                                                 {isEmpActive && work.totalDeductions > 0 && (
                                                     <p className="text-[10px] text-rose-600 font-medium mt-0.5">
-                                                        -Rs. {work.totalDeductions} late deductions
+                                                        -{getActiveCurrSymbol()} {work.totalDeductions} late deductions
                                                     </p>
                                                 )}
                                             </td>
@@ -577,7 +578,7 @@ export default function AdvancePaymentPage() {
                                                 <span className={`text-xs sm:text-[13px] font-black ${
                                                     isEmpActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'
                                                 }`}>
-                                                    Rs. {isEmpActive ? Number(earnings.netAccrued).toLocaleString() : 0}
+                                                    {getActiveCurrSymbol()} {isEmpActive ? Number(earnings.netAccrued).toLocaleString() : 0}
                                                 </span>
                                                 <p className="text-[9.5px] text-slate-400 dark:text-slate-500 font-sans mt-0.5">
                                                     Accrued to date
@@ -589,7 +590,7 @@ export default function AdvancePaymentPage() {
                                                 {isEmpActive && advances.periodAdvancesTotal > 0 ? (
                                                     <div>
                                                         <span className="text-xs sm:text-[13px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200/80">
-                                                            -Rs. {Number(advances.periodAdvancesTotal).toLocaleString()}
+                                                            -{getActiveCurrSymbol()} {Number(advances.periodAdvancesTotal).toLocaleString()}
                                                         </span>
                                                         <p className="text-[9.5px] text-amber-600 dark:text-amber-500 font-sans mt-0.5">
                                                             {advances.periodCount} advance{advances.periodCount > 1 ? 's' : ''} taken
@@ -607,7 +608,7 @@ export default function AdvancePaymentPage() {
                                                         ? 'bg-emerald-500 text-white border-emerald-600 shadow-2xs'
                                                         : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:border-slate-700'
                                                 }`}>
-                                                    Rs. {isEmpActive ? Number(advances.availableAdvance).toLocaleString() : 0}
+                                                    {getActiveCurrSymbol()} {isEmpActive ? Number(advances.availableAdvance).toLocaleString() : 0}
                                                 </span>
                                                 <p className="text-[9.5px] text-slate-400 font-sans mt-0.5">
                                                     Max advance limit
@@ -619,7 +620,7 @@ export default function AdvancePaymentPage() {
                                                 <span className={`text-xs font-bold ${
                                                     isEmpActive ? 'text-slate-900 dark:text-white' : 'text-slate-400'
                                                 }`}>
-                                                    Rs. {isEmpActive ? Number(advances.availableAdvance).toLocaleString() : 0}
+                                                    {getActiveCurrSymbol()} {isEmpActive ? Number(advances.availableAdvance).toLocaleString() : 0}
                                                 </span>
                                                 <p className="text-[9.5px] text-slate-400 font-sans mt-0.5">
                                                     Net remaining
@@ -713,13 +714,13 @@ export default function AdvancePaymentPage() {
                                 <div className="flex items-center justify-between text-xs">
                                     <span className="text-slate-600 dark:text-slate-300">Net Earned Wages:</span>
                                     <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                                        Rs. {Number(currentModalEmpRow?.earnings?.netAccrued || 0).toLocaleString()}
+                                        {getActiveCurrSymbol()} {Number(currentModalEmpRow?.earnings?.netAccrued || 0).toLocaleString()}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between text-xs">
                                     <span className="text-slate-600 dark:text-slate-300">Already Taken Advances:</span>
                                     <span className="font-mono font-bold text-amber-700 dark:text-amber-400">
-                                        -Rs. {Number(currentModalEmpRow?.advances?.periodAdvancesTotal || 0).toLocaleString()}
+                                        -{getActiveCurrSymbol()} {Number(currentModalEmpRow?.advances?.periodAdvancesTotal || 0).toLocaleString()}
                                     </span>
                                 </div>
                                 <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-between">
@@ -727,7 +728,7 @@ export default function AdvancePaymentPage() {
                                         Max Allowed Advance:
                                     </span>
                                     <span className="text-sm font-black font-mono text-emerald-700 dark:text-emerald-300">
-                                        Rs. {Number(modalAvailableAdvance).toLocaleString()}
+                                        {getActiveCurrSymbol()} {Number(modalAvailableAdvance).toLocaleString()}
                                     </span>
                                 </div>
                             </div>
@@ -761,7 +762,7 @@ export default function AdvancePaymentPage() {
                                                 ? 'text-rose-600'
                                                 : 'text-indigo-600 dark:text-indigo-400'
                                         }`}>
-                                            Rs. {Number(modalRemainingAfterAdvance).toLocaleString()}
+                                            {getActiveCurrSymbol()} {Number(modalRemainingAfterAdvance).toLocaleString()}
                                         </span>
                                     </div>
                                 )}
@@ -874,19 +875,19 @@ export default function AdvancePaymentPage() {
                             <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                                 <p className="text-[10px] font-bold uppercase text-slate-400">Total Advances Taken</p>
                                 <p className="text-sm font-black font-mono text-slate-900 dark:text-white mt-0.5">
-                                    Rs. {Number(selectedEmployeeForLedger.advances.allTimeTotal || 0).toLocaleString()}
+                                    {getActiveCurrSymbol()} {Number(selectedEmployeeForLedger.advances.allTimeTotal || 0).toLocaleString()}
                                 </p>
                             </div>
                             <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                                 <p className="text-[10px] font-bold uppercase text-amber-600">Month Advances</p>
                                 <p className="text-sm font-black font-mono text-amber-700 dark:text-amber-400 mt-0.5">
-                                    Rs. {Number(selectedEmployeeForLedger.advances.periodAdvancesTotal || 0).toLocaleString()}
+                                    {getActiveCurrSymbol()} {Number(selectedEmployeeForLedger.advances.periodAdvancesTotal || 0).toLocaleString()}
                                 </p>
                             </div>
                             <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                                 <p className="text-[10px] font-bold uppercase text-emerald-600">Available Advance</p>
                                 <p className="text-sm font-black font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">
-                                    Rs. {Number(selectedEmployeeForLedger.advances.availableAdvance || 0).toLocaleString()}
+                                    {getActiveCurrSymbol()} {Number(selectedEmployeeForLedger.advances.availableAdvance || 0).toLocaleString()}
                                 </p>
                             </div>
                         </div>
@@ -917,7 +918,7 @@ export default function AdvancePaymentPage() {
                                                     {tx.reason || 'Salary advance'}
                                                 </td>
                                                 <td className="py-2.5 text-right font-mono font-bold text-amber-700 dark:text-amber-400">
-                                                    Rs. {Number(tx.amount).toLocaleString()}
+                                                    {getActiveCurrSymbol()} {Number(tx.amount).toLocaleString()}
                                                 </td>
                                                 <td className="py-2.5 text-center">
                                                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${

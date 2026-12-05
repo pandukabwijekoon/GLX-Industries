@@ -17,6 +17,7 @@ import EmptyState from '../components/ui/EmptyState';
 import api from '../api/axios';
 import { useAttendance, useBulkMarkAttendance, useEmployees, useDepartments } from '../features/hr/useHr';
 import { formatHoursHM, formatMinutesHM, minutesToHours, payForMinutes } from '../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const statusVariant = {
     present: 'success', absent: 'danger', half_day: 'warning',
@@ -207,7 +208,7 @@ export default function AttendancePage() {
             toast.success(
                 <div>
                     <p className="font-bold text-sm">Clocked OUT {record.employeeName}!</p>
-                    <p className="text-xs">Worked: <strong>{workedHours}</strong> | Salary: <strong>Rs. {Number(calculatedSalary).toLocaleString()}</strong></p>
+                    <p className="text-xs">Worked: <strong>{workedHours}</strong> | Salary: <strong>{getActiveCurrSymbol()} {Number(calculatedSalary).toLocaleString()}</strong></p>
                 </div>,
                 { duration: 5000 }
             );
@@ -374,7 +375,7 @@ export default function AttendancePage() {
         reader.readAsBinaryString(file);
     };
 
-    const fmtCurrency = (val) => `Rs. ${Number(val || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const fmtCurrency = (val) => `${getActiveCurrSymbol()} ${Number(val || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     const columns = [
         {
@@ -1003,7 +1004,7 @@ export default function AttendancePage() {
                             </div>
                             <div className="text-right font-mono">
                                 <p className="text-slate-500 dark:text-slate-400">Hourly Rate</p>
-                                <p className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">Rs. {manualModalRecord.hourlyRate}/hr</p>
+                                <p className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{getActiveCurrSymbol()} {manualModalRecord.hourlyRate}/hr</p>
                             </div>
                         </div>
 
@@ -1072,7 +1073,7 @@ export default function AttendancePage() {
                                         const [outH, outM] = manualCheckOut.split(':').map(Number);
                                         const diffM = Math.max(0, (outH * 60 + outM) - (inH * 60 + inM));
                                         const sal = payForMinutes(diffM, manualModalRecord.hourlyRate);
-                                        return ` Rs. ${sal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                        return `${getActiveCurrSymbol()} ${sal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                                     })()}
                                 </span>
                             </div>

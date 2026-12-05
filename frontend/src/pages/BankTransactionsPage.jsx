@@ -6,6 +6,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function BankTransactionsPage() {
     const [accounts, setAccounts] = useState([]);
@@ -249,7 +250,7 @@ export default function BankTransactionsPage() {
                                         <td className={`p-4 text-right font-bold ${
                                             tx.type === 'deposit' ? 'text-emerald-600' : 'text-rose-600'
                                         }`}>
-                                            LKR {tx.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                            {getActiveCurrSymbol()} {tx.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                         </td>
                                     </tr>
                                 ))}

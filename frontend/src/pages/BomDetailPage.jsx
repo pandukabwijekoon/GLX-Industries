@@ -9,6 +9,7 @@ import Badge from '../components/ui/Badge';
 import Input from '../components/ui/Input';
 import { useBom, useCheckAvailability } from '../features/boms/useBoms';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function BomDetailPage() {
     const { id } = useParams();
@@ -24,7 +25,7 @@ export default function BomDetailPage() {
     const { data: availabilityData } = useCheckAvailability(id, checkQty);
     const availability = availabilityData?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtNum = (n) => new Intl.NumberFormat('en-LK', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(n || 0);
 
     if (isLoading || !bom) return <div className="py-16 text-center text-gray-500">Loading...</div>;

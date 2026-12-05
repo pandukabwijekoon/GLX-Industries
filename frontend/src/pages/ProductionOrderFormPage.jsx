@@ -16,6 +16,7 @@ import { bomsApi } from '../features/boms/bomsApi';
 import { useBom, useCheckAvailability } from '../features/boms/useBoms';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
 import { useCreateProductionOrder } from '../features/production/useProduction';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function ProductionOrderFormPage() {
     const navigate = useNavigate();
@@ -66,7 +67,7 @@ export default function ProductionOrderFormPage() {
         value: w._id, label: `${w.name} (${w.warehouseCode})`,
     }));
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtNum = (n) => new Intl.NumberFormat('en-LK', { maximumFractionDigits: 4 }).format(n || 0);
 
     const estimatedCost = useMemo(() => {

@@ -9,7 +9,9 @@ import Customer from '../models/Customer.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const BACKUP_DIR = path.join(__dirname, '../../backups');
+const BACKUP_DIR = process.env.VERCEL
+    ? '/tmp/glx-backups'
+    : path.join(__dirname, '../../backups');
 
 /**
  * AutoBackupService
@@ -17,7 +19,9 @@ const BACKUP_DIR = path.join(__dirname, '../../backups');
  */
 class AutoBackupService {
     constructor() {
-        this.initialize();
+        if (!process.env.VERCEL) {
+            this.initialize();
+        }
     }
 
     async initialize() {

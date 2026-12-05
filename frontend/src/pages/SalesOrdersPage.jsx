@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/EmptyState';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useSalesOrders } from '../features/salesOrders/useSalesOrders';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default',
@@ -43,9 +44,7 @@ export default function SalesOrdersPage() {
     const total = data?.total || 0;
     const totalPages = data?.totalPages || 1;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', {
-        style: 'currency', currency: 'LKR', minimumFractionDigits: 2,
-    }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const columns = [
         {

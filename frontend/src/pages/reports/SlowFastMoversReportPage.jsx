@@ -9,6 +9,7 @@ import Input from '../../components/ui/Input';
 import Table from '../../components/ui/Table';
 import Badge from '../../components/ui/Badge';
 import { useSlowFastMovers } from '../../features/reports/useReports';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 const classBadges = {
     A: { variant: 'success', icon: TrendingUp, label: 'Fast Mover (A)' },
@@ -24,7 +25,7 @@ export default function SlowFastMoversReportPage() {
     const { data, isLoading } = useSlowFastMovers({ days });
 
     const report = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const filteredItems = !report ? [] : (
         classFilter === 'all'

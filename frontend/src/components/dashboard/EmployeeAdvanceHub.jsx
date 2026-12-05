@@ -8,8 +8,9 @@ import Input from '../ui/Input';
 import api from '../../api/axios';
 import { useEmployees } from '../../features/hr/useHr';
 import toast from 'react-hot-toast';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
-const fmtCurrency = (val) => `Rs. ${Number(val || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtCurrency = (val) => `${getActiveCurrSymbol()} ${Number(val || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function EmployeeAdvanceHub({ initialSearch = '' }) {
     const { data: empData, isLoading: empLoading } = useEmployees({ status: 'active', limit: 500 });

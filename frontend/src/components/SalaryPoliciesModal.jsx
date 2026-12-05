@@ -3,6 +3,7 @@ import { X, Plus, Trash2, ShieldAlert, Check, Sparkles, Percent, Clock, AlertCir
 import toast from 'react-hot-toast';
 import DurationInput from './ui/DurationInput';
 import { formatMinutesHM } from '../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 // Helper to check if two policy scopes overlap (ALL vs specific employees or shared employees)
 const doScopesOverlap = (scopeA, scopeB) => {
@@ -699,7 +700,7 @@ export default function SalaryPoliciesModal({
                                                     />
                                                     <span className="text-gray-700">minutes: Cut salary by</span>
                                                     <div className="flex items-center gap-1">
-                                                        <span className="font-bold text-gray-500">Rs.</span>
+                                                        <span className="font-bold text-gray-500">{getActiveCurrSymbol()}</span>
                                                         <input
                                                             type="number"
                                                             value={pol.deductionAmount}
@@ -751,7 +752,7 @@ export default function SalaryPoliciesModal({
                                                     />
                                                     <span className="text-gray-700">minutes: Cut salary by</span>
                                                     <div className="flex items-center gap-1">
-                                                        <span className="font-bold text-gray-500">Rs.</span>
+                                                        <span className="font-bold text-gray-500">{getActiveCurrSymbol()}</span>
                                                         <input
                                                             type="number"
                                                             value={pol.deductionAmount}
@@ -777,7 +778,7 @@ export default function SalaryPoliciesModal({
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-gray-700">If absent / unticked on a working day: Cut salary by</span>
                                                 <div className="flex items-center gap-1">
-                                                    <span className="font-bold text-gray-500">Rs.</span>
+                                                    <span className="font-bold text-gray-500">{getActiveCurrSymbol()}</span>
                                                     <input
                                                         type="number"
                                                         value={pol.deductionAmount}
@@ -804,7 +805,7 @@ export default function SalaryPoliciesModal({
                                                     />
                                                     <span className="text-gray-700">hours: Pay extra</span>
                                                     <div className="flex items-center gap-1">
-                                                        <span className="font-bold text-gray-500">Rs.</span>
+                                                        <span className="font-bold text-gray-500">{getActiveCurrSymbol()}</span>
                                                         <input
                                                             type="number"
                                                             value={pol.bonusAmount || 150}

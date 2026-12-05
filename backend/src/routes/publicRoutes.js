@@ -12,6 +12,23 @@ import { buildDocumentFileName, getDocumentPartyName, pdfContentDisposition } fr
 const router = express.Router();
 
 /**
+ * GET /api/public/localization
+ * Fetch active system currency and language without authentication
+ */
+router.get('/localization', asyncHandler(async (req, res) => {
+    const settings = await Settings.findOne().select('currency currencySymbol language companyName').lean();
+    res.json({
+        success: true,
+        data: {
+            currency: settings?.currency || 'EUR',
+            currencySymbol: settings?.currencySymbol || '€',
+            language: settings?.language || 'en',
+            companyName: settings?.companyName || 'GLX INDUSTRIES',
+        },
+    });
+}));
+
+/**
  * GET /api/public/documents/:token
  * Fetch quotation/invoice details passwordless using a unique token
  */

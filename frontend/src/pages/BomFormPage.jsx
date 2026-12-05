@@ -14,6 +14,7 @@ import ProductAutocompleteSelect from '../components/ui/ProductAutocompleteSelec
 
 import { productsApi } from '../features/products/productsApi';
 import { useCreateBom, useUpdateBom, useBom } from '../features/boms/useBoms';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function BomFormPage() {
     const { id } = useParams();
@@ -150,7 +151,7 @@ export default function BomFormPage() {
         };
     }, [components, labor, overheadPercent, outputQuantity]);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const submit = async () => {
         if (!name || !finishedProductId) { toast.error('Name and finished product required'); return; }

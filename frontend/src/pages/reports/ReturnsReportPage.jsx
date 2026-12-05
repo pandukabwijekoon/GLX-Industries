@@ -10,6 +10,7 @@ import Table from '../../components/ui/Table';
 import KpiCard from '../../components/ui/KpiCard';
 import Badge from '../../components/ui/Badge';
 import { useReturnsSummary, useDamagesReport } from '../../features/reports/useReports';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 const COLORS = ['#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#8b5cf6'];
 
@@ -24,7 +25,7 @@ export default function ReturnsReportPage() {
 
     const r = returnsData?.data;
     const d = damagesData?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     return (
         <div>

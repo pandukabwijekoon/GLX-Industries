@@ -25,6 +25,7 @@ import { paymentsApi } from '../features/payments/paymentsApi';
 import DocumentPaymentAudit from '../components/finance/DocumentPaymentAudit';
 import AddBankAccountButton from '../components/finance/AddBankAccountButton';
 import { useSettings } from '../features/settings/useSettings';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const paymentStatusVariant = {
     unpaid: 'warning', partially_paid: 'info', paid: 'success',
@@ -222,7 +223,7 @@ export default function InvoiceDetailPage() {
 
     const payments = paymentsData?.data || [];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     if (isLoading || !inv) return <div className="py-16 text-center text-gray-500">Loading...</div>;
@@ -765,11 +766,11 @@ export default function InvoiceDetailPage() {
                             <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex items-center justify-between">
                                 <div>
                                     <span className="text-[10px] uppercase font-bold text-gray-500">Current Balance Due</span>
-                                    <p className="text-xl font-bold text-blue-900">LKR {inv.balanceDue?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                                    <p className="text-xl font-bold text-blue-900">{getActiveCurrSymbol()} {inv.balanceDue?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                                 </div>
                                 <div className="text-right">
                                     <span className="text-[10px] uppercase font-bold text-gray-500">Grand Total</span>
-                                    <p className="text-xs font-mono text-gray-700">LKR {inv.grandTotal?.toLocaleString()}</p>
+                                    <p className="text-xs font-mono text-gray-700">{getActiveCurrSymbol()} {inv.grandTotal?.toLocaleString()}</p>
                                 </div>
                             </div>
 

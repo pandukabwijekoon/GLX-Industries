@@ -16,6 +16,7 @@ import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useEmployees } from '../features/hr/useHr';
 import YardBayGrid from '../components/yard/YardBayGrid';
 import api from '../api/axios';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const statusVariants = {
     active: 'info',
@@ -107,7 +108,7 @@ export default function ProjectsPage() {
         }
     };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     // Calculate aggregated metrics
     const totalActive = projects.filter(p => p.status === 'active').length;
@@ -320,7 +321,7 @@ export default function ProjectsPage() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <Input label="Yard / Worksite" value={yard} onChange={(e) => setYard(e.target.value)} placeholder="e.g. Yard 1 - Ja-Ela" />
-                                <Input label="Estimated Budget / Price (LKR)" type="number" value={quotedPrice} onChange={(e) => setQuotedPrice(e.target.value)} min="0" />
+                                <Input label={`Estimated Budget / Price (${getActiveCurrCode()})`} type="number" value={quotedPrice} onChange={(e) => setQuotedPrice(e.target.value)} min="0" />
                             </div>
 
                             <Textarea label="Project Details / Description" rows={3} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Enter details about body dimensions, warranty conditions, paint options..." />

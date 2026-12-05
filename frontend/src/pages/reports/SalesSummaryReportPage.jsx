@@ -15,6 +15,7 @@ import Select from '../../components/ui/Select';
 import Badge from '../../components/ui/Badge';
 import { useSalesSummary, useSalesTrend } from '../../features/reports/useReports';
 import { exportToExcel, exportToPDF } from '../../utils/dataExport';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function SalesSummaryReportPage() {
     const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function SalesSummaryReportPage() {
     const { data: trendData } = useSalesTrend({ startDate, endDate, groupBy });
 
     const s = summaryData?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtShort = (n) => n >= 1000000 ? `${(n / 1000000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(0)}k` : n;
 
     const applyPreset = (days) => {

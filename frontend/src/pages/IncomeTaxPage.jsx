@@ -4,6 +4,7 @@ import {
     Calculator, DollarSign, Download, Calendar
 } from 'lucide-react';
 import { exportToPDF } from '../utils/dataExport';
+import { getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function IncomeTaxPage() {
     const [taxYear, setTaxYear] = useState('2025/2026');
@@ -14,7 +15,7 @@ export default function IncomeTaxPage() {
         const columns = [
             { header: 'Tax Category', dataKey: 'category' },
             { header: 'Description', dataKey: 'description' },
-            { header: 'Amount (LKR)', dataKey: 'amount' },
+            { header: `Amount (${getActiveCurrCode()})`, dataKey: 'amount' },
             { header: 'Status', dataKey: 'status' }
         ];
 
@@ -98,7 +99,7 @@ export default function IncomeTaxPage() {
                             <Calculator className="w-5 h-5 text-emerald-500" />
                         </div>
                         <p className="text-2xl font-bold text-slate-800 mt-3">
-                            LKR {taxAssessments.corporateTax.taxLiability.toLocaleString()}
+                            {getActiveCurrSymbol()} {taxAssessments.corporateTax.taxLiability.toLocaleString()}
                         </p>
                         <div className="flex justify-between text-[11px] mt-2 text-slate-500">
                             <span>Paid: LKR {taxAssessments.corporateTax.paid.toLocaleString()}</span>
@@ -115,7 +116,7 @@ export default function IncomeTaxPage() {
                             <FileText className="w-5 h-5 text-blue-500" />
                         </div>
                         <p className="text-2xl font-bold text-slate-800 mt-3">
-                            LKR {taxAssessments.apitPaye.apitWithheld.toLocaleString()}
+                            {getActiveCurrSymbol()} {taxAssessments.apitPaye.apitWithheld.toLocaleString()}
                         </p>
                         <div className="flex justify-between text-[11px] mt-2 text-slate-500">
                             <span>Employees: {taxAssessments.apitPaye.totalEmployees}</span>
@@ -132,7 +133,7 @@ export default function IncomeTaxPage() {
                             <ArrowUpRight className="w-5 h-5 text-amber-500" />
                         </div>
                         <p className="text-2xl font-bold text-slate-800 mt-3">
-                            LKR {taxAssessments.whtTax.whtWithheld.toLocaleString()}
+                            {getActiveCurrSymbol()} {taxAssessments.whtTax.whtWithheld.toLocaleString()}
                         </p>
                         <div className="flex justify-between text-[11px] mt-2 text-slate-500">
                             <span>Paid: LKR {taxAssessments.whtTax.paid.toLocaleString()}</span>

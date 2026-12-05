@@ -12,6 +12,7 @@ import Select from '../../components/ui/Select';
 import KpiCard from '../../components/ui/KpiCard';
 import { useVarianceReport, useSalesComparison, useFinancialTargets, useSetTarget } from '../../features/reports/useReports';
 import toast from 'react-hot-toast';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 const monthsList = [
     { value: 1, label: 'January' },
@@ -88,12 +89,7 @@ export default function VarianceComparisonPage() {
     };
 
     const fmtLKR = (val) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        }).format(val || 0);
+        return formatDynamicCurrency(val || 0, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     };
 
     const getMilestoneBadge = (status) => {
@@ -328,7 +324,7 @@ export default function VarianceComparisonPage() {
                                     />
                                 </div>
                                 <Input
-                                    label="Target Revenue (LKR)"
+                                    label={`Target Revenue (${getActiveCurrCode()})`}
                                     type="number"
                                     placeholder="e.g. 5000000"
                                     required

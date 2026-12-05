@@ -13,6 +13,7 @@ import EmptyState from '../components/ui/EmptyState';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useReturns } from '../features/returns/useReturns';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', approved: 'info', awaiting_return: 'info',
@@ -29,7 +30,7 @@ export default function ReturnsPage() {
     const { data, isLoading } = useReturns(filters);
     const returns = data?.data || [];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const columns = [

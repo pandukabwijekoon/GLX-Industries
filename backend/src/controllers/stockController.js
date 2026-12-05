@@ -8,6 +8,7 @@ import { syncPettyCashToPnL } from './pettyCashController.js';
 import {
     increaseStock, decreaseStock,
 } from '../services/stockService.js';
+import { getIO } from '../services/socketService.js';
 import { generateJulianBatchCode } from '../utils/julianDate.js';
 
 /**
@@ -856,6 +857,10 @@ export const releaseStock = asyncHandler(async (req, res) => {
         performedBy: req.user._id,
     });
     await movement.save();
+    try {
+        const io = getIO();
+        if (io) io.emit('stock_update', { productId, warehouseId });
+    } catch (_) {}
 
     res.status(200).json({
         success: true,

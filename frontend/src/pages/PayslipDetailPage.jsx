@@ -14,6 +14,7 @@ import { COMPANY_LOGO_BASE64 } from '../assets/companyLogoBase64';
 import ProtectedView from '../components/security/ProtectedView';
 import SendPayslipSmsModal from '../components/SendPayslipSmsModal';
 import { formatHoursHM } from '../utils/timeFormat';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'];
@@ -62,7 +63,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
     }, [user, isPublicView]);
 
     const d = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     if (isLoading) return <div className="py-16 text-center text-gray-500">Loading Payslip Details...</div>;
     if (!d) return <div className="py-16 text-center text-red-500 font-semibold">Payslip not found or invalid link.</div>;
@@ -75,7 +76,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
         toast.success('Direct Payslip link copied to clipboard!');
     };
 
-    const currencySymbol = systemSettings.currencySymbol || '$';
+    const currencySymbol = getActiveCurrSymbol();
     const payPeriodLabel = payroll ? `${monthNames[(payroll?.periodMonth || 1) - 1]} ${payroll?.periodYear}` : 'March 2026';
     const payDateLabel = payroll?.periodEndDate ? new Date(payroll.periodEndDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'March 30, 2026';
     const empName = employee ? `${employee.firstName} ${employee.lastName || ''}`.trim() : (ps?.employeeName || '-');
@@ -482,7 +483,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                             <div className="border rounded-xl p-4 bg-emerald-50/20">
                                 <p className="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2 flex items-center justify-between">
                                     <span>Earnings (ලැබීම්)</span>
-                                    <span className="text-xs">LKR</span>
+                                    <span className="text-xs">{getActiveCurrCode()}</span>
                                 </p>
                                 <table className="w-full text-sm">
                                     <tbody>
@@ -508,7 +509,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                             <div className="border rounded-xl p-4 bg-rose-50/20">
                                 <p className="text-xs font-bold text-rose-800 uppercase tracking-wider mb-2 flex items-center justify-between">
                                     <span>Deductions (අඩු කිරීම්)</span>
-                                    <span className="text-xs">LKR</span>
+                                    <span className="text-xs">{getActiveCurrCode()}</span>
                                 </p>
                                 <table className="w-full text-sm">
                                     <tbody>

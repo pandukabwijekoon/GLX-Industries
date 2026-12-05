@@ -23,7 +23,11 @@ build/
 
 # Environment Variables
 .env
+*/.env
 .env*.local
+
+# Local Embedded Development Database
+backend/.data/
 
 # Logs
 npm-debug.log*

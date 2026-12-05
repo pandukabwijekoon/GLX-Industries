@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import { useApproveGrnQA } from './usePurchaseOrders';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
 export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null }) {
     const approveMutation = useApproveGrnQA();
@@ -216,7 +217,7 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
                 <div className="bg-slate-100 p-4 rounded-xl space-y-2 border border-slate-200">
                     <div className="flex justify-between items-center text-sm font-semibold text-gray-900">
                         <span>Total Accepted Value:</span>
-                        <span>Rs. {calculateTotalPayable().toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
+                        <span>{getActiveCurrSymbol()} {calculateTotalPayable().toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
                     </div>
                 </div>
 

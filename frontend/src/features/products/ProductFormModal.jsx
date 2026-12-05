@@ -19,6 +19,7 @@ import { useCategories, useCreateProduct, useUpdateProduct } from './useProducts
 import { productsApi } from './productsApi';
 import { masterDataApi } from '../masterData/masterDataApi';
 import { generateSinhalaProductName } from '../../utils/translationService';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 export default function ProductFormModal({ 
     isOpen, 
@@ -518,7 +519,7 @@ export default function ProductFormModal({
                         {/* Prices */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <Input
-                                label="Cost (LKR) *"
+                                label={`Cost (${getActiveCurrCode()}) *`}
                                 type="number"
                                 step="0.01"
                                 required
@@ -527,7 +528,7 @@ export default function ProductFormModal({
                                 {...register('cost')}
                             />
                             <Input
-                                label="Selling Price (LKR) *"
+                                label={`Selling Price (${getActiveCurrCode()}) *`}
                                 type="number"
                                 step="0.01"
                                 required
@@ -536,7 +537,7 @@ export default function ProductFormModal({
                                 {...register('basePrice')}
                             />
                             <Input
-                                label="Minimum Selling Price (LKR)"
+                                label={`Minimum Selling Price (${getActiveCurrCode()})`}
                                 type="number"
                                 step="0.01"
                                 placeholder="0.00"

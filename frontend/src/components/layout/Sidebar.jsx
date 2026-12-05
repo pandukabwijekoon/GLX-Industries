@@ -35,6 +35,7 @@ const menuGroups = [
         icon: Boxes,
         items: [
             { label: 'Products', icon: Package, path: '/products' },
+            { label: 'Manufacturing Products', icon: Factory, path: '/manufacturing-products' },
             { label: 'Barcode Generator', icon: Barcode, path: '/barcode-generator' },
             { label: 'Data Entry Manager', icon: Database, path: '/data-entry-manager' },
             { label: 'Stock Overview', icon: Boxes, path: '/stock' },

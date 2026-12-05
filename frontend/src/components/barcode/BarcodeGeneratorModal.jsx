@@ -4,6 +4,7 @@ import JsBarcode from 'jsbarcode';
 import toast from 'react-hot-toast';
 import Button from '../ui/Button';
 import api from '../../api/axios';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
 export default function BarcodeGeneratorModal({ isOpen, onClose, initialProduct = null }) {
     const [selectedProductId, setSelectedProductId] = useState(initialProduct?._id || '');
@@ -123,7 +124,7 @@ export default function BarcodeGeneratorModal({ isOpen, onClose, initialProduct 
                 ctx.font = 'bold 18px Arial';
                 ctx.fillStyle = '#059669';
                 ctx.textAlign = 'center';
-                ctx.fillText(`LKR ${(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`, canvas.width / 2, yOffset + 25);
+                ctx.fillText(`${getActiveCurrSymbol()} ${(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`, canvas.width / 2, yOffset + 25);
             }
 
             const pngUrl = canvas.toDataURL('image/png');
@@ -260,7 +261,7 @@ export default function BarcodeGeneratorModal({ isOpen, onClose, initialProduct 
 
                         {showPrice && (
                             <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-                                LKR {(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
+                                {getActiveCurrSymbol()} {(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
                             </span>
                         )}
                     </div>

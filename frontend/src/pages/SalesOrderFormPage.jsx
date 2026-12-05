@@ -21,6 +21,7 @@ import { stockApi } from '../features/stock/stockApi';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
 import { useCreateSalesOrder } from '../features/salesOrders/useSalesOrders';
 import QuickCreateCustomerModal from '../features/customers/QuickCreateCustomerModal';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function SalesOrderFormPage() {
     const navigate = useNavigate();
@@ -187,9 +188,7 @@ export default function SalesOrderFormPage() {
         };
     }, [items, orderDiscountPercent, shippingCost]);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', {
-        style: 'currency', currency: 'LKR', minimumFractionDigits: 2,
-    }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const handleSubmit = async (saveAsDraft = false) => {
         if (!customerId) { toast.error('Select a customer'); return; }

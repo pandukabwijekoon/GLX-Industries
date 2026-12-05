@@ -21,6 +21,7 @@ import {
     useSalaryAdvances, useCreateSalaryAdvance, useAdvanceActions,
 } from '../features/hr/useHr';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const leaveStatusVariant = {
     pending: 'warning', approved: 'success', rejected: 'danger', cancelled: 'default',
@@ -210,7 +211,7 @@ export default function LeaveRequestsPage() {
         }
     };
 
-    const fmtMoney = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmtMoney = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const leaveColumns = [
         { key: 'leaveNumber', label: 'Ref', render: (r) => <span className="font-mono text-xs">{r.leaveNumber}</span> },
@@ -282,7 +283,7 @@ export default function LeaveRequestsPage() {
                 </Badge>
             )
         },
-        { key: 'amount', label: 'Amount (LKR)', render: (r) => <span className="font-bold text-gray-900">{fmtMoney(r.amount)}</span> },
+        { key: 'amount', label: `Amount (${getActiveCurrCode()})`, render: (r) => <span className="font-bold text-gray-900">{fmtMoney(r.amount)}</span> },
         { key: 'reason', label: 'Reason', render: (r) => <span className="text-sm text-gray-600">{r.reason || '—'}</span> },
         { key: 'status', label: 'Approval Status', render: (r) => <Badge variant={advanceStatusVariant[r.status]}>{r.status}</Badge> },
         {
@@ -481,7 +482,7 @@ export default function LeaveRequestsPage() {
                                 value={String(advanceForm.requestedPercentage)}
                                 onChange={(e) => setAdvanceForm((f) => ({ ...f, requestedPercentage: Number(e.target.value) }))} />
                         ) : (
-                            <Input label="Advance Amount (LKR)" type="number" step="100" min="0" value={advanceForm.amount}
+                            <Input label={`Advance Amount (${getActiveCurrCode()})`} type="number" step="100" min="0" value={advanceForm.amount}
                                 onChange={(e) => setAdvanceForm((f) => ({ ...f, amount: Number(e.target.value) }))} />
                         )}
                     </div>
@@ -626,7 +627,7 @@ export default function LeaveRequestsPage() {
                     </div>
                     
                     <Input 
-                        label="Deduction Amount (LKR)" 
+                        label={`Deduction Amount (${getActiveCurrCode()})`} 
                         type="number" 
                         step="100" 
                         min="0" 

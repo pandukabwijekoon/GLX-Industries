@@ -9,6 +9,7 @@ import Select from '../../components/ui/Select';
 import { useCreateProduct } from './useProducts';
 import { useCategories } from './useProducts';
 import { generateSinhalaProductName } from '../../utils/translationService';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 /**
  * Quick modal for creating a product on the fly during PO/SO creation.
@@ -164,10 +165,10 @@ export default function QuickCreateProductModal({
                     onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))} />
 
                 <div className="grid grid-cols-2 gap-3">
-                    <Input label="Selling Price (LKR)" type="number" step="0.01" min="0"
+                    <Input label={`Selling Price (${getActiveCurrCode()})`} type="number" step="0.01" min="0"
                         value={form.basePrice}
                         onChange={(e) => setForm((f) => ({ ...f, basePrice: e.target.value }))} />
-                    <Input label="Purchase Cost (LKR)" type="number" step="0.01" min="0"
+                    <Input label={`Purchase Cost (${getActiveCurrCode()})`} type="number" step="0.01" min="0"
                         value={form.purchasePrice}
                         onChange={(e) => setForm((f) => ({ ...f, purchasePrice: e.target.value }))} />
                 </div>

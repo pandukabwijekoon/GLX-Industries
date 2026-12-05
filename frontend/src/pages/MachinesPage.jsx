@@ -12,6 +12,7 @@ import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function MachinesPage() {
     const [machines, setMachines] = useState([]);
@@ -114,7 +115,7 @@ export default function MachinesPage() {
         { key: 'code', label: 'Code', render: (r) => <span className="font-mono text-xs text-gray-700 bg-gray-150 px-1.5 py-0.5 rounded">{r.code}</span> },
         { key: 'type', label: 'Type', render: (r) => <span className="text-gray-600 capitalize text-sm">{r.type || 'Other'}</span> },
         { key: 'fuelType', label: 'Fuel/Power Type', render: (r) => <span className="text-gray-600 capitalize text-sm">{r.fuelType}</span> },
-        { key: 'hourlyCost', label: 'Hourly Cost', render: (r) => <span className="font-bold text-gray-950">LKR {r.hourlyCost?.toLocaleString()}</span> },
+        { key: 'hourlyCost', label: 'Hourly Cost', render: (r) => <span className="font-bold text-gray-950">{getActiveCurrSymbol()} {r.hourlyCost?.toLocaleString()}</span> },
         { key: 'capacity', label: 'Capacity (Kg/Hr)', render: (r) => <span className="text-gray-650 text-sm">{r.capacity ? `${r.capacity} Kg/hr` : '--'}</span> },
         { key: 'status', label: 'Status', render: (r) => {
             const variants = { active: 'success', maintenance: 'warning', broken: 'danger' };
@@ -203,7 +204,7 @@ export default function MachinesPage() {
                             onChange={(e) => setForm((f) => ({ ...f, fuelType: e.target.value }))} 
                         />
                         <Input 
-                            label="Hourly Cost (LKR)" 
+                            label={`Hourly Cost (${getActiveCurrCode()})`} 
                             type="number"
                             min="0"
                             step="0.01"

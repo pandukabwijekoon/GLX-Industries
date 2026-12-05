@@ -10,6 +10,7 @@ import Select from '../../components/ui/Select';
 import Textarea from '../../components/ui/Textarea';
 import api from '../../api/axios';
 import { useWarehouses } from '../warehouses/useWarehouses';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
 export default function InternalConsumptionModal({ isOpen, onClose }) {
     const queryClient = useQueryClient();
@@ -285,7 +286,7 @@ export default function InternalConsumptionModal({ isOpen, onClose }) {
                         <span className="text-xs text-primary-200">Will automatically post to Petty Cash Expenses & PnL</span>
                     </div>
                     <div className="text-right">
-                        <span className="text-2xl font-black text-white">LKR {grandTotalCost.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-2xl font-black text-white">{getActiveCurrSymbol()} {grandTotalCost.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
                     </div>
                 </div>
 

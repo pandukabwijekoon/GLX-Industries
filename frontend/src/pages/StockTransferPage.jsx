@@ -15,6 +15,7 @@ import Textarea from '../components/ui/Textarea';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
 import { useTransferStock } from '../features/stock/useStock';
 import { stockApi } from '../features/stock/stockApi';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 function WarehouseAutocomplete({ label, placeholder, warehouses = [], value, onChange, disabled }) {
     const [inputValue, setInputValue] = useState('');
@@ -295,7 +296,7 @@ export default function StockTransferPage() {
                                                         {selected && (
                                                             <div className="mt-1 flex justify-between text-xs text-gray-500 px-1">
                                                                 <span>Location: <strong className="text-gray-700">{selected.warehouseName}</strong></span>
-                                                                <span>Unit Cost: <strong className="text-gray-700">Rs. {selected.costPerUnit.toFixed(2)}</strong></span>
+                                                                <span>Unit Cost: <strong className="text-gray-700">{getActiveCurrSymbol()} {selected.costPerUnit.toFixed(2)}</strong></span>
                                                             </div>
                                                         )}
                                                     </div>
@@ -312,7 +313,7 @@ export default function StockTransferPage() {
                                                         <div className="flex flex-col items-end">
                                                             <span className="text-xs text-gray-400">Value</span>
                                                             <span className="text-sm font-semibold text-gray-800">
-                                                                Rs. {lineVal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                                {getActiveCurrSymbol()} {lineVal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -346,7 +347,7 @@ export default function StockTransferPage() {
                         <div className="border-t border-b border-gray-150 py-3 mb-4 flex justify-between items-center">
                             <span className="text-sm font-medium text-gray-600">Total Transfer Value:</span>
                             <span className="text-lg font-bold text-emerald-600">
-                                Rs. {totalTransferValue.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {getActiveCurrSymbol()} {totalTransferValue.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                         </div>
                         <Button variant="primary" fullWidth onClick={handleSubmit} loading={mutation.isPending}

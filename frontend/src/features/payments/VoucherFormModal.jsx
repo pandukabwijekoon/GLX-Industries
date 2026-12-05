@@ -7,6 +7,7 @@ import CustomerAutocompleteSelect from '../../components/ui/CustomerAutocomplete
 import { paymentsApi } from './paymentsApi';
 import api from '../../api/axios';
 import AddBankAccountButton from '../../components/finance/AddBankAccountButton';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 const VOUCHER_REASON_TYPES = [
     {
@@ -373,7 +374,7 @@ export default function VoucherFormModal({ isOpen, onClose, onSuccess }) {
                                 Voucher Amount (LKR) <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
-                                <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-500">LKR</span>
+                                <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-500">{getActiveCurrCode()}</span>
                                 <input
                                     type="number"
                                     min="1"

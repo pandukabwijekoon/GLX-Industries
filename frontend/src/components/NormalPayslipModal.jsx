@@ -7,6 +7,7 @@ import autoTable from 'jspdf-autotable';
 import { manualAttendanceApi } from '../features/hr/hrApi';
 import { useSettings } from '../features/settings/useSettings';
 import { COMPANY_LOGO_BASE64 } from '../assets/companyLogoBase64';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function NormalPayslipModal({
     isOpen,
@@ -259,7 +260,7 @@ export default function NormalPayslipModal({
                 0: { cellWidth: 110, halign: 'center' },
                 1: { cellWidth: 60, halign: 'center', fontStyle: 'bold' }
             },
-            head: [['Description', `Amount (${systemSettings.currencySymbol || 'Rs.'})`]],
+            head: [['Description', `Amount (${getActiveCurrSymbol()})`]],
             body: tableBody
         });
 
@@ -314,7 +315,7 @@ export default function NormalPayslipModal({
 
         doc.setFontSize(16);
         doc.setTextColor(17, 24, 39);
-        doc.text(`${systemSettings.currencySymbol || 'Rs.'}${Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`, 190, finalTableY + 12, { align: 'right' });
+        doc.text(`${getActiveCurrSymbol()}${Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`, 190, finalTableY + 12, { align: 'right' });
 
         // Solid Burgundy Thanks! Card
         const ribbonX = 120;
@@ -601,7 +602,7 @@ export default function NormalPayslipModal({
                                             style={{ backgroundColor: '#8B0000', color: '#ffffff' }}
                                             className="py-3 px-6 text-center font-black tracking-wider uppercase text-xs sm:text-sm w-1/3 text-white bg-[#8B0000]"
                                         >
-                                            Amount ({systemSettings.currencySymbol || '$'})
+                                            Amount ({getActiveCurrSymbol()})
                                         </th>
                                     </tr>
                                 </thead>
@@ -714,7 +715,7 @@ export default function NormalPayslipModal({
                                         Total Earnings:
                                     </span>
                                     <span className="text-2xl sm:text-3xl font-black text-gray-900 font-mono tracking-tight">
-                                        {systemSettings.currencySymbol || '$'}{Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        {getActiveCurrSymbol()}{Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                     </span>
                                 </div>
 

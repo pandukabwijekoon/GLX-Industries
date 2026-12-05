@@ -9,6 +9,7 @@ import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import Button from '../components/ui/Button';
 import ProductFormModal from '../features/products/ProductFormModal';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function RawMaterialsPage() {
     const [stockItems, setStockItems] = useState([]);
@@ -118,12 +119,12 @@ export default function RawMaterialsPage() {
         { 
             key: 'costPerUnit', 
             label: 'Unit Cost', 
-            render: (r) => `Rs. ${(r.costPerUnit || 0).toFixed(2)}` 
+            render: (r) => `${getActiveCurrSymbol()} ${(r.costPerUnit || 0).toFixed(2)}` 
         },
         { 
             key: 'totalValue', 
             label: 'Total Value', 
-            render: (r) => `Rs. ${(r.totalValue || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}` 
+            render: (r) => `${getActiveCurrSymbol()} ${(r.totalValue || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}` 
         },
         {
             key: 'status',
@@ -159,7 +160,7 @@ export default function RawMaterialsPage() {
                 <Card className="p-4 flex flex-col justify-between">
                     <div>
                         <span className="text-gray-500 text-xs font-semibold uppercase block mb-1">Total Stock Value</span>
-                        <span className="text-2xl font-extrabold text-emerald-600">Rs. {totalValue.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
+                        <span className="text-2xl font-extrabold text-emerald-600">{getActiveCurrSymbol()} {totalValue.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
                     </div>
                 </Card>
                 <Card className="p-4 flex flex-col justify-between">

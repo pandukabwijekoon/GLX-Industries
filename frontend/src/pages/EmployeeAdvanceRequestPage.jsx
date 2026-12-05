@@ -10,6 +10,7 @@ import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import { useMyProfile, useCreateSalaryAdvance, useMyAdvanceLedger, useOngoingSalaryPeriod } from '../features/hr/useHr';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const MAX_ADVANCE_PERCENTAGE = 60; // Maximum 60% of monthly salary as advance
 
@@ -103,11 +104,7 @@ export default function EmployeeAdvanceRequestPage() {
     }
 
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            minimumFractionDigits: 2
-        }).format(amount || 0);
+        return formatDynamicCurrency(amount || 0, { minimumFractionDigits: 2 });
     };
 
     return (

@@ -6,6 +6,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { exportToExcel } from '../utils/dataExport';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function EpfEtfPage() {
     const [employees, setEmployees] = useState([]);
@@ -187,7 +188,7 @@ export default function EpfEtfPage() {
                 <div className="bg-white dark:bg-[#111F33] p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
                     <div>
                         <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total EPF Liability (20%)</span>
-                        <p className="text-xl font-bold text-slate-800 mt-1">LKR {(totalEpfEmployee + totalEpfEmployer).toLocaleString()}</p>
+                        <p className="text-xl font-bold text-slate-800 mt-1">{getActiveCurrSymbol()} {(totalEpfEmployee + totalEpfEmployer).toLocaleString()}</p>
                         <p className="text-[9px] text-slate-450 mt-1">EE (8%): LKR {totalEpfEmployee.toLocaleString()} · ER (12%): LKR {totalEpfEmployer.toLocaleString()}</p>
                     </div>
                     <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
@@ -198,7 +199,7 @@ export default function EpfEtfPage() {
                 <div className="bg-white dark:bg-[#111F33] p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
                     <div>
                         <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total ETF Liability (3%)</span>
-                        <p className="text-xl font-bold text-slate-800 mt-1">LKR {totalEtfEmployer.toLocaleString()}</p>
+                        <p className="text-xl font-bold text-slate-800 mt-1">{getActiveCurrSymbol()} {totalEtfEmployer.toLocaleString()}</p>
                         <p className="text-[9px] text-slate-450 mt-1">100% Employer Contribution</p>
                     </div>
                     <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
@@ -209,7 +210,7 @@ export default function EpfEtfPage() {
                 <div className="bg-white dark:bg-[#111F33] p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
                     <div>
                         <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Grand Total Compliance due</span>
-                        <p className="text-xl font-bold text-slate-800 mt-1">LKR {grandTotal.toLocaleString()}</p>
+                        <p className="text-xl font-bold text-slate-800 mt-1">{getActiveCurrSymbol()} {grandTotal.toLocaleString()}</p>
                         <p className="text-[9px] text-emerald-600 mt-1">Calculated across {filteredEPFData.length} active employees</p>
                     </div>
                     <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
@@ -242,21 +243,21 @@ export default function EpfEtfPage() {
                                 <tr key={emp._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800/60">
                                     <td className="p-4 font-mono text-[11px]">{emp.employeeCode || '—'}</td>
                                     <td className="p-4 font-bold">{emp.firstName} {emp.lastName}</td>
-                                    <td className="p-4 text-right font-medium">LKR {emp.salary.toLocaleString()}</td>
-                                    <td className="p-4 text-right text-slate-600">LKR {emp.epfEmployee.toLocaleString()}</td>
-                                    <td className="p-4 text-right text-slate-600">LKR {emp.epfEmployer.toLocaleString()}</td>
-                                    <td className="p-4 text-right text-slate-600">LKR {emp.etfEmployer.toLocaleString()}</td>
-                                    <td className="p-4 text-right text-emerald-600 font-bold">LKR {emp.totalContribution.toLocaleString()}</td>
+                                    <td className="p-4 text-right font-medium">{getActiveCurrSymbol()} {emp.salary.toLocaleString()}</td>
+                                    <td className="p-4 text-right text-slate-600">{getActiveCurrSymbol()} {emp.epfEmployee.toLocaleString()}</td>
+                                    <td className="p-4 text-right text-slate-600">{getActiveCurrSymbol()} {emp.epfEmployer.toLocaleString()}</td>
+                                    <td className="p-4 text-right text-slate-600">{getActiveCurrSymbol()} {emp.etfEmployer.toLocaleString()}</td>
+                                    <td className="p-4 text-right text-emerald-600 font-bold">{getActiveCurrSymbol()} {emp.totalContribution.toLocaleString()}</td>
                                 </tr>
                             ))}
                             {/* Summary row */}
                             <tr className="bg-slate-50 dark:bg-[#132238] text-xs font-bold text-slate-800 dark:text-white border-t border-slate-300 dark:border-slate-700">
                                 <td colSpan="2" className="p-4">TOTALS</td>
-                                <td className="p-4 text-right">LKR {totalSalaries.toLocaleString()}</td>
-                                <td className="p-4 text-right">LKR {totalEpfEmployee.toLocaleString()}</td>
-                                <td className="p-4 text-right">LKR {totalEpfEmployer.toLocaleString()}</td>
-                                <td className="p-4 text-right">LKR {totalEtfEmployer.toLocaleString()}</td>
-                                <td className="p-4 text-right text-emerald-600">LKR {grandTotal.toLocaleString()}</td>
+                                <td className="p-4 text-right">{getActiveCurrSymbol()} {totalSalaries.toLocaleString()}</td>
+                                <td className="p-4 text-right">{getActiveCurrSymbol()} {totalEpfEmployee.toLocaleString()}</td>
+                                <td className="p-4 text-right">{getActiveCurrSymbol()} {totalEpfEmployer.toLocaleString()}</td>
+                                <td className="p-4 text-right">{getActiveCurrSymbol()} {totalEtfEmployer.toLocaleString()}</td>
+                                <td className="p-4 text-right text-emerald-600">{getActiveCurrSymbol()} {grandTotal.toLocaleString()}</td>
                             </tr>
                         </tbody>
                     </table>

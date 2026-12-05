@@ -2,6 +2,8 @@ import React, { forwardRef, useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../../store/authStore';
 import { useSettings } from '../../features/settings/useSettings';
+import { useCurrency } from '../../utils/currency';
+import { useTranslation } from '../../i18n/useTranslation';
 import { exportElementToPDF, printElementAsPDF, buildPaymentFileName } from '../../utils/dataExport';
 
 export const DOCUMENT_FONT_FAMILY = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif";
@@ -79,6 +81,8 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
     if (!payment) return null;
 
     const { user: currentUser } = useAuthStore();
+    const { currencySymbol, numberToCurrencyWords } = useCurrency();
+    const { isItalian } = useTranslation();
     const [showLetterheadHeader, setShowLH] = useState(!hideLetterheadHeader);
 
     useEffect(() => {
@@ -575,9 +579,9 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                             </div>
 
                             <div style={{ marginTop: 4 }}>
-                                <span style={{ fontWeight: 500, color: '#64748b' }}>Amount in Words:</span>
+                                <span style={{ fontWeight: 500, color: '#64748b' }}>{isItalian ? 'Importo in Lettere:' : 'Amount in Words:'}</span>
                                 <div style={{ color: '#0f172a', marginTop: 1, fontSize: 11.5, fontWeight: 500 }}>
-                                    {convertNumberToWords(totalAmount)}
+                                    {numberToCurrencyWords(totalAmount)}
                                 </div>
                             </div>
 
@@ -592,14 +596,14 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                         <div style={{ minWidth: 260 }}>
                             {/* FULL TOTAL */}
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 500, marginBottom: 4, color: '#64748b', fontSize: 12 }}>
-                                <span>FULL TOTAL</span>
-                                <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', color: '#1e293b', fontWeight: 500 }}>{fmt(fullTotal)}</span>
+                                <span>{isItalian ? 'TOTALE DOCUMENTO' : 'FULL TOTAL'}</span>
+                                <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', color: '#1e293b', fontWeight: 500 }}>{currencySymbol} {fmt(fullTotal)}</span>
                             </div>
 
                             {/* PAID AMOUNT */}
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, fontSize: 12, color: '#0f172a', marginTop: 4, borderTop: '1px solid #cbd5e1', paddingTop: 4 }}>
-                                <span>{isVoucher ? 'TOTAL PAID' : 'PAID AMOUNT'}</span>
-                                <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 12.5 }}>{fmt(totalAmount)}</span>
+                                <span>{isVoucher ? (isItalian ? 'TOTALE PAGATO' : 'TOTAL PAID') : (isItalian ? 'IMPORTO VERSATO' : 'PAID AMOUNT')}</span>
+                                <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 12.5 }}>{currencySymbol} {fmt(totalAmount)}</span>
                             </div>
 
                             {/* BALANCE DUE */}
@@ -613,8 +617,8 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                                 borderTop: '1.5px solid #0f172a', 
                                 paddingTop: 4 
                             }}>
-                                <span>BALANCE DUE</span>
-                                <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: 13 }}>{fmt(balanceDue)}</span>
+                                <span>{isItalian ? 'SALDO DOVUTO' : 'BALANCE DUE'}</span>
+                                <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: 13 }}>{currencySymbol} {fmt(balanceDue)}</span>
                             </div>
 
                             {unallocated > 0 && (

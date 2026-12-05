@@ -15,6 +15,7 @@ import Modal from '../components/ui/Modal';
 
 import { useStockMovements } from '../features/stock/useStock';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const movementTypeLabels = {
     opening_stock: 'Opening Stock',
@@ -56,7 +57,7 @@ export default function StockMovementsPage() {
     }));
 
     const fmt = (n) => new Intl.NumberFormat('en-LK').format(n || 0);
-    const fmtCurrency = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(n || 0);
+    const fmtCurrency = (n) => formatDynamicCurrency(n || 0);
     const fmtDate = (d) => new Date(d).toLocaleString('en-LK', {
         day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit',

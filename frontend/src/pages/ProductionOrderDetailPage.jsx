@@ -13,6 +13,7 @@ import CompleteProductionModal from '../features/production/CompleteProductionMo
 import { useProductionOrder, useProductionAction } from '../features/production/useProduction';
 import { useAuthStore } from '../store/authStore';
 import { formatHoursHM } from '../utils/timeFormat';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', planned: 'info', materials_reserved: 'info',
@@ -34,7 +35,7 @@ export default function ProductionOrderDetailPage() {
     const { data, isLoading } = useProductionOrder(id);
     const po = data?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtNum = (n) => new Intl.NumberFormat('en-LK', { maximumFractionDigits: 4 }).format(n || 0);
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 

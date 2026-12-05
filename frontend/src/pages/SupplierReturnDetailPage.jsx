@@ -11,6 +11,7 @@ import Input from '../components/ui/Input';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useSupplierReturn, useSendSupplierReturn, useRecordSupplierCredit } from '../features/returns/useReturns';
 import { useQueryClient } from '@tanstack/react-query';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function SupplierReturnDetailPage() {
     const { id } = useParams();
@@ -27,7 +28,7 @@ export default function SupplierReturnDetailPage() {
     const [creditReceivedDate, setCreditReceivedDate] = useState(new Date().toISOString().slice(0, 10));
 
     const sr = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     if (!sr) return <div className="py-16 text-center text-gray-500">Loading...</div>;
@@ -146,7 +147,7 @@ export default function SupplierReturnDetailPage() {
 
             <Modal isOpen={isCreditOpen} onClose={() => setIsCreditOpen(false)} title="Record Supplier Credit" size="md">
                 <div className="p-6 space-y-4">
-                    <Input label="Amount received (LKR)" required type="number" step="0.01" min="0"
+                    <Input label={`Amount received (${getActiveCurrCode()})`} required type="number" step="0.01" min="0"
                         value={actualCreditReceived} onChange={(e) => setActualCreditReceived(e.target.value)} />
                     <Input label="Supplier's credit note #" value={creditReferenceNumber}
                         onChange={(e) => setCreditReferenceNumber(e.target.value)} />

@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import SendPayslipSmsModal from '../components/SendPayslipSmsModal';
 import { usePayroll, usePayrollActions } from '../features/hr/useHr';
 import { useState } from 'react';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', processed: 'warning', approved: 'info', paid: 'success', closed: 'default',
@@ -28,7 +29,7 @@ export default function PayrollDetailPage() {
     const [smsModal, setSmsModal] = useState({ isOpen: false, payslipId: null, phone: '' });
 
     const p = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     if (!p) return <div className="py-16 text-center text-gray-500">Loading...</div>;
 

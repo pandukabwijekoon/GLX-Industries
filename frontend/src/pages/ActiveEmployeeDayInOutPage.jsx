@@ -13,6 +13,7 @@ import { manualAttendanceApi, employeesApi } from '../features/hr/hrApi';
 import Button from '../components/ui/Button';
 import SalaryPoliciesModal from '../components/SalaryPoliciesModal';
 import { formatHoursHM, formatMinutesHM, hoursToMinutes, minutesToHours, payForHours, parseDurationToHours } from '../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 // Format Date to YYYY-MM-DD
 const formatDateStr = (d) => {
@@ -867,7 +868,7 @@ export default function ActiveEmployeeDayInOutPage() {
                             </div>
                         </div>
                         <p className="text-base sm:text-lg font-black text-indigo-600 mt-0.5 font-mono">
-                            Rs. {Math.round(totals.totalSalary).toLocaleString()}
+                            {getActiveCurrSymbol()} {Math.round(totals.totalSalary).toLocaleString()}
                         </p>
                         <p className="text-[9px] text-indigo-500/80 mt-0.5 font-medium">
                             Net: Rs. {Math.round(netEstimatedPay).toLocaleString()}
@@ -1262,7 +1263,7 @@ export default function ActiveEmployeeDayInOutPage() {
                                                             {isEmpActive && row.hourlyRate && (
                                                                 <>
                                                                     <span>•</span>
-                                                                    <span>Rs. {row.hourlyRate}/hr</span>
+                                                                    <span>{getActiveCurrSymbol()} {row.hourlyRate}/hr</span>
                                                                 </>
                                                             )}
                                                             <button
@@ -1363,7 +1364,7 @@ export default function ActiveEmployeeDayInOutPage() {
                                             <td className="py-2.5 px-3 text-right">
                                                 {isEmpActive && isPresent && row.daySalary > 0 ? (
                                                     <span className="font-mono text-[16px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 px-2 py-1 rounded-xl inline-block">
-                                                        Rs. {Math.round(row.daySalary).toLocaleString()}
+                                                        {getActiveCurrSymbol()} {Math.round(row.daySalary).toLocaleString()}
                                                     </span>
                                                 ) : (
                                                     <span className="text-slate-400 font-mono text-[16px] font-bold">Rs. 0</span>

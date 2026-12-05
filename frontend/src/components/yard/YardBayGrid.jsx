@@ -2,11 +2,12 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Truck, MapPin, User, ArrowUpRight, CheckCircle2, Clock, Wrench } from 'lucide-react';
 import Badge from '../ui/Badge';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function YardBayGrid({ projects = [] }) {
     const navigate = useNavigate();
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 0 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 0 });
 
     // Default 12 standard fabrication bays in the yard
     const totalBays = 12;

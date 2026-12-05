@@ -19,6 +19,7 @@ import { customersApi } from '../features/customers/customersApi';
 import { productsApi } from '../features/products/productsApi';
 import { useCreateReturn } from '../features/returns/useReturns';
 import api from '../api/axios';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const reasonOptions = [
     { value: 'damaged_on_arrival', label: 'Damaged on arrival' },
@@ -201,7 +202,7 @@ export default function ReturnFormPage() {
     }, [items]);
 
     const fmt = (n) =>
-        new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+        formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const submit = async () => {
         if (!customerId) { toast.error('Please select a customer'); return; }
@@ -561,7 +562,7 @@ export default function ReturnFormPage() {
                                                     )}
                                                 </div>
                                                 <Input
-                                                    label="Unit Price (LKR)"
+                                                    label={`Unit Price (${getActiveCurrCode()})`}
                                                     type="number"
                                                     step="0.01"
                                                     min="0"

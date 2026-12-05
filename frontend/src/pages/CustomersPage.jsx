@@ -18,6 +18,7 @@ import {
 import { useAuthStore } from '../store/authStore';
 import ExportButtons from '../components/ui/ExportButtons';
 import { useExport } from '../hooks/useExport';
+import { getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 const statusVariant = {
     active: 'success',
@@ -64,7 +65,7 @@ export default function CustomersPage() {
         { header: 'ID Number', dataKey: 'idNumber' },
         { header: 'Billing Address', dataKey: 'billingAddress' },
         { header: 'Sales Rep', dataKey: 'salesRep' },
-        { header: 'Balance (LKR)', dataKey: 'balance' },
+        { header: `Balance (${getActiveCurrCode()})`, dataKey: 'balance' },
         { header: 'Status', dataKey: 'status' },
     ];
 
@@ -189,7 +190,7 @@ export default function CustomersPage() {
                 if (bal === 0) return <span className="text-gray-400 text-xs">—</span>;
                 return (
                     <span className={`font-mono text-xs ${r.creditStatus?.isOverdue ? 'text-red-600 font-semibold' : 'text-gray-900 dark:text-slate-100 font-medium'}`}>
-                        LKR {formatMoney(bal)}
+                        {getActiveCurrSymbol()} {formatMoney(bal)}
                     </span>
                 );
             },

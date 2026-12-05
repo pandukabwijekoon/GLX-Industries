@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import KpiCard from '../../components/ui/KpiCard';
 import { useFinancialSnapshot } from '../../features/reports/useReports';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function FinancialSnapshotPage() {
     const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function FinancialSnapshotPage() {
 
     const { data } = useFinancialSnapshot({ startDate, endDate });
     const f = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     return (
         <div>

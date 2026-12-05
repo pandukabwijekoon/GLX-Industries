@@ -14,6 +14,7 @@ import { useSettings } from '../features/settings/useSettings';
 import NormalPayslipModal from '../components/NormalPayslipModal';
 import RecordAdvanceModal from '../components/RecordAdvanceModal';
 import PaySalaryModal from '../components/PaySalaryModal';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const MONTH_NAMES = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -298,18 +299,18 @@ export default function MonthlySalaryPayslipsPage() {
 
             // Salary Table
             const tableBody = [
-                ['Basic Salary', 'Monthly Basic', 'Standard', `Rs. ${row.basicSalary.toLocaleString()}`],
+                ['Basic Salary', 'Monthly Basic', 'Standard', `${getActiveCurrSymbol()} ${row.basicSalary.toLocaleString()}`],
             ];
             if (row.otCommission > 0) {
-                tableBody.push(['OT / Commission', 'Excess Balance', 'Performance & OT', `Rs. ${row.otCommission.toLocaleString()}`]);
+                tableBody.push(['OT / Commission', 'Excess Balance', 'Performance & OT', `${getActiveCurrSymbol()} ${row.otCommission.toLocaleString()}`]);
             }
-            tableBody.push(['Gross Pay', '', '', `Rs. ${row.monthlySalary.toLocaleString()}`]);
+            tableBody.push(['Gross Pay', '', '', `${getActiveCurrSymbol()} ${row.monthlySalary.toLocaleString()}`]);
 
             if (row.advance > 0) {
-                tableBody.push(['Salary Advance Deducted', '', 'Deduction', `-Rs. ${row.advance.toLocaleString()}`]);
+                tableBody.push(['Salary Advance Deducted', '', 'Deduction', `-${getActiveCurrSymbol()} ${row.advance.toLocaleString()}`]);
             }
             if (row.epfDeduction > 0) {
-                tableBody.push([`EPF Employee (${epfRate}%)`, '', 'Statutory', `-Rs. ${row.epfDeduction.toLocaleString()}`]);
+                tableBody.push([`EPF Employee (${epfRate}%)`, '', 'Statutory', `-${getActiveCurrSymbol()} ${row.epfDeduction.toLocaleString()}`]);
             }
 
             autoTable(doc, {
@@ -338,7 +339,7 @@ export default function MonthlySalaryPayslipsPage() {
             doc.text('NET TAKE-HOME PAY:', 16, finalY + 9);
             doc.setFontSize(12);
             doc.setTextColor(22, 101, 52);
-            doc.text(`Rs. ${row.netPayable.toLocaleString()}.00`, 132, finalY + 9, { align: 'right' });
+            doc.text(`${getActiveCurrSymbol()} ${row.netPayable.toLocaleString()}.00`, 132, finalY + 9, { align: 'right' });
 
             // Signature stamp
             doc.setFont('helvetica', 'normal');
@@ -500,35 +501,35 @@ Thank you for your hard work!`;
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-center">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Payroll</span>
                     <span className="text-lg sm:text-xl font-black font-mono text-indigo-600 dark:text-indigo-400">
-                        Rs. {Math.round(summaryTotals.totalMonthly).toLocaleString()}
+                        {getActiveCurrSymbol()} {Math.round(summaryTotals.totalMonthly).toLocaleString()}
                     </span>
                     <span className="text-[9px] text-slate-400 block">Gross Packages</span>
                 </div>
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-center">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Basic Salary Pool</span>
                     <span className="text-lg sm:text-xl font-black font-mono text-slate-900 dark:text-white">
-                        Rs. {Math.round(summaryTotals.totalBasic).toLocaleString()}
+                        {getActiveCurrSymbol()} {Math.round(summaryTotals.totalBasic).toLocaleString()}
                     </span>
                     <span className="text-[9px] text-slate-400 block">Minimum Salary Base</span>
                 </div>
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-center">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">OT / Commission Pool</span>
                     <span className="text-lg sm:text-xl font-black font-mono text-teal-600 dark:text-teal-400">
-                        Rs. {Math.round(summaryTotals.totalOtComm).toLocaleString()}
+                        {getActiveCurrSymbol()} {Math.round(summaryTotals.totalOtComm).toLocaleString()}
                     </span>
                     <span className="text-[9px] text-slate-400 block">Excess Balance</span>
                 </div>
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-center">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Advances Deducted</span>
                     <span className="text-lg sm:text-xl font-black font-mono text-amber-600 dark:text-amber-400">
-                        Rs. {Math.round(summaryTotals.totalAdvance).toLocaleString()}
+                        {getActiveCurrSymbol()} {Math.round(summaryTotals.totalAdvance).toLocaleString()}
                     </span>
                     <span className="text-[9px] text-slate-400 block">Total Borrowed</span>
                 </div>
                 <div className="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-xs text-center">
                     <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider block">Net Take-Home</span>
                     <span className="text-lg sm:text-xl font-black font-mono text-emerald-700 dark:text-emerald-300">
-                        Rs. {Math.round(summaryTotals.totalNet).toLocaleString()}
+                        {getActiveCurrSymbol()} {Math.round(summaryTotals.totalNet).toLocaleString()}
                     </span>
                     <span className="text-[9px] text-emerald-600 block">Disbursable</span>
                 </div>
@@ -694,17 +695,17 @@ Thank you for your hard work!`;
 
                                         {/* 3. Monthly Salary (Total) */}
                                         <td className="py-3 px-3 text-right font-mono font-bold text-[15px] text-slate-900 dark:text-white">
-                                            Rs. {row.isEmpActive ? row.monthlySalary.toLocaleString() : '0'}
+                                            {getActiveCurrSymbol()} {row.isEmpActive ? row.monthlySalary.toLocaleString() : '0'}
                                         </td>
 
                                         {/* 4. Basic Salary (Minimum) */}
                                         <td className="py-3 px-3 text-right font-mono font-semibold text-[14px] text-slate-700 dark:text-slate-300">
-                                            Rs. {row.isEmpActive ? row.basicSalary.toLocaleString() : '0'}
+                                            {getActiveCurrSymbol()} {row.isEmpActive ? row.basicSalary.toLocaleString() : '0'}
                                         </td>
 
                                         {/* 5. OT / Commission (Excess) */}
                                         <td className="py-3 px-3 text-right font-mono font-semibold text-[14px] text-indigo-600 dark:text-indigo-400">
-                                            Rs. {row.isEmpActive ? row.otCommission.toLocaleString() : '0'}
+                                            {getActiveCurrSymbol()} {row.isEmpActive ? row.otCommission.toLocaleString() : '0'}
                                         </td>
 
                                         {/* 6. Advance Taken (Editable) */}
@@ -735,7 +736,7 @@ Thank you for your hard work!`;
                                         {/* 7. EPF Deduction (Optional) */}
                                         {includeEpfEtf && (
                                             <td className="py-3 px-3 text-right font-mono font-bold text-[14px] text-rose-600">
-                                                {row.isEmpActive && row.epfDeduction > 0 ? `-Rs. ${row.epfDeduction.toLocaleString()}` : 'Rs. 0'}
+                                                {row.isEmpActive && row.epfDeduction > 0 ? `-${getActiveCurrSymbol()} ${row.epfDeduction.toLocaleString()}` : 'Rs. 0'}
                                             </td>
                                         )}
 
@@ -746,7 +747,7 @@ Thank you for your hard work!`;
                                                     ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800'
                                                     : 'text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
                                             }`}>
-                                                Rs. {row.isEmpActive ? row.netPayable.toLocaleString() : '0'}
+                                                {getActiveCurrSymbol()} {row.isEmpActive ? row.netPayable.toLocaleString() : '0'}
                                             </span>
                                         </td>
 

@@ -10,6 +10,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useSettings } from '../features/settings/useSettings';
 import DocumentPaymentAudit from '../components/finance/DocumentPaymentAudit';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     unpaid: 'warning', partially_paid: 'info', paid: 'success',
@@ -24,7 +25,7 @@ export default function BillDetailPage() {
     const { data, isLoading, refetch } = useBill(id);
     const bill = data?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     const handleDownloadPDF = () => {
@@ -126,30 +127,30 @@ export default function BillDetailPage() {
         
         doc.setFont('helvetica', 'normal');
         doc.text('Subtotal:', summaryX, finalY);
-        doc.text(fmt(bill.subtotal).replace('LKR', ''), pageWidth - 14, finalY, { align: 'right' });
+        doc.text(fmt(bill.subtotal), pageWidth - 14, finalY, { align: 'right' });
 
         doc.text('Tax Amount:', summaryX, finalY + 6);
-        doc.text(fmt(bill.totalTax).replace('LKR', ''), pageWidth - 14, finalY + 6, { align: 'right' });
+        doc.text(fmt(bill.totalTax), pageWidth - 14, finalY + 6, { align: 'right' });
 
         if (bill.shippingCost > 0) {
             doc.text('Shipping:', summaryX, finalY + 12);
-            doc.text(fmt(bill.shippingCost).replace('LKR', ''), pageWidth - 14, finalY + 12, { align: 'right' });
+            doc.text(fmt(bill.shippingCost), pageWidth - 14, finalY + 12, { align: 'right' });
         }
 
         const grandTotalY = finalY + (bill.shippingCost > 0 ? 18 : 12);
         doc.setFont('helvetica', 'bold');
         doc.text('Grand Total:', summaryX, grandTotalY);
-        doc.text(fmt(bill.grandTotal).replace('LKR', ''), pageWidth - 14, grandTotalY, { align: 'right' });
+        doc.text(fmt(bill.grandTotal), pageWidth - 14, grandTotalY, { align: 'right' });
 
         doc.setFont('helvetica', 'normal');
         doc.text('Amount Paid:', summaryX, grandTotalY + 6);
-        doc.text(`-${fmt(bill.amountPaid).replace('LKR', '')}`, pageWidth - 14, grandTotalY + 6, { align: 'right' });
+        doc.text(`-${fmt(bill.amountPaid)}`, pageWidth - 14, grandTotalY + 6, { align: 'right' });
 
         doc.setFont('helvetica', 'bold');
         doc.setFillColor(243, 244, 246);
         doc.rect(summaryX - 2, grandTotalY + 10, 92 - 14 + 16, 8, 'F');
         doc.text('Balance Due:', summaryX, grandTotalY + 15);
-        doc.text(fmt(bill.balanceDue).replace('LKR', ''), pageWidth - 14, grandTotalY + 15, { align: 'right' });
+        doc.text(fmt(bill.balanceDue), pageWidth - 14, grandTotalY + 15, { align: 'right' });
 
         // 5. Signature Boxes (Bottom of page)
         const bottomY = doc.internal.pageSize.height - 35;

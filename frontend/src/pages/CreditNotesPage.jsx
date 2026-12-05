@@ -16,6 +16,7 @@ import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useCreditNotes, useCreateCreditNote } from '../features/returns/useReturns';
 import { useCustomers } from '../features/customers/useCustomers';
 import toast from 'react-hot-toast';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function CreditNotesPage() {
     const navigate = useNavigate();
@@ -42,7 +43,7 @@ export default function CreditNotesPage() {
         description: ''
     });
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const handleFormChange = (e) => {
@@ -173,7 +174,7 @@ export default function CreditNotesPage() {
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <Input 
-                                label="Amount (LKR)"
+                                label={`Amount (${getActiveCurrCode()})`}
                                 type="number"
                                 name="amount"
                                 value={formData.amount}

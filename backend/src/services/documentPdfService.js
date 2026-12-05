@@ -55,9 +55,35 @@ const fmtPrintTs = (d = new Date()) => {
     } catch { return new Date().toLocaleString(); }
 };
 
-const convertNumberToWords = (amount) => {
-    const num = Math.floor(Math.abs(amount || 0));
-    if (num === 0) return 'Zero Rupees';
+const CURRENCY_WORD_NAMES = {
+    EUR: { en: ['Euro', 'Cents'], it: ['Euro', 'centesimi'] },
+    USD: { en: ['US Dollars', 'Cents'], it: ['Dollari USA', 'centesimi'] },
+    GBP: { en: ['British Pounds', 'Pence'], it: ['Sterline Britanniche', 'pence'] },
+    CHF: { en: ['Swiss Francs', 'Rappen'], it: ['Franchi Svizzeri', 'centesimi'] },
+    CAD: { en: ['Canadian Dollars', 'Cents'], it: ['Dollari Canadesi', 'centesimi'] },
+    AUD: { en: ['Australian Dollars', 'Cents'], it: ['Dollari Australiani', 'centesimi'] },
+    JPY: { en: ['Japanese Yen', 'Sen'], it: ['Yen Giapponesi', 'sen'] },
+    AED: { en: ['UAE Dirhams', 'Fils'], it: ['Dirham EAU', 'fils'] },
+    LKR: { en: ['Sri Lankan Rupees', 'Cents'], it: ['Rupie dello Sri Lanka', 'centesimi'] },
+};
+
+const convertNumberToWords = (amount, currencyCode = 'EUR', lang = 'en') => {
+    const code = String(currencyCode || 'EUR').toUpperCase();
+    const isIt = String(lang || 'en').toLowerCase() === 'it';
+    const [majorUnit, minorUnit] =
+        CURRENCY_WORD_NAMES[code]?.[isIt ? 'it' : 'en'] || [code, isIt ? 'centesimi' : 'Cents'];
+
+    const absVal = Math.abs(Number(amount) || 0);
+    const num = Math.floor(absVal);
+    const cents = Math.round((absVal - num) * 100);
+
+    if (isIt) {
+        if (num === 0 && cents === 0) return `Zero ${majorUnit}`;
+        const centsStr = String(cents).padStart(2, '0');
+        return `${majorUnit} ${num.toLocaleString('it-IT')}/${centsStr}`;
+    }
+
+    if (num === 0 && cents === 0) return `Zero ${majorUnit}`;
     const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
         'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
     const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
@@ -66,15 +92,14 @@ const convertNumberToWords = (amount) => {
         if (n < 20) return a[n];
         if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? ' ' + a[n % 10] : '');
         if (n < 1000) return inWords(Math.floor(n / 100)) + ' Hundred' + (n % 100 !== 0 ? ' and ' + inWords(n % 100) : '');
-        if (n < 100000) return inWords(Math.floor(n / 1000)) + ' Thousand' + (n % 1000 !== 0 ? ' ' + inWords(n % 1000) : '');
-        if (n < 10000000) return inWords(Math.floor(n / 100000)) + ' Lakh' + (n % 100000 !== 0 ? ' ' + inWords(n % 100000) : '');
-        return inWords(Math.floor(n / 10000000)) + ' Crore' + (n % 10000000 !== 0 ? ' ' + inWords(n % 10000000) : '');
+        if (n < 1000000) return inWords(Math.floor(n / 1000)) + ' Thousand' + (n % 1000 !== 0 ? ' ' + inWords(n % 1000) : '');
+        if (n < 1000000000) return inWords(Math.floor(n / 1000000)) + ' Million' + (n % 1000000 !== 0 ? ' ' + inWords(n % 1000000) : '');
+        return inWords(Math.floor(n / 1000000000)) + ' Billion' + (n % 1000000000 !== 0 ? ' ' + inWords(n % 1000000000) : '');
     };
 
-    const cents = Math.round(((amount || 0) - num) * 100);
-    let words = `Sri Lankan Rupees ${inWords(num)}`;
+    let words = `${majorUnit} ${num > 0 ? inWords(num) : 'Zero'}`;
     if (cents > 0) {
-        words += ` and ${inWords(cents)} Cents`;
+        words += ` and ${inWords(cents)} ${minorUnit}`;
     }
     return words + ' Only';
 };
@@ -633,7 +658,7 @@ export const generatePaymentReceiptPDF = async ({ payment, settings = null }) =>
 
                 const wordsY = pdfDoc.y + 8;
                 pdfDoc.font('Helvetica').fontSize(8).fillColor('#64748B').text('Amount in Words:', 36, wordsY);
-                pdfDoc.font('Helvetica').fontSize(8).fillColor('#0F172A').text(convertNumberToWords(totalPaid), 36, wordsY + 12, { width: leftWidth });
+                pdfDoc.font('Helvetica').fontSize(8).fillColor('#0F172A').text(convertNumberToWords(totalPaid, settings?.currency || payment?.currency || 'EUR', settings?.language || 'en'), 36, wordsY + 12, { width: leftWidth });
 
                 if (payment.bankAccountId) {
                     const bName = payment.bankAccountId.bankName || 'GLX Account';

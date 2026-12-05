@@ -12,6 +12,7 @@ import {
     useHeadcountReport, useAttendanceReport, useLeavePatternsReport, usePayrollSummaryReport,
 } from '../../features/reports/useReports';
 import { formatMinutesHM } from '../../utils/timeFormat';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -32,7 +33,7 @@ export default function HrReportsPage() {
     const leave = leaveData?.data;
     const payroll = payrollData?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 0 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 0 });
 
     return (
         <div>

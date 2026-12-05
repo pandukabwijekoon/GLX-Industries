@@ -14,6 +14,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 import { useBoms, useDeleteBom } from '../features/boms/useBoms';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', active: 'success', inactive: 'warning', archived: 'default',
@@ -34,7 +35,7 @@ export default function BomsPage() {
     const total = data?.total || 0;
     const totalPages = data?.totalPages || 1;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const columns = [
         { key: 'bomCode', label: 'BOM #', width: '110px', render: (r) => <span className="font-mono text-xs">{r.bomCode}</span> },

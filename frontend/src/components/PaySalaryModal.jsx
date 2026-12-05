@@ -6,6 +6,7 @@ import api from '../api/axios';
 import AddBankAccountButton from './finance/AddBankAccountButton';
 import { manualAttendanceApi } from '../features/hr/hrApi';
 import { formatHoursHM } from '../utils/timeFormat';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function PaySalaryModal({
     isOpen,
@@ -169,7 +170,7 @@ export default function PaySalaryModal({
                         <div className="flex justify-between items-center text-slate-600 dark:text-slate-400 pb-1.5 border-b border-indigo-100/80 dark:border-slate-800 text-xs">
                             <span>Gross Earnings (මූලික/වැටුප + OT):</span>
                             <span className="font-mono font-bold text-slate-900 dark:text-white">
-                                Rs. {Math.round(totals.totalSalary || 0).toLocaleString()}
+                                {getActiveCurrSymbol()} {Math.round(totals.totalSalary || 0).toLocaleString()}
                             </span>
                         </div>
 
@@ -177,7 +178,7 @@ export default function PaySalaryModal({
                             <div className="flex justify-between items-center text-amber-700 dark:text-amber-400 pb-1.5 border-b border-indigo-100/80 dark:border-slate-800 text-xs">
                                 <span>Less: Advance Deducted (අත්පිට මුදල්):</span>
                                 <span className="font-mono font-bold">
-                                    -Rs. {Math.round(totals.totalAdvance || 0).toLocaleString()}
+                                    -{getActiveCurrSymbol()} {Math.round(totals.totalAdvance || 0).toLocaleString()}
                                 </span>
                             </div>
                         )}
@@ -186,7 +187,7 @@ export default function PaySalaryModal({
                             <div className="flex justify-between items-center text-rose-700 dark:text-rose-400 pb-1.5 border-b border-indigo-100/80 dark:border-slate-800 text-xs">
                                 <span>Less: Policy / Late Deductions:</span>
                                 <span className="font-mono font-bold">
-                                    -Rs. {Math.abs(Math.round(totals.totalDeduction || 0)).toLocaleString()}
+                                    -{getActiveCurrSymbol()} {Math.abs(Math.round(totals.totalDeduction || 0)).toLocaleString()}
                                 </span>
                             </div>
                         )}
@@ -195,7 +196,7 @@ export default function PaySalaryModal({
                             <div className="flex justify-between items-center text-slate-600 dark:text-slate-400 pb-1.5 border-b border-indigo-100/80 dark:border-slate-800 text-xs">
                                 <span>Less: EPF Employee (8%):</span>
                                 <span className="font-mono font-bold">
-                                    -Rs. {Math.round(totals.epfEmployeeDeduction).toLocaleString()}
+                                    -{getActiveCurrSymbol()} {Math.round(totals.epfEmployeeDeduction).toLocaleString()}
                                 </span>
                             </div>
                         )}
@@ -211,7 +212,7 @@ export default function PaySalaryModal({
                                 </span>
                             </div>
                             <div className="text-xl sm:text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">
-                                Rs. {Math.round(netPayable).toLocaleString()}
+                                {getActiveCurrSymbol()} {Math.round(netPayable).toLocaleString()}
                             </div>
                         </div>
                     </div>

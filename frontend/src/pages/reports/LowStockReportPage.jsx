@@ -14,6 +14,7 @@ import Badge from '../../components/ui/Badge';
 import { useLowStockReport } from '../../features/reports/useReports';
 import ProductFormModal from '../../features/products/ProductFormModal';
 import { useProduct } from '../../features/products/useProducts';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
 export default function LowStockReportPage() {
     const navigate = useNavigate();
@@ -224,7 +225,7 @@ export default function LowStockReportPage() {
                     <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Est. Restock Value</p>
                         <div className="flex items-baseline gap-1 mt-1.5">
-                            <span className="text-xs font-semibold text-gray-500">Rs.</span>
+                            <span className="text-xs font-semibold text-gray-500">{getActiveCurrSymbol()}</span>
                             <span className="text-2xl font-black text-emerald-600">
                                 {metrics.estimatedRestockValue.toLocaleString('en-LK', { maximumFractionDigits: 0 })}
                             </span>

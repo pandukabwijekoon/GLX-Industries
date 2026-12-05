@@ -10,8 +10,31 @@ export const getSettings = asyncHandler(async (req, res) => {
         settings = await Settings.create({ companyName: 'GLX INDUSTRIES' });
     }
     if (!settings.appHubPinnedPaths) {
-        settings.appHubPinnedPaths = ['/invoices', '/customers', '/pos'];
+        settings.appHubPinnedPaths = ['/manufacturing-products', '/invoices', '/customers', '/pos'];
     }
+    res.json({ success: true, data: settings });
+});
+
+// @desc    Update localization preferences (currency, currencySymbol, language)
+// @route   PATCH /api/settings/localization
+// @access  Private (all authenticated users)
+export const updateLocalizationPreferences = asyncHandler(async (req, res) => {
+    const { currency, currencySymbol, language } = req.body;
+    let settings = await Settings.findOne();
+    if (!settings) {
+        settings = new Settings({ companyName: 'GLX INDUSTRIES' });
+    }
+    if (currency && String(currency).trim()) {
+        settings.currency = String(currency).trim().toUpperCase();
+    }
+    if (currencySymbol && String(currencySymbol).trim()) {
+        settings.currencySymbol = String(currencySymbol).trim();
+    }
+    if (language && ['en', 'it'].includes(String(language).toLowerCase())) {
+        settings.language = String(language).toLowerCase();
+    }
+    settings.updatedBy = req.user?._id;
+    await settings.save();
     res.json({ success: true, data: settings });
 });
 

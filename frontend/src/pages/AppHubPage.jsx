@@ -11,6 +11,7 @@ import { useAuthStore } from '../store/authStore';
 import { useTabStore } from '../store/tabStore';
 import { useThemeStore, THEME_MODES } from '../store/themeStore';
 import { useSettings, useUpdateSettings } from '../features/settings/useSettings';
+import { useTranslation } from '../i18n/useTranslation';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const PINNED_ICON_PALETTES = [
@@ -262,6 +263,7 @@ export default function AppHubPage() {
         setHubScrollPosition 
     } = useTabStore();
     const { themeMode } = useThemeStore();
+    const { t, isItalian } = useTranslation();
 
     const isDark = themeMode === THEME_MODES.DARK;
     const isSoft = themeMode === THEME_MODES.SOFT;
@@ -278,7 +280,7 @@ export default function AppHubPage() {
     });
 
     // Default pinned modules for fast 1-click access
-    const DEFAULT_PINNED_PATHS = ['/invoices', '/customers', '/pos'];
+    const DEFAULT_PINNED_PATHS = ['/manufacturing-products', '/invoices', '/customers', '/pos'];
 
     // Pinned shortcuts persisted in localStorage & synchronized from backend settings
     const [pinnedPaths, setPinnedPaths] = useState(() => {
@@ -479,8 +481,11 @@ export default function AppHubPage() {
                 const q = hubSearchQuery.toLowerCase();
                 return (
                     item.title.toLowerCase().includes(q) ||
+                    t(item.title).toLowerCase().includes(q) ||
                     item.description.toLowerCase().includes(q) ||
-                    category.label.toLowerCase().includes(q)
+                    t(item.description).toLowerCase().includes(q) ||
+                    category.label.toLowerCase().includes(q) ||
+                    t(category.label).toLowerCase().includes(q)
                 );
             });
 
@@ -658,7 +663,7 @@ export default function AppHubPage() {
 
     // Greeting according to time of day
     const currentHour = new Date().getHours();
-    const greeting = currentHour < 12 ? 'Good morning' : currentHour < 17 ? 'Good afternoon' : 'Good evening';
+    const greeting = currentHour < 12 ? t('hub.goodMorning') : currentHour < 17 ? t('hub.goodAfternoon') : t('hub.goodEvening');
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 pb-12 animate-fadeIn">
@@ -682,10 +687,10 @@ export default function AppHubPage() {
                                 : 'bg-blue-500/10 text-blue-600 border-blue-500/20'
                         }`}>
                             <Sparkles size={13} className="animate-pulse" />
-                            <span>GLX Application Portal</span>
+                            <span>{t('hub.portalBadge')}</span>
                         </div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-                            {greeting}, <span className={isDark ? 'text-sky-400' : 'text-[#000865]'}>{user?.fullName || user?.firstName || 'User'}</span>
+                            {greeting}, <span className={isDark ? 'text-sky-400' : 'text-[#000865]'}>{user?.fullName || user?.firstName || t('roles.user')}</span>
                         </h1>
                     </div>
 
@@ -694,13 +699,13 @@ export default function AppHubPage() {
                         isDark ? 'bg-[#16273F] border-slate-700' : 'bg-white/80 border-slate-200/80 shadow-2xs'
                     }`}>
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Accessible Modules</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t('hub.accessibleModules')}</p>
                             <p className={`text-lg sm:text-xl font-bold ${isDark ? 'text-sky-400' : 'text-[#000865]'}`}>{totalVisibleCards}</p>
                         </div>
                         <div className={`h-8 w-[1px] ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">User Role</p>
-                            <p className="text-xs sm:text-sm font-semibold text-emerald-500 capitalize">{user?.role?.replace('_', ' ') || 'Staff'}</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t('hub.userRole')}</p>
+                            <p className="text-xs sm:text-sm font-semibold text-emerald-500 capitalize">{t(user?.role ? `roles.${user.role}` : 'roles.staff')}</p>
                         </div>
                     </div>
                 </div>
@@ -736,10 +741,10 @@ export default function AppHubPage() {
                                                 <h4 className={`text-xs sm:text-[13px] font-bold truncate leading-snug transition-colors ${
                                                     isDark ? 'text-white' : 'text-slate-900'
                                                 } ${colorStyle.hoverTitle}`}>
-                                                    {item.title}
+                                                    {t(item.title)}
                                                 </h4>
                                                 <span className={`text-[10px] capitalize truncate block ${colorStyle.subtitle}`}>
-                                                    {item.categoryLabel || item.categoryId}
+                                                    {t(item.categoryLabel || item.categoryId)}
                                                 </span>
                                             </div>
                                         </div>
@@ -822,8 +827,8 @@ export default function AppHubPage() {
                         }`}
                     >
                         <Layers size={13} className="flex-shrink-0" />
-                        <span className="hidden sm:inline">All Categories</span>
-                        <span className="sm:hidden">All</span>
+                        <span className="hidden sm:inline">{t('All Categories')}</span>
+                        <span className="sm:hidden">{t('common.all')}</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                             hubCategory === 'all' 
                                 ? 'bg-white/20 text-white font-bold' 
@@ -847,8 +852,8 @@ export default function AppHubPage() {
                                             : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200')
                                 }`}
                             >
-                                <span className="hidden sm:inline">{cat.label}</span>
-                                <span className="sm:hidden">{cat.shortLabel || cat.label}</span>
+                                <span className="hidden sm:inline">{t(cat.label)}</span>
+                                <span className="sm:hidden">{t(cat.shortLabel || cat.label)}</span>
                                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                                     isSelected 
                                         ? 'bg-white/20 text-white font-bold' 
@@ -890,13 +895,13 @@ export default function AppHubPage() {
                     title={isWrapped ? "Switch to horizontal scroll" : "Wrap all categories into multiple rows"}
                 >
                     {isWrapped ? <ListFilter size={14} /> : <LayoutGrid size={14} />}
-                    <span className="hidden sm:inline">{isWrapped ? 'Collapse' : 'Show All'}</span>
+                    <span className="hidden sm:inline">{isWrapped ? (isItalian ? 'Comprimi' : 'Collapse') : (isItalian ? 'Mostra Tutte' : 'Show All')}</span>
                 </button>
 
                 {/* Category switch shortcut hint */}
                 <span className="hidden lg:inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500 font-medium px-2 py-1 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 select-none flex-shrink-0" title="Use Shift + Left/Right Arrow or [ / ] to switch categories">
                     <kbd className="px-1 py-0.2 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[9px] border border-slate-300 dark:border-slate-700">Shift + ← / →</kbd>
-                    <span>Categories</span>
+                    <span>{t('Categories')}</span>
                 </span>
             </div>
 
@@ -922,7 +927,7 @@ export default function AppHubPage() {
                             e.currentTarget.blur();
                         }
                     }}
-                    placeholder="Search modules, actions or features (e.g. Products, Invoices, Employees, Payroll)..."
+                    placeholder={t('hub.searchPlaceholder')}
                     className={`w-full pl-11 pr-14 py-3 rounded-xl text-sm font-medium outline-none transition-all ${
                         isDark
                             ? 'bg-[#132238] border border-slate-700 text-white placeholder-slate-400 focus:ring-2 focus:ring-sky-400/30 focus:border-sky-400'
@@ -953,8 +958,8 @@ export default function AppHubPage() {
                     isDark ? 'bg-[#111F33] border-slate-700' : 'bg-white border-slate-200'
                 }`}>
                     <ShieldAlert size={36} className="mx-auto text-slate-400 mb-3" />
-                    <h3 className={`text-base font-bold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>No matching modules found</h3>
-                    <p className="text-xs text-slate-400 mt-1">Try searching with a different keyword or choose "All Categories".</p>
+                    <h3 className={`text-base font-bold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{t('hub.noModulesTitle')}</h3>
+                    <p className="text-xs text-slate-400 mt-1">{t('hub.noModulesDesc')}</p>
                     {hubSearchQuery && (
                         <button
                             onClick={() => setHubSearchQuery('')}
@@ -962,7 +967,7 @@ export default function AppHubPage() {
                                 isDark ? 'bg-sky-600 hover:bg-sky-500' : 'bg-[#000865] hover:bg-[#000865]/90'
                             }`}
                         >
-                            Clear Search
+                            {t('hub.clearFilters')}
                         </button>
                     )}
                 </div>
@@ -981,14 +986,14 @@ export default function AppHubPage() {
                                         <h2 className={`text-xs sm:text-sm font-bold uppercase tracking-wider ${
                                             isDark ? 'text-slate-200' : 'text-slate-800'
                                         }`}>
-                                            {category.label}
+                                            {t(category.label)}
                                         </h2>
                                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${themeStyles.badge}`}>
-                                            {category.badge}
+                                            {t(category.badge)}
                                         </span>
                                     </div>
                                     <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                                        {category.items.length} {category.items.length === 1 ? 'module' : 'modules'}
+                                        {category.items.length} {category.items.length === 1 ? (isItalian ? 'modulo' : 'module') : (isItalian ? 'moduli' : 'modules')}
                                     </span>
                                 </div>
 
@@ -1058,12 +1063,12 @@ export default function AppHubPage() {
                                                             ? 'text-white group-hover:text-sky-300' 
                                                             : 'text-slate-900 group-hover:text-[#000865]'
                                                     }`}>
-                                                        {item.title}
+                                                        {t(item.title)}
                                                     </h3>
                                                     <p className={`text-xs line-clamp-2 leading-relaxed font-normal ${
                                                         isDark ? 'text-slate-300' : 'text-slate-600'
                                                     }`}>
-                                                        {item.description}
+                                                        {t(item.description)}
                                                     </p>
                                                 </div>
 
@@ -1076,10 +1081,10 @@ export default function AppHubPage() {
                                                             : 'border-slate-100 text-slate-500 group-hover:text-[#000865]'
                                                 }`}>
                                                     <span className="flex items-center gap-1.5">
-                                                        <span>Open Tab</span>
+                                                        <span>{isItalian ? 'Apri Scheda' : 'Open Tab'}</span>
                                                         {isFocused && (
                                                             <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white dark:bg-sky-500 text-[10px] font-bold">
-                                                                SELECTED
+                                                                {isItalian ? 'SELEZIONATO' : 'SELECTED'}
                                                             </span>
                                                         )}
                                                     </span>
@@ -1106,10 +1111,10 @@ export default function AppHubPage() {
                 isOpen={!!itemToUnpin}
                 onClose={() => setItemToUnpin(null)}
                 onConfirm={handleConfirmUnpin}
-                title="Remove Pinned Shortcut"
-                message={`Are you sure you want to remove "${itemToUnpin?.title || 'this shortcut'}" from your pinned shortcuts?`}
-                confirmText="Remove"
-                cancelText="Cancel"
+                title={t('hub.unpinTitle')}
+                message={t('hub.unpinMessage', { title: itemToUnpin ? t(itemToUnpin.title) : '' })}
+                confirmText={isItalian ? 'Rimuovi' : 'Remove'}
+                cancelText={t('common.cancel')}
                 confirmVariant="danger"
             />
         </div>

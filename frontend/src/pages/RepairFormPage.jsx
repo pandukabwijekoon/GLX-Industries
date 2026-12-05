@@ -15,6 +15,7 @@ import Textarea from '../components/ui/Textarea';
 import { productsApi } from '../features/products/productsApi';
 import { useCreateRepair } from '../features/returns/useReturns';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
+import { getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function RepairFormPage() {
     const navigate = useNavigate();
@@ -133,7 +134,7 @@ export default function RepairFormPage() {
                                 onChange={(e) => setPriority(e.target.value)}
                             />
                             <Input
-                                label="Estimated Cost (LKR)"
+                                label={`Estimated Cost (${getActiveCurrCode()})`}
                                 type="number"
                                 step="0.01"
                                 min="0"

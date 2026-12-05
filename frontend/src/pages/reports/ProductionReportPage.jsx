@@ -11,6 +11,7 @@ import Badge from '../../components/ui/Badge';
 import {
     useProductionSummary, useProductionByProduct, useProductionWastage,
 } from '../../features/reports/useReports';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function ProductionReportPage() {
     const navigate = useNavigate();
@@ -26,7 +27,7 @@ export default function ProductionReportPage() {
     const byProduct = byProductData?.data || [];
     const wastage = wastageData?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const productColumns = [
         { key: 'productCode', label: 'Code', render: (r) => <span className="font-mono text-xs">{r.productCode}</span> },

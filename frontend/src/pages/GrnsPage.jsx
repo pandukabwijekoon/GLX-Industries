@@ -16,6 +16,7 @@ import { useAuthStore } from '../store/authStore';
 import ProductAutocompleteSelect from '../components/ui/ProductAutocompleteSelect';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import AddBankAccountButton from '../components/finance/AddBankAccountButton';
+import { getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function GrnsPage() {
     const { user } = useAuthStore();
@@ -483,7 +484,7 @@ export default function GrnsPage() {
                                                 <td className="px-4 py-3 text-emerald-600 font-bold">{item.acceptedQuantity || 0} {item.unitOfMeasure}</td>
                                                 <td className="px-4 py-3 text-red-500 font-bold">{item.rejectedQuantity || 0} {item.unitOfMeasure}</td>
                                                 <td className="px-4 py-3 font-mono text-xs font-bold text-primary-600 bg-primary-50 px-2 py-1 rounded inline-block mt-1">{item.batchNumber || '—'}</td>
-                                                <td className="px-4 py-3 text-right">Rs. {item.unitPrice?.toFixed(2)}</td>
+                                                <td className="px-4 py-3 text-right">{getActiveCurrSymbol()} {item.unitPrice?.toFixed(2)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -495,15 +496,15 @@ export default function GrnsPage() {
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-150 text-sm grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
                                     <span className="text-gray-500 block text-xs">Total Value (LKR)</span>
-                                    <span className="font-bold text-gray-900 text-lg">Rs. {selectedGrn.totalPayableLKR?.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
+                                    <span className="font-bold text-gray-900 text-lg">{getActiveCurrSymbol()} {selectedGrn.totalPayableLKR?.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
                                 </div>
                                 <div>
                                     <span className="text-gray-500 block text-xs font-bold text-emerald-600">Paid Amount (LKR)</span>
-                                    <span className="font-bold text-emerald-600 text-lg">Rs. {selectedGrn.paidAmountLKR?.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
+                                    <span className="font-bold text-emerald-600 text-lg">{getActiveCurrSymbol()} {selectedGrn.paidAmountLKR?.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
                                 </div>
                                 <div>
                                     <span className="text-gray-500 block text-xs font-bold text-amber-700">Balance Due (LKR)</span>
-                                    <span className="font-bold text-amber-700 text-lg">Rs. {selectedGrn.balanceDueLKR?.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
+                                    <span className="font-bold text-amber-700 text-lg">{getActiveCurrSymbol()} {selectedGrn.balanceDueLKR?.toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span>
                                 </div>
                             </div>
                         )}
@@ -611,7 +612,7 @@ export default function GrnsPage() {
                         {paymentType === 'paid' && (
                             <div className="space-y-3 pt-2 border-t border-gray-100">
                                 <Input
-                                    label="Paid Amount (LKR) *"
+                                    label={`Paid Amount (${getActiveCurrCode()}) *`}
                                     type="number"
                                     min="0.01"
                                     step="any"
@@ -893,7 +894,7 @@ export default function GrnsPage() {
                                     onChange={(e) => setNewItem(p => ({ ...p, receivedQuantity: e.target.value }))}
                                 />
                                 <Input
-                                    label="Unit Price (LKR) *"
+                                    label={`Unit Price (${getActiveCurrCode()}) *`}
                                     type="number"
                                     min="0"
                                     step="any"
@@ -955,8 +956,8 @@ export default function GrnsPage() {
                                                         `${item.receivedQuantity} ${item.unitOfMeasure}`
                                                     )}
                                                 </td>
-                                                <td className="px-4 py-3 text-right">Rs. {item.unitPrice?.toFixed(2)}</td>
-                                                <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">Rs. {(item.receivedQuantity * item.unitPrice).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
+                                                <td className="px-4 py-3 text-right">{getActiveCurrSymbol()} {item.unitPrice?.toFixed(2)}</td>
+                                                <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white">{getActiveCurrSymbol()} {(item.receivedQuantity * item.unitPrice).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</td>
                                                 {!formData.purchaseOrderId && (
                                                     <td className="px-4 py-3 text-center">
                                                         <button type="button" onClick={() => handleRemoveItem(idx)} className="text-red-500 hover:text-red-700 p-1 hover:bg-red-50 dark:hover:bg-red-950/40 rounded">

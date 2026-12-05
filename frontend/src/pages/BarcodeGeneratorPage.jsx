@@ -6,6 +6,7 @@ import PageHeader from '../components/ui/PageHeader';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import api from '../api/axios';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function BarcodeGeneratorPage() {
     const [selectedProductId, setSelectedProductId] = useState('');
@@ -108,7 +109,7 @@ export default function BarcodeGeneratorPage() {
                 ctx.font = 'bold 18px Arial';
                 ctx.fillStyle = '#059669';
                 ctx.textAlign = 'center';
-                ctx.fillText(`LKR ${(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`, canvas.width / 2, yOffset + 25);
+                ctx.fillText(`${getActiveCurrSymbol()} ${(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`, canvas.width / 2, yOffset + 25);
             }
 
             const pngUrl = canvas.toDataURL('image/png');
@@ -352,7 +353,7 @@ export default function BarcodeGeneratorPage() {
                                     </div>
                                     <div className="text-right">
                                         <p className="font-black text-emerald-600 dark:text-emerald-400">
-                                            LKR {(p.basePrice || 0).toLocaleString()}
+                                            {getActiveCurrSymbol()} {(p.basePrice || 0).toLocaleString()}
                                         </p>
                                     </div>
                                 </div>
@@ -377,7 +378,7 @@ export default function BarcodeGeneratorPage() {
                             <svg ref={svgRef}></svg>
                             {showPrice && (
                                 <p className="text-xl font-black text-emerald-600 mt-2">
-                                    LKR {(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
+                                    {getActiveCurrSymbol()} {(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
                                 </p>
                             )}
                         </div>

@@ -9,6 +9,7 @@ import Badge from '../components/ui/Badge';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useSalesOrder, useChangeOrderStatus } from '../features/salesOrders/useSalesOrders';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default',
@@ -33,9 +34,7 @@ export default function SalesOrderDetailPage() {
 
     const order = data?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', {
-        style: 'currency', currency: 'LKR', minimumFractionDigits: 2,
-    }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
     if (isLoading || !order) {

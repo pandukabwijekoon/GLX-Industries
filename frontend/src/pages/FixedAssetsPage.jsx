@@ -8,10 +8,11 @@ import {
 import toast from 'react-hot-toast';
 import { usePermission } from '../hooks/usePermission';
 import Card from '../components/ui/Card';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const CATEGORIES = ['Machinery', 'Vehicle', 'Land & Buildings', 'Equipment', 'Office Furniture', 'Others'];
 
-const fmtRs = (n) => `Rs. ${(n || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`;
+const fmtRs = (n) => `${getActiveCurrSymbol()} ${(n || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`;
 
 export default function FixedAssetsPage() {
     const { hasPermission, isAdmin } = usePermission();

@@ -8,6 +8,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import { useDamage, useDeleteDamage, useWriteOffDamage } from '../features/returns/useReturns';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     pending: 'default',
@@ -26,7 +27,7 @@ export default function DamageDetailPage() {
 
     const damage = data?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const handleDelete = async () => {

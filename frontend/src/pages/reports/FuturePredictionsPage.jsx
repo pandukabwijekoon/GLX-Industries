@@ -33,6 +33,7 @@ import KpiCard from '../../components/ui/KpiCard';
 import Badge from '../../components/ui/Badge';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function FuturePredictionsPage() {
     const [activeTab, setActiveTab] = useState('sales');
@@ -113,11 +114,7 @@ export default function FuturePredictionsPage() {
 
     // Format currency helper
     const fmtCurrency = (n) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            maximumFractionDigits: 0
-        }).format(n || 0);
+        return formatDynamicCurrency(n || 0, { maximumFractionDigits: 0 });
     };
 
     // Prepare chart data for Sales Forecast (combining history + forecast)

@@ -7,6 +7,7 @@ import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
 import Button from '../../components/ui/Button';
 import AddBankAccountButton from '../../components/finance/AddBankAccountButton';
+import { getCurrencyCode as getActiveCurrCode } from '../../utils/currency';
 
 const toDateInput = (d) => {
     if (!d) return '';
@@ -146,7 +147,7 @@ export default function EditReceiptModal({ isOpen, onClose, payment, onSaved }) 
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input
-                        label="Amount (LKR)"
+                        label={`Amount (${getActiveCurrCode()})`}
                         type="number"
                         step="0.01"
                         required

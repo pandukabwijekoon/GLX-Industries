@@ -20,6 +20,7 @@ import { useSupplierReturns, useCreateSupplierReturn } from '../features/returns
 import { suppliersApi } from '../features/suppliers/suppliersApi';
 import { productsApi } from '../features/products/productsApi';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function SupplierReturnsPage() {
     const navigate = useNavigate();
@@ -38,7 +39,7 @@ export default function SupplierReturnsPage() {
     const createMutation = useCreateSupplierReturn();
 
     const returns = data?.data || [];
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const totalValue = useMemo(() => items.reduce((s, i) => s + (+i.quantity || 0) * (+i.unitPrice || 0), 0), [items]);

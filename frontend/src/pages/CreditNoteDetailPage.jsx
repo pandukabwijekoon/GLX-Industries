@@ -13,6 +13,7 @@ import Select from '../components/ui/Select';
 import Input from '../components/ui/Input';
 import { useCreditNote, useApplyCreditNote } from '../features/returns/useReturns';
 import { invoicesApi } from '../features/invoices/invoicesApi';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 export default function CreditNoteDetailPage() {
     const { id } = useParams();
@@ -24,7 +25,7 @@ export default function CreditNoteDetailPage() {
     const [applyAmount, setApplyAmount] = useState(0);
 
     const cn = data?.data;
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => new Date(d).toLocaleDateString('en-LK');
 
     const { data: invoicesData } = useQuery({

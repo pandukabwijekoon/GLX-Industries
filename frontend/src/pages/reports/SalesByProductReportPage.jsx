@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Table from '../../components/ui/Table';
 import { useSalesByProduct } from '../../features/reports/useReports';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function SalesByProductReportPage() {
     const navigate = useNavigate();
@@ -18,7 +19,7 @@ export default function SalesByProductReportPage() {
     const { data, isLoading } = useSalesByProduct({ startDate, endDate, limit: 100 });
     const products = data?.data || [];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtNum = (n) => new Intl.NumberFormat('en-LK', { maximumFractionDigits: 2 }).format(n);
 
     const exportCsv = () => {

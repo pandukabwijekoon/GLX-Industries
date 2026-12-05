@@ -12,6 +12,7 @@ import Pagination from '../components/ui/Pagination';
 import EmptyState from '../components/ui/EmptyState';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useBills, usePayablesAging } from '../features/bills/useBills';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     unpaid: 'warning', partially_paid: 'info', paid: 'success',
@@ -31,7 +32,7 @@ export default function BillsPage() {
     const totalPages = data?.totalPages || 1;
     const aging = agingData?.data || { buckets: {}, counts: {}, totalPayable: 0 };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     const columns = [

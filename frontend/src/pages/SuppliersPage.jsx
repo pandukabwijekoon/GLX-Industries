@@ -13,6 +13,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import SupplierFormModal from '../features/suppliers/SupplierFormModal';
 import { useSuppliers, useDeleteSupplier } from '../features/suppliers/useSuppliers';
 import { useAuthStore } from '../store/authStore';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const statusVariant = {
     active: 'success', inactive: 'default',
@@ -81,7 +82,7 @@ export default function SuppliersPage() {
             key: 'balanceDueLKR', label: 'Ledger Balance',
             render: (r) => (
                 <span className={`font-semibold text-xs ${r.balanceDueLKR > 0 ? 'text-red-600 font-bold' : 'text-green-600'}`}>
-                    LKR {(r.balanceDueLKR || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    {getActiveCurrSymbol()} {(r.balanceDueLKR || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
             ),
         },

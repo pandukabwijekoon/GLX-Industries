@@ -8,6 +8,7 @@ import Modal from '../ui/Modal';
 import PaymentReceiptPrintView from '../print/PaymentReceiptPrintView';
 import { exportElementToPDF, printElementAsPDF, buildPaymentFileName } from '../../utils/dataExport';
 import { useSettings } from '../../features/settings/useSettings';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../../utils/currency';
 
 export default function DocumentPaymentAudit({ documentId, title = 'Payment History', onPaymentCancelled }) {
     const [summary, setSummary] = useState(null);
@@ -225,7 +226,7 @@ export default function DocumentPaymentAudit({ documentId, title = 'Payment Hist
                                                         {p.method} {p.chequeNumber ? `(#${p.chequeNumber})` : ''}
                                                     </td>
                                                     <td className={`p-3 text-right font-mono font-bold text-sm ${isCancelled ? 'line-through text-slate-400 dark:text-slate-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                                                        LKR {(p.amount || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
+                                                        {getActiveCurrSymbol()} {(p.amount || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
                                                     </td>
                                                     <td className="p-3 font-medium flex items-center gap-1.5">
                                                         <UserCheck className="w-3.5 h-3.5 text-slate-400" />
@@ -350,7 +351,7 @@ export default function DocumentPaymentAudit({ documentId, title = 'Payment Hist
                         <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-800 dark:text-red-300">
                             <p className="font-bold mb-1">⚠️ Warning: Are you sure you want to cancel this payment?</p>
                             <p>
-                                Cancelling payment <span className="font-mono font-bold">{cancellingPayment.paymentNumber}</span> for <span className="font-bold">LKR {(cancellingPayment.amount || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span> will automatically reverse the settlement and restore the balance due on this document.
+                                Cancelling payment <span className="font-mono font-bold">{cancellingPayment.paymentNumber}</span> for <span className="font-bold">{getActiveCurrSymbol()} {(cancellingPayment.amount || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</span> will automatically reverse the settlement and restore the balance due on this document.
                             </p>
                         </div>
 

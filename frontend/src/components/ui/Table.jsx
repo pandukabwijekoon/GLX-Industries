@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from '../../i18n/useTranslation';
 
 export default function Table({ columns, data = [], onRowClick, maxHeight, containerClassName }) {
+    const { t } = useTranslation();
     const [selectedIdx, setSelectedIdx] = useState(-1);
     const tableRef = useRef(null);
 
@@ -69,7 +71,7 @@ export default function Table({ columns, data = [], onRowClick, maxHeight, conta
                                 className={`sticky top-0 z-20 px-4 py-3 text-xs font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 shadow-xs ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}`}
                                 style={{ width: col.width }}
                             >
-                                {col.label}
+                                {typeof col.label === 'string' ? t(col.label) : col.label}
                             </th>
                         ))}
                     </tr>

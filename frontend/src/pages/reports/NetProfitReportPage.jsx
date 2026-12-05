@@ -11,6 +11,7 @@ import { useDynamicPnLReport } from '../../features/reports/useReports';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useSettings } from '../../features/settings/useSettings';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function NetProfitReportPage() {
     const navigate = useNavigate();
@@ -26,7 +27,7 @@ export default function NetProfitReportPage() {
     const { data: pnlRes, isLoading } = useDynamicPnLReport({ startDate, endDate });
     const pnl = pnlRes?.data;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtShort = (n) => new Intl.NumberFormat('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 
     const handleDownloadPDF = () => {

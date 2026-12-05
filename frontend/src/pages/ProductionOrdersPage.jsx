@@ -13,6 +13,7 @@ import EmptyState from '../components/ui/EmptyState';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
 import { useProductionOrders } from '../features/production/useProduction';
 import { useAuthStore } from '../store/authStore';
+import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
 
 const statusVariant = {
     draft: 'default', planned: 'info', materials_reserved: 'info',
@@ -40,7 +41,7 @@ export default function ProductionOrdersPage() {
     const total = data?.total || 0;
     const totalPages = data?.totalPages || 1;
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     const columns = [

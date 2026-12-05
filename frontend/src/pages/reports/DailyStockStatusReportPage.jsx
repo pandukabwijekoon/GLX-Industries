@@ -10,6 +10,7 @@ import Badge from '../../components/ui/Badge';
 import { useDailyStockStatus } from '../../features/reports/useReports';
 import { useWarehouses } from '../../features/warehouses/useWarehouses';
 import { exportToExcel, exportToPDF } from '../../utils/dataExport';
+import { formatCurrency as formatDynamicCurrency } from '../../utils/currency';
 
 export default function DailyStockStatusReportPage() {
     const navigate = useNavigate();
@@ -36,7 +37,7 @@ export default function DailyStockStatusReportPage() {
         ...warehouses.map((w) => ({ value: w._id, label: w.name }))
     ];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtNum = (n) => new Intl.NumberFormat('en-LK', { maximumFractionDigits: 2 }).format(n);
 
     // Summaries

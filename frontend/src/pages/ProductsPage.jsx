@@ -17,6 +17,8 @@ import { useProducts, useCategories, useDeleteProduct } from '../features/produc
 import { useAuthStore } from '../store/authStore';
 import ExportButtons from '../components/ui/ExportButtons';
 import { useExport } from '../hooks/useExport';
+import { useCurrency } from '../utils/currency';
+import { useTranslation } from '../i18n/useTranslation';
 
 const statusVariant = {
     active: 'success',
@@ -27,6 +29,8 @@ const statusVariant = {
 
 export default function ProductsPage() {
     const { user } = useAuthStore();
+    const { formatCurrency } = useCurrency();
+    const { t } = useTranslation();
     const canManage = ['admin', 'manager'].includes(user?.role);
 
     const [filters, setFilters] = useState({
@@ -80,13 +84,7 @@ export default function ProductsPage() {
         label: c.name,
     }));
 
-    const formatPrice = (price) => {
-        return new Intl.NumberFormat('en-LK', {
-            style: 'currency',
-            currency: 'LKR',
-            minimumFractionDigits: 2,
-        }).format(price || 0);
-    };
+    const formatPrice = (price) => formatCurrency(price);
 
     const columns = [
         {
@@ -128,12 +126,12 @@ export default function ProductsPage() {
                         </span>
                         {open > 0 && (
                             <span className="block text-[11px] text-emerald-600 font-medium">
-                                {open} in POS
+                                {t(`${open} in POS`)}
                             </span>
                         )}
                         {onHand === 0 && (
                             <span className="block text-[11px] text-red-500 font-medium">
-                                Out of stock
+                                {t('Out of stock')}
                             </span>
                         )}
                     </div>

@@ -15,6 +15,7 @@ import Table from '../components/ui/Table';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import DynamicForm from '../components/ui/DynamicForm';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function BankAccountsPage() {
     const navigate = useNavigate();
@@ -53,7 +54,7 @@ export default function BankAccountsPage() {
                 { value: 'savings', label: 'Savings Account' }
             ] 
         },
-        { name: 'balance', label: 'Initial / Starting Balance (LKR)', type: 'number', required: true },
+        { name: 'balance', label: `Initial / Starting Balance (${getActiveCurrCode()})`, type: 'number', required: true },
     ];
 
     // Edit / delete state
@@ -203,7 +204,7 @@ export default function BankAccountsPage() {
         }
     };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-LK') : '—';
 
     // Metrics
@@ -243,7 +244,7 @@ export default function BankAccountsPage() {
         },
         { 
             key: 'amount', 
-            label: 'Amount (LKR)', 
+            label: `Amount (${getActiveCurrCode()})`, 
             render: (r) => (
                 <span className={`font-mono font-bold ${r.type === 'deposit' ? 'text-emerald-600' : 'text-rose-600'}`}>
                     {r.type === 'deposit' ? '+' : '-'}{fmt(r.amount)}

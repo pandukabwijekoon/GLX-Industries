@@ -6,6 +6,7 @@ import PaymentReceiptPrintView from '../components/print/PaymentReceiptPrintView
 import { exportElementToPDF, buildDocumentFileName, getDocumentPartyName } from '../utils/dataExport';
 import { getApiUrl } from '../api/config';
 import { getDocumentEditHistory, formatEditItem } from '../utils/editHistoryUtils';
+import { useCurrency } from '../utils/currency';
 import { 
     Download, Printer, FileText, CheckCircle2, Phone, MapPin, 
     Calendar, User, Truck, ShieldCheck, Clock, ExternalLink, 
@@ -28,8 +29,10 @@ const fmtDate = (dateStr) => {
 
 export default function PublicDocumentViewPage() {
     const { token } = useParams();
+    const { currencySymbol: storeSymbol } = useCurrency();
     const [doc, setDoc] = useState(null);
     const [companyInfo, setCompanyInfo] = useState(null);
+    const currSym = companyInfo?.currencySymbol || storeSymbol || '€';
     const [docType, setDocType] = useState('quotation');
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
@@ -299,7 +302,7 @@ export default function PublicDocumentViewPage() {
                             <div className="p-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
                                 <div>
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-blue-100 block">Total Amount Paid</span>
-                                    <span className="text-xl font-black font-mono">Rs. {fmt(doc.amount)}</span>
+                                    <span className="text-xl font-black font-mono">{currSym} {fmt(doc.amount)}</span>
                                 </div>
                                 <div className="text-right">
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-blue-200 block">Method</span>
@@ -353,12 +356,12 @@ export default function PublicDocumentViewPage() {
                                                         <span className="font-mono font-bold text-blue-600">{alloc.documentNumber || `ID: ${String(alloc.documentId).slice(-6)}`}</span>
                                                         <span className="text-[10px] text-slate-400 uppercase ml-2">({alloc.documentType || 'Invoice'})</span>
                                                     </div>
-                                                    <span className="font-mono font-bold text-slate-900">Paid: Rs. {fmt(alloc.amount)}</span>
+                                                    <span className="font-mono font-bold text-slate-900">Paid: {currSym} {fmt(alloc.amount)}</span>
                                                 </div>
                                                 {(alloc.docTotal || alloc.balanceDue !== undefined) && (
                                                     <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/60 font-mono">
-                                                        <span>Doc Total: Rs. {fmt(alloc.docTotal || alloc.amount)}</span>
-                                                        <span className="font-bold text-amber-800">Remaining Due: Rs. {fmt(alloc.balanceDue || 0)}</span>
+                                                        <span>Doc Total: {currSym} {fmt(alloc.docTotal || alloc.amount)}</span>
+                                                        <span className="font-bold text-amber-800">Remaining Due: {currSym} {fmt(alloc.balanceDue || 0)}</span>
                                                     </div>
                                                 )}
                                             </div>
@@ -371,22 +374,22 @@ export default function PublicDocumentViewPage() {
                                     <div className="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
                                         <div className="flex justify-between text-slate-600">
                                             <span>Full Document Total:</span>
-                                            <span className="font-mono font-medium">Rs. {fmt(doc.totalDocAmount || doc.amount)}</span>
+                                            <span className="font-mono font-medium">{currSym} {fmt(doc.totalDocAmount || doc.amount)}</span>
                                         </div>
                                         <div className="flex justify-between text-emerald-700 font-bold">
                                             <span>This Payment:</span>
-                                            <span className="font-mono">Rs. {fmt(doc.amount)}</span>
+                                            <span className="font-mono">{currSym} {fmt(doc.amount)}</span>
                                         </div>
                                         <div className="flex justify-between text-amber-800 font-bold border-t border-slate-200 pt-1">
                                             <span>Remaining Balance Due:</span>
-                                            <span className="font-mono">Rs. {fmt(doc.totalBalanceDue !== undefined ? doc.totalBalanceDue : Math.max(0, (doc.totalDocAmount || doc.amount) - doc.amount))}</span>
+                                            <span className="font-mono">{currSym} {fmt(doc.totalBalanceDue !== undefined ? doc.totalBalanceDue : Math.max(0, (doc.totalDocAmount || doc.amount) - doc.amount))}</span>
                                         </div>
                                     </div>
                                 )}
                                 {doc.unallocatedAmount > 0 && (
                                     <div className="mt-2 flex items-center justify-between text-xs font-bold text-emerald-700 bg-emerald-50 p-2 rounded-lg border border-emerald-200">
                                         <span>Remaining Credit Balance:</span>
-                                        <span className="font-mono">Rs. {fmt(doc.unallocatedAmount)}</span>
+                                        <span className="font-mono">{currSym} {fmt(doc.unallocatedAmount)}</span>
                                     </div>
                                 )}
                             </div>
@@ -521,13 +524,13 @@ export default function PublicDocumentViewPage() {
                                         <div key={idx} className="p-2.5 bg-slate-50/70 rounded-xl border border-slate-100 text-xs">
                                             <div className="flex justify-between items-start gap-2">
                                                 <span className="font-bold text-slate-800 leading-snug">{name}</span>
-                                                <span className="font-mono font-bold text-slate-900 shrink-0">Rs. {fmt(gross)}</span>
+                                                <span className="font-mono font-bold text-slate-900 shrink-0">{currSym} {fmt(gross)}</span>
                                             </div>
                                             <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1">
-                                                <span>Qty: <strong className="text-slate-700">{qty}</strong> &times; Rs. {fmt(rate)}</span>
+                                                <span>Qty: <strong className="text-slate-700">{qty}</strong> &times; {currSym} {fmt(rate)}</span>
                                                 {discAmt > 0 && (
                                                     <span className="text-red-600 font-semibold text-[10px] bg-red-50 px-1.5 py-0.5 rounded">
-                                                        -Rs. {fmt(discAmt)}
+                                                        -{currSym} {fmt(discAmt)}
                                                     </span>
                                                 )}
                                             </div>
@@ -545,33 +548,33 @@ export default function PublicDocumentViewPage() {
                             <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
                                 <div className="flex justify-between text-slate-600">
                                     <span>Sub Total</span>
-                                    <span className="font-mono font-semibold">Rs. {fmt(subtotal)}</span>
+                                    <span className="font-mono font-semibold">{currSym} {fmt(subtotal)}</span>
                                 </div>
                                 {laborCost > 0 && (
                                     <div className="flex justify-between text-slate-600">
                                         <span>Labor Cost</span>
-                                        <span className="font-mono font-semibold">Rs. {fmt(laborCost)}</span>
+                                        <span className="font-mono font-semibold">{currSym} {fmt(laborCost)}</span>
                                     </div>
                                 )}
                                 {totalDiscount > 0 && (
                                     <div className="flex justify-between text-red-600 font-medium">
                                         <span>Discount</span>
-                                        <span className="font-mono font-bold">-Rs. {fmt(totalDiscount)}</span>
+                                        <span className="font-mono font-bold">-{currSym} {fmt(totalDiscount)}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-200">
                                     <span>GRAND TOTAL</span>
-                                    <span className="font-mono text-blue-700">Rs. {fmt(grandTotal)}</span>
+                                    <span className="font-mono text-blue-700">{currSym} {fmt(grandTotal)}</span>
                                 </div>
                                 {advancePaid > 0 && (
                                     <>
                                         <div className="flex justify-between text-emerald-700 text-xs font-semibold pt-1">
                                             <span>Advance Paid</span>
-                                            <span className="font-mono">-Rs. {fmt(advancePaid)}</span>
+                                            <span className="font-mono">-{currSym} {fmt(advancePaid)}</span>
                                         </div>
                                         <div className="flex justify-between text-amber-800 text-xs font-bold">
                                             <span>Balance Due</span>
-                                            <span className="font-mono">Rs. {fmt(balanceDue)}</span>
+                                            <span className="font-mono">{currSym} {fmt(balanceDue)}</span>
                                         </div>
                                     </>
                                 )}

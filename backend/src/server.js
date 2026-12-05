@@ -72,6 +72,7 @@ import expenseRoutes from './routes/expenseRoutes.js';
 import vehicleModelRoutes from './routes/vehicleModelRoutes.js';
 import insuranceCompanyRoutes from './routes/insuranceCompanyRoutes.js';
 import smsRoutes from './routes/smsRoutes.js';
+import manufacturingProductRoutes from './routes/manufacturingProductRoutes.js';
 
 import { seedDefaults } from './utils/seedDefaults.js';
 
@@ -83,25 +84,54 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 dotenv.config();
 
 
-connectDB().then(async () => {
-    await seedDefaults();
-    try {
-        // Drop problematic legacy index if it exists
-        const { default: PettyCash } = await import('./models/PettyCash.js');
-        await PettyCash.collection.dropIndex('voucherCode_1').catch(() => {});
-        const { default: ProductionBatch } = await import('./models/ProductionBatch.js');
-        await ProductionBatch.collection.dropIndex('batchCode_1').catch(() => {});
-        await ProductionBatch.collection.dropIndex('batchNumber_1').catch(() => {});
+let dbInitPromise = null;
+const ensureDbReady = () => {
+    if (!dbInitPromise) {
+        dbInitPromise = connectDB()
+            .then(async () => {
+                await seedDefaults();
+                try {
+                    // Drop problematic legacy index if it exists
+                    const { default: PettyCash } = await import('./models/PettyCash.js');
+                    await PettyCash.collection.dropIndex('voucherCode_1').catch(() => {});
+                    const { default: ProductionBatch } = await import('./models/ProductionBatch.js');
+                    await ProductionBatch.collection.dropIndex('batchCode_1').catch(() => {});
+                    await ProductionBatch.collection.dropIndex('batchNumber_1').catch(() => {});
 
-        
-        const { default: excelService } = await import('./services/excelService.js');
-        await excelService.syncAllFilesToDB();
-    } catch (err) {
-        console.error('[Startup] Excel Sync failed:', err.message);
+                    if (!process.env.VERCEL) {
+                        const { default: excelService } = await import('./services/excelService.js');
+                        await excelService.syncAllFilesToDB();
+                    }
+                } catch (err) {
+                    console.error('[Startup] Excel Sync failed:', err.message);
+                }
+            })
+            .catch((err) => {
+                dbInitPromise = null;
+                throw err;
+            });
     }
-});
+    return dbInitPromise;
+};
+
+if (!process.env.VERCEL) {
+    ensureDbReady().catch((err) => {
+        console.error('[Startup] Database initialization failed:', err.message);
+    });
+}
 
 const app = express();
+
+// Ensure DB is connected before API requests in serverless environments (Vercel)
+app.use('/api', async (req, res, next) => {
+    if (req.path === '/health') return next();
+    try {
+        await ensureDbReady();
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
 
 // Trust reverse proxy (needed for hosting environments behind Nginx / Cloudflare / cPanel / Netlify / Render)
 app.set('trust proxy', 1);
@@ -284,6 +314,7 @@ app.use('/api/production/machines', machineRoutes);
 app.use('/api/vehicle-models', vehicleModelRoutes);
 app.use('/api/insurance-companies', insuranceCompanyRoutes);
 app.use('/api/sms', smsRoutes);
+app.use('/api/manufacturing-products', manufacturingProductRoutes);
 
 
 
@@ -523,7 +554,9 @@ const candidateUploadPaths = [
     path.join(__dirname, '../../uploads'),
     path.join(__dirname, '../uploads'),
 ];
-const uploadsPath = candidateUploadPaths.find(p => fs.existsSync(p)) || path.resolve('uploads');
+const uploadsPath = process.env.VERCEL
+    ? '/tmp/uploads'
+    : (candidateUploadPaths.find(p => fs.existsSync(p)) || path.resolve('uploads'));
 if (!fs.existsSync(uploadsPath)) {
     fs.mkdirSync(uploadsPath, { recursive: true });
 }
@@ -563,11 +596,15 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const httpServer = createServer(app);
-const io = initSocket(httpServer);
-// Initialise certification expiry alert cron (daily 08:00 AM)
-initCertificationAlerts(io);
+if (!process.env.VERCEL) {
+    const httpServer = createServer(app);
+    const io = initSocket(httpServer);
+    // Initialise certification expiry alert cron (daily 08:00 AM)
+    initCertificationAlerts(io);
 
-httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`✓ Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-});
+    httpServer.listen(PORT, '0.0.0.0', () => {
+        console.log(`✓ Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+    });
+}
+
+export default app;

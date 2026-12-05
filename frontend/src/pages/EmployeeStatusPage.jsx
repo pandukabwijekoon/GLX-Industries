@@ -14,6 +14,7 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
 import { employeesApi, departmentsApi } from '../features/hr/hrApi';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const statusVariants = {
     active: { label: 'Active', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60', dot: 'bg-emerald-500' },
@@ -542,11 +543,11 @@ export default function EmployeeStatusPage() {
                                             <td className="py-3 px-3 font-mono">
                                                 {emp.hourlyRate || emp.labourRate ? (
                                                     <span className="font-bold text-slate-900 dark:text-white">
-                                                        Rs. {Number(emp.hourlyRate || emp.labourRate).toFixed(0)}/hr
+                                                        {getActiveCurrSymbol()} {Number(emp.hourlyRate || emp.labourRate).toFixed(0)}/hr
                                                     </span>
                                                 ) : (
                                                     <span className="text-slate-600 dark:text-slate-400">
-                                                        Rs. {Number(emp.monthlySalary || emp.basicSalary || 0).toLocaleString()}
+                                                        {getActiveCurrSymbol()} {Number(emp.monthlySalary || emp.basicSalary || 0).toLocaleString()}
                                                     </span>
                                                 )}
                                                 {emp.minimumSalary > 0 && (

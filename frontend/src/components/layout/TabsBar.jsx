@@ -4,11 +4,13 @@ import { LayoutGrid, X, MoreHorizontal, RotateCcw, ChevronLeft, ChevronRight } f
 import { useTabStore } from '../../store/tabStore';
 import { findNavigationItem } from '../../config/navigationConfig';
 import { useThemeStore, THEME_MODES } from '../../store/themeStore';
+import { useTranslation } from '../../i18n/useTranslation';
 
 export default function TabsBar() {
     const location = useLocation();
     const navigate = useNavigate();
     const scrollContainerRef = useRef(null);
+    const { t } = useTranslation();
     const { 
         tabs, 
         activeTab, 
@@ -87,7 +89,7 @@ export default function TabsBar() {
             : 'bg-slate-100 border-b border-gray-200';
 
     return (
-        <div className={`no-print flex items-center justify-between px-3 sm:px-6 py-1.5 ${barBg} transition-colors select-none`}>
+        <div className={`no-print flex items-center justify-between px-3 sm:px-6 py-2 ${barBg} transition-colors select-none`}>
             {/* Previous tab arrow (Alt + ArrowLeft) */}
             {tabs.length > 1 && (
                 <button
@@ -95,8 +97,8 @@ export default function TabsBar() {
                     className={`hidden sm:flex items-center justify-center p-1 mr-1 rounded-md transition text-slate-400 hover:text-slate-800 dark:hover:text-white ${
                         isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'
                     }`}
-                    title="Previous Tab (Alt + ←)"
-                    aria-label="Previous tab"
+                    title={t('tabs.previousTab')}
+                    aria-label={t('tabs.previousTab')}
                 >
                     <ChevronLeft size={14} />
                 </button>
@@ -121,28 +123,33 @@ export default function TabsBar() {
                                 ? 'bg-slate-300/60 text-slate-600 hover:bg-white/70 hover:text-slate-900 font-semibold'
                                 : 'bg-slate-200/70 text-slate-600 hover:bg-white hover:text-slate-900 font-semibold';
 
+                    const navItemForTab = tab.path === '/' ? null : findNavigationItem(tab.path);
+                    const displayTabTitle = isHub
+                        ? t('tabs.appHub')
+                        : t(navItemForTab ? navItemForTab.title : tab.title);
+
                     return (
                         <div
                             key={tab.path}
                             data-active={isActive ? "true" : "false"}
                             onClick={() => handleTabClick(tab)}
-                            className={`group flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-all duration-150 flex-shrink-0 border border-transparent ${tabClass}`}
-                            title={isHub ? "App Hub (Alt + H)" : isActive ? `${tab.title} (Active - Alt + W to close)` : tab.title}
+                            className={`group flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm cursor-pointer transition-all duration-150 flex-shrink-0 border border-transparent ${tabClass}`}
+                            title={isHub ? t('header.goToHub') : displayTabTitle}
                         >
                             {isHub ? (
                                 <LayoutGrid size={14} className={isActive ? (isDark ? 'text-sky-400' : 'text-[#000865]') : (isDark ? 'text-slate-400' : 'text-slate-500')} />
                             ) : null}
                             
                             <span className="truncate max-w-[140px] sm:max-w-[200px]">
-                                {tab.title}
+                                {displayTabTitle}
                             </span>
 
                             {tab.closable && (
                                 <button
                                     onClick={(e) => handleTabClose(e, tab)}
                                     className="p-0.5 rounded-full hover:bg-slate-400/20 text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
-                                    title={isActive ? "Close tab (Alt + W)" : "Close tab"}
-                                    aria-label={`Close ${tab.title}`}
+                                    title={isActive ? t('tabs.closeActiveTab') : t('tabs.closeTab')}
+                                    aria-label={`${t('tabs.closeTab')} ${displayTabTitle}`}
                                 >
                                     <X size={12} />
                                 </button>
@@ -159,8 +166,8 @@ export default function TabsBar() {
                     className={`hidden sm:flex items-center justify-center p-1 ml-1 rounded-md transition text-slate-400 hover:text-slate-800 dark:hover:text-white ${
                         isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'
                     }`}
-                    title="Next Tab (Alt + →)"
-                    aria-label="Next tab"
+                    title={t('tabs.nextTab')}
+                    aria-label={t('tabs.nextTab')}
                 >
                     <ChevronRight size={14} />
                 </button>
@@ -176,16 +183,16 @@ export default function TabsBar() {
                                 ? 'text-slate-400 hover:text-white hover:bg-slate-800' 
                                 : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200'
                         }`}
-                        title="Close all other tabs except active (Alt + Shift + W)"
+                        title={t('tabs.closeOthersTooltip')}
                     >
-                        Close Others
+                        {t('tabs.closeOthers')}
                     </button>
                     <button
                         onClick={() => closeAll(navigate)}
                         className={`p-1.5 text-slate-400 hover:text-rose-600 rounded-md transition ${
                             isDark ? 'hover:bg-slate-800' : 'hover:bg-slate-200'
                         }`}
-                        title="Close all tabs and return to Hub"
+                        title={t('tabs.closeAllTooltip')}
                     >
                         <RotateCcw size={13} />
                     </button>

@@ -15,6 +15,7 @@ import Textarea from '../components/ui/Textarea';
 import { productsApi } from '../features/products/productsApi';
 import { useWarehouses } from '../features/warehouses/useWarehouses';
 import { useOpeningStock } from '../features/stock/useStock';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function OpeningStockPage() {
     const navigate = useNavigate();
@@ -92,9 +93,7 @@ export default function OpeningStockPage() {
     };
 
     const totalValue = lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.costPerUnit) || 0), 0);
-    const fmt = (n) => new Intl.NumberFormat('en-LK', {
-        style: 'currency', currency: 'LKR', minimumFractionDigits: 2,
-    }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     return (
         <div>
@@ -220,8 +219,8 @@ export default function OpeningStockPage() {
                                         {/* Auto-fill hint */}
                                         {meta && (meta.lastPurchaseCost > 0 || meta.averageCost > 0) && (
                                             <p className="text-[11px] text-gray-400 mt-1.5 ml-7">
-                                                Last cost: <strong className="text-gray-600">Rs. {(meta.lastPurchaseCost || meta.averageCost).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</strong>
-                                                {' '}· avg: <strong className="text-gray-600">Rs. {(meta.averageCost || meta.lastPurchaseCost).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</strong>
+                                                Last cost: <strong className="text-gray-600">{getActiveCurrSymbol()} {(meta.lastPurchaseCost || meta.averageCost).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</strong>
+                                                {' '}· avg: <strong className="text-gray-600">{getActiveCurrSymbol()} {(meta.averageCost || meta.lastPurchaseCost).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</strong>
                                             </p>
                                         )}
                                     </div>

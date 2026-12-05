@@ -32,8 +32,9 @@ import DocumentEditLogModal from '../components/common/DocumentEditLogModal';
 import { useAuthStore } from '../store/authStore';
 import AddBankAccountButton from '../components/finance/AddBankAccountButton';
 import { saveFormDraft, getFormDraft, clearFormDraft, formatDraftTime } from '../utils/draftStorageUtils';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
-const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
 const formatDate = (dateStr) => {
     if (!dateStr) return '—';
@@ -2476,7 +2477,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                                                 >
                                                                     <div className="font-bold text-gray-800 dark:text-white flex items-center justify-between">
                                                                         <span>{pName}</span>
-                                                                        <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold">LKR {pPrice.toLocaleString()}</span>
+                                                                        <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold">{getActiveCurrSymbol()} {pPrice.toLocaleString()}</span>
                                                                     </div>
                                                                     {pSinhalaName && (
                                                                         <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
@@ -2592,7 +2593,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                         <div className={`text-xs font-mono font-bold truncate ${
                                             Number(item.subtotal || 0) < 0 ? 'text-rose-600' : 'text-gray-900'
                                         }`}>
-                                            LKR {Number(item.subtotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                            {getActiveCurrSymbol()} {Number(item.subtotal || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                         </div>
                                         {Number(item.unitPrice || 0) < 0 ? (
                                             <div className="text-[9px] text-rose-600 font-semibold truncate">
@@ -2765,16 +2766,16 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                         <div className="bg-slate-100 p-4 rounded-xl space-y-2 border border-gray-200 text-xs">
                             <div className="flex justify-between items-center font-semibold text-gray-700">
                                 <span>Items Subtotal</span>
-                                <span className="font-mono text-gray-900">LKR {formData.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                <span className="font-mono text-gray-900">{getActiveCurrSymbol()} {formData.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                             </div>
 
                             <div className="flex justify-between items-center font-semibold text-red-600">
                                 <span>Total Discounts</span>
-                                <span className="font-mono font-bold">-LKR {formData.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                <span className="font-mono font-bold">-{getActiveCurrSymbol()} {formData.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                             </div>
                             <div className="flex justify-between items-center pt-2 border-t font-black text-gray-900 text-sm">
                                 <span>Grand Total</span>
-                                <span className="font-mono text-blue-800">LKR {formData.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                <span className="font-mono text-blue-800">{getActiveCurrSymbol()} {formData.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                             </div>
                             <div className="space-y-1.5 pt-2 border-t">
                                 <div className="flex justify-between items-center font-semibold text-gray-700">
@@ -2806,7 +2807,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                             </div>
                             <div className="flex justify-between items-center font-bold text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-200">
                                 <span>Balance Due</span>
-                                <span className="font-mono text-sm font-black">LKR {(formData.balanceAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                <span className="font-mono text-sm font-black">{getActiveCurrSymbol()} {(formData.balanceAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                             </div>
                         </div>
                     </div>
@@ -3369,7 +3370,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                             <div className="flex justify-between items-center pt-1 border-t border-purple-200/60 dark:border-purple-800/40">
                                 <span className="text-gray-500 dark:text-slate-400">Total Amount:</span>
                                 <span className="font-mono font-bold text-purple-700 dark:text-purple-300 text-sm">
-                                    LKR {(convertingQuote.grandTotal || convertingQuote.totalAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    {getActiveCurrSymbol()} {(convertingQuote.grandTotal || convertingQuote.totalAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                 </span>
                             </div>
                             {convertingQuote.advanceAmount > 0 && (
@@ -3383,7 +3384,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                             <div className="flex justify-between items-center pt-1 border-t border-purple-200/60 dark:border-purple-800/40 text-amber-900 dark:text-amber-300 font-bold">
                                 <span>Remaining Balance on Invoice:</span>
                                 <span className="font-mono text-sm">
-                                    LKR {Math.max(0, (convertingQuote.grandTotal || 0) - (convertingQuote.advanceAmount || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                    {getActiveCurrSymbol()} {Math.max(0, (convertingQuote.grandTotal || 0) - (convertingQuote.advanceAmount || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                 </span>
                             </div>
                         </div>

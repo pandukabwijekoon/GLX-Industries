@@ -22,6 +22,7 @@ import { useAuthStore } from '../store/authStore';
 import { usePermission } from '../hooks/usePermission';
 
 import InternalConsumptionModal from '../features/stock/InternalConsumptionModal';
+import { formatCurrency as formatDynamicCurrency, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
 export default function StockPage() {
     const navigate = useNavigate();
@@ -155,10 +156,8 @@ export default function StockPage() {
         }
     };
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
-    const fmtMoney = (n) => new Intl.NumberFormat('en-LK', {
-        style: 'currency', currency: 'LKR', minimumFractionDigits: 2,
-    }).format(n || 0);
+    const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
+    const fmtMoney = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
     const getStockStatus = (item) => {
         const onHand = item.quantities.onHand;
@@ -594,7 +593,7 @@ export default function StockPage() {
                                         </div>
 
                                         <Input
-                                            label="Cost per Unit (LKR)"
+                                            label={`Cost per Unit (${getActiveCurrCode()})`}
                                             type="number"
                                             step="0.01"
                                             value={editFormData.costPerUnit}

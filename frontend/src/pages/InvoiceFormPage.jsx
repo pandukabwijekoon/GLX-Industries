@@ -33,6 +33,7 @@ import api from '../api/axios';
 import { useAuthStore } from '../store/authStore';
 import { getDocumentEditHistory, formatEditItem } from '../utils/editHistoryUtils';
 import { saveFormDraft, getFormDraft, clearFormDraft, formatDraftTime } from '../utils/draftStorageUtils';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const defaultItemState = {
     productId: '',
@@ -1324,7 +1325,7 @@ export default function InvoiceFormPage({ defaultDocType }) {
         };
     }, [items, shippingCost, laborCost, docType]);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     const submit = async () => {
         if (customerSalesRep) {
@@ -1714,7 +1715,7 @@ export default function InvoiceFormPage({ defaultDocType }) {
                                         <div className="text-right">
                                             <span className="text-xs text-gray-400 dark:text-slate-500 block">Total</span>
                                             <span className={`text-base font-bold font-mono ${lTot < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-white'}`}>
-                                                {lTot < 0 ? `-LKR ${Math.abs(lTot).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : fmt(lTot)}
+                                                {lTot < 0 ? `-${getActiveCurrSymbol()} ${Math.abs(lTot).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : fmt(lTot)}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-1">
@@ -3546,7 +3547,7 @@ export default function InvoiceFormPage({ defaultDocType }) {
                                         const p = +modalItem.unitPrice || 0;
                                         const gross = q * p;
                                         if (gross < 0) {
-                                            return `-LKR ${Math.abs(gross).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+                                            return `-${getActiveCurrSymbol()} ${Math.abs(gross).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
                                         }
                                         const disc = Math.min(gross, (+modalItem.discount || 0) * q);
                                         const taxable = Math.max(0, gross - disc);

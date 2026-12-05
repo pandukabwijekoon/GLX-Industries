@@ -3,6 +3,11 @@ import Category from '../models/Category.js';
 import Warehouse from '../models/Warehouse.js';
 import Holiday from '../models/Holiday.js';
 import User from '../models/User.js';
+import Product from '../models/Product.js';
+import Customer from '../models/Customer.js';
+import Employee from '../models/Employee.js';
+import Settings from '../models/Settings.js';
+import { increaseStock } from '../services/stockService.js';
 import { seedPermissions } from './seedPermissions.js';
 
 const defaultUoms = [
@@ -141,6 +146,84 @@ export const seedDefaults = async () => {
         await seedAdminUser();
         await seedSriLankaHolidays();
         await seedPermissions();
+
+        // Ensure default Settings exist with EUR (€)
+        const existingSettings = await Settings.findOne();
+        if (!existingSettings) {
+            await Settings.create({
+                companyName: 'GLX INDUSTRIES',
+                currency: 'EUR',
+                currencySymbol: '€',
+                language: 'en',
+                defaultTaxRate: 22,
+            });
+        }
+
+        // Seed starter catalog, employees, customers & POS stock if database has 0 products
+        const prodCount = await Product.countDocuments();
+        if (prodCount === 0) {
+            const adminUser = await User.findOne({ role: 'admin' });
+            const mainWh = await Warehouse.findOne({ isActive: true });
+            const categories = await Category.find();
+            const findCat = (code) => categories.find((c) => c.code === code)?._id || categories[0]?._id;
+
+            await Customer.insertMany([
+                {
+                    customerCode: 'CUST-0001',
+                    displayName: 'Walk-In Counter Customer',
+                    legalName: 'Walk-In Counter Customer',
+                    status: 'active',
+                    paymentTerms: { type: 'cod', creditDays: 0, creditLimit: 0 },
+                },
+                {
+                    customerCode: 'CUST-0002',
+                    displayName: 'Officine Meccaniche Rossi S.r.l.',
+                    legalName: 'Officine Meccaniche Rossi S.r.l.',
+                    primaryContact: { name: 'Marco Rossi', phone: '+39 02 9876543', email: 'info@officinerossi.it' },
+                    status: 'active',
+                    paymentTerms: { type: 'credit', creditDays: 30, creditLimit: 25000 },
+                },
+            ]).catch(() => {});
+
+            await Employee.insertMany([
+                { employeeCode: 'EMP-101', firstName: 'Marco', lastName: 'Rossi', status: 'active', nationality: 'Italian' },
+                { employeeCode: 'EMP-102', firstName: 'Luca', lastName: 'Bianchi', status: 'active', nationality: 'Italian' },
+                { employeeCode: 'EMP-103', firstName: 'Giulia', lastName: 'Conti', status: 'active', nationality: 'Italian' },
+            ]).catch(() => {});
+
+            const sampleProducts = [
+                { productCode: 'MFG-ALU-001', sku: 'MFG-ALU-001', barcode: '0001', name: 'Aluminium Box Profile 50x50mm', categoryId: findCat('ALU'), unitOfMeasure: 'pc', basePrice: 48.50, canBeManufactured: true, canBeSold: true, status: 'active', tags: ['manufacturing_list'], qty: 42 },
+                { productCode: 'MFG-ALU-002', sku: 'MFG-ALU-002', barcode: '0002', name: 'Anodized Aluminium Sheet 1.5mm', categoryId: findCat('ALU'), unitOfMeasure: 'pc', basePrice: 125.00, canBeManufactured: true, canBeSold: true, status: 'active', tags: ['manufacturing_list'], qty: 18 },
+                { productCode: 'MFG-DOOR-003', sku: 'MFG-DOOR-003', barcode: '0003', name: 'Rear Cargo Door Frame Assembly', categoryId: findCat('FIN'), unitOfMeasure: 'set', basePrice: 390.00, canBeManufactured: true, canBeSold: true, status: 'active', tags: ['manufacturing_list'], qty: 9 },
+                { productCode: 'ACC-LCK-004', sku: 'ACC-LCK-004', barcode: '0004', name: 'Stainless Steel Heavy Lock & Hinge Kit', categoryId: findCat('ACC'), unitOfMeasure: 'set', basePrice: 74.90, canBeManufactured: true, canBeSold: true, status: 'active', tags: ['manufacturing_list'], qty: 4 },
+                { productCode: 'CNS-SEL-005', sku: 'CNS-SEL-005', barcode: '0005', name: 'Industrial Polyurethane Body Sealant', categoryId: findCat('CNS'), unitOfMeasure: 'pc', basePrice: 16.50, canBeManufactured: false, canBeSold: true, status: 'active', qty: 65 },
+                { productCode: 'ACC-LED-006', sku: 'ACC-LED-006', barcode: '0006', name: '24V Waterproof LED Interior Strip Light', categoryId: findCat('ACC'), unitOfMeasure: 'pc', basePrice: 29.00, canBeManufactured: false, canBeSold: true, status: 'active', qty: 0 },
+            ];
+
+            for (const sp of sampleProducts) {
+                const { qty, ...prodFields } = sp;
+                const created = await Product.create({
+                    ...prodFields,
+                    currency: 'EUR',
+                    tax: { taxable: true, taxRate: 22 },
+                    createdBy: adminUser?._id,
+                });
+                if (qty > 0 && mainWh) {
+                    await increaseStock({
+                        productId: created._id,
+                        warehouseId: mainWh._id,
+                        quantity: qty,
+                        openQuantity: qty,
+                        costPerUnit: +(sp.basePrice * 0.65).toFixed(2),
+                        movementType: 'opening_stock',
+                        sourceDocument: { type: 'opening_stock', number: 'INIT' },
+                        reason: 'Initial POS stock seed',
+                        userId: adminUser?._id,
+                    });
+                }
+            }
+            console.log('✓ Seeded starter customers, employees, and products with POS stock');
+        }
 
     } catch (error) {
         console.error('Seed error:', error.message);

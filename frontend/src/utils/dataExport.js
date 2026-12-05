@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
 import html2canvas from 'html2canvas';
+import { getCurrencyCode } from './currency';
 
 export const exportToCSV = (data, fileName = 'export.csv') => {
     if (!data.length) return;
@@ -362,7 +363,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.text(`SUB TOTAL:`, pageWidth - 90, finalY + 6);
-    doc.text(`LKR ${fmt(subtotal)}`, pageWidth - 15, finalY + 6, { align: 'right' });
+    doc.text(`${getCurrencyCode()} ${fmt(subtotal)}`, pageWidth - 15, finalY + 6, { align: 'right' });
     
     // Thin divider line inside totals box
     doc.setDrawColor(220);
@@ -371,7 +372,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.text(`GRAND TOTAL:`, pageWidth - 90, finalY + 15);
-    doc.text(`LKR ${fmt(grandTotal)}`, pageWidth - 15, finalY + 15, { align: 'right' });
+    doc.text(`${getCurrencyCode()} ${fmt(grandTotal)}`, pageWidth - 15, finalY + 15, { align: 'right' });
     
     // Draw double underlines below Grand Total value
     doc.setDrawColor(0);
@@ -582,7 +583,8 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.line(10, 57, pageWidth - 10, 57);
 
     // Items table
-    const tableColumns = ['#', 'Description', 'Rate (LKR)', 'Qty', 'Amount (LKR)'];
+    const currCode = getCurrencyCode();
+    const tableColumns = ['#', 'Description', `Rate (${currCode})`, 'Qty', `Amount (${currCode})`];
     const tableRows = (docData.items || []).map((item, idx) => {
         const desc = [
             item.productName || item.description || 'Line item',
@@ -618,11 +620,11 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.roundedRect(pageWidth - 95, finalY, 85, 20, 1.5, 1.5, 'FD');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
     doc.text('SUB TOTAL:', pageWidth - 90, finalY + 6);
-    doc.text(`LKR ${fmt(subtotal)}`, pageWidth - 15, finalY + 6, { align: 'right' });
+    doc.text(`${currCode} ${fmt(subtotal)}`, pageWidth - 15, finalY + 6, { align: 'right' });
     doc.setDrawColor(220); doc.line(pageWidth - 93, finalY + 10, pageWidth - 12, finalY + 10);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
     doc.text('GRAND TOTAL:', pageWidth - 90, finalY + 15);
-    doc.text(`LKR ${fmt(grandTotal)}`, pageWidth - 15, finalY + 15, { align: 'right' });
+    doc.text(`${currCode} ${fmt(grandTotal)}`, pageWidth - 15, finalY + 15, { align: 'right' });
     doc.setDrawColor(0); doc.setLineWidth(0.4);
     doc.line(pageWidth - 45, finalY + 16.5, pageWidth - 15, finalY + 16.5);
     doc.line(pageWidth - 45, finalY + 17.5, pageWidth - 15, finalY + 17.5);

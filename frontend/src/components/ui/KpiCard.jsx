@@ -1,10 +1,18 @@
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import Card from './Card';
+import { useTranslation } from '../../i18n/useTranslation';
 
 export default function KpiCard({
-    label, value, icon: Icon, iconColor = 'text-primary-600', iconBg = 'bg-primary-50',
-    trend = null, subtext = null, onClick = null,
+    label,
+    value,
+    icon: Icon,
+    iconColor = 'text-primary-600',
+    iconBg = 'bg-primary-50',
+    trend = null,
+    subtext = null,
+    onClick = null,
 }) {
+    const { t, isItalian } = useTranslation();
     const hasTrend = trend !== null && trend !== undefined;
     const trendUp = hasTrend && trend >= 0;
 
@@ -15,18 +23,34 @@ export default function KpiCard({
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mb-1 truncate">{label}</p>
-                    <p className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white leading-tight truncate">{value}</p>
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mb-1 truncate">
+                        {typeof label === 'string' ? t(label) : label}
+                    </p>
+                    <p className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white leading-tight truncate">
+                        {value}
+                    </p>
                     {hasTrend && (
-                        <p className={`text-xs mt-1 flex items-center gap-1 ${trendUp ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                        <p
+                            className={`text-xs mt-1 flex items-center gap-1 ${
+                                trendUp
+                                    ? 'text-green-600 dark:text-green-400'
+                                    : 'text-red-600 dark:text-red-400'
+                            }`}
+                        >
                             {trendUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
-                            {Math.abs(trend)}% {trendUp ? 'up' : 'down'}
+                            {Math.abs(trend)}% {trendUp ? (isItalian ? 'su' : 'up') : isItalian ? 'giù' : 'down'}
                         </p>
                     )}
-                    {subtext && <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5 truncate">{subtext}</p>}
+                    {subtext && (
+                        <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5 truncate">
+                            {typeof subtext === 'string' ? t(subtext) : subtext}
+                        </p>
+                    )}
                 </div>
                 {Icon && (
-                    <div className={`${iconBg} ${iconColor} w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0 dark:opacity-90`}>
+                    <div
+                        className={`${iconBg} ${iconColor} w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0 dark:opacity-90`}
+                    >
                         <Icon size={16} />
                     </div>
                 )}

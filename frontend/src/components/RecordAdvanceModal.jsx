@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { advancesApi } from '../features/hr/hrApi';
 import { useEmployees } from '../features/hr/useHr';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function RecordAdvanceModal({
     isOpen,
@@ -285,7 +286,7 @@ export default function RecordAdvanceModal({
                                             : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
                                     }`}
                                 >
-                                    Rs. {val.toLocaleString()}
+                                    {getActiveCurrSymbol()} {val.toLocaleString()}
                                 </button>
                             ))}
                         </div>

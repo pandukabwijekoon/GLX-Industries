@@ -21,6 +21,7 @@ import {
 import toast from 'react-hot-toast';
 import { useSalaryAdvances, useAdvanceActions } from '../features/hr/useHr';
 import RecordAdvanceModal from '../components/RecordAdvanceModal';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function SalaryAdvancesPage() {
     const navigate = useNavigate();
@@ -188,7 +189,7 @@ export default function SalaryAdvancesPage() {
                         </div>
                     </div>
                     <div className="text-2xl font-black text-slate-900 font-mono mt-2">
-                        Rs. {metrics.totalIssued.toLocaleString('en-US', { minimumFractionDigits: 0 })}
+                        {getActiveCurrSymbol()} {metrics.totalIssued.toLocaleString('en-US', { minimumFractionDigits: 0 })}
                     </div>
                     <div className="text-[11px] text-slate-400 mt-1 font-medium">
                         {advances.length} total advances recorded
@@ -204,7 +205,7 @@ export default function SalaryAdvancesPage() {
                         </div>
                     </div>
                     <div className="text-2xl font-black text-indigo-950 font-mono mt-2">
-                        Rs. {metrics.totalApproved.toLocaleString('en-US', { minimumFractionDigits: 0 })}
+                        {getActiveCurrSymbol()} {metrics.totalApproved.toLocaleString('en-US', { minimumFractionDigits: 0 })}
                     </div>
                     <div className="text-[11px] text-indigo-600 mt-1 font-medium">
                         {metrics.approvedCount} advances deducting in paysheets
@@ -404,7 +405,7 @@ export default function SalaryAdvancesPage() {
                                             {/* Advance Amount */}
                                             <td className="py-3 px-4 text-right">
                                                 <span className="font-bold font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
-                                                    Rs. {Number(adv.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                                    {getActiveCurrSymbol()} {Number(adv.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                                 </span>
                                             </td>
 

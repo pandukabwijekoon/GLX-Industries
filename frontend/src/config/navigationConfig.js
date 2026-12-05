@@ -76,6 +76,13 @@ export const NAVIGATION_CATEGORIES = [
                 category: 'inventory'
             },
             {
+                title: 'Manufacturing Products',
+                path: '/manufacturing-products',
+                icon: Factory,
+                description: 'Daily manufacturing product schedule, quantities, assigned operators and special notes',
+                category: 'inventory'
+            },
+            {
                 title: 'Stock Overview',
                 path: '/stock',
                 icon: Boxes,

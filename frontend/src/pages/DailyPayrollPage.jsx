@@ -15,6 +15,7 @@ import Badge from '../components/ui/Badge';
 import { usePermission } from '../hooks/usePermission';
 import AddBankAccountButton from '../components/finance/AddBankAccountButton';
 import { formatHoursHM } from '../utils/timeFormat';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function DailyPayrollPage() {
     const navigate = useNavigate();
@@ -121,7 +122,7 @@ export default function DailyPayrollPage() {
     };
     const historyList = historyData?.data || [];
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', minimumFractionDigits: 2 }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
 
     // Summary calculations
     const totalWorkers = workers.length;
@@ -838,7 +839,7 @@ export default function DailyPayrollPage() {
                                                 <td className="p-3 text-gray-500">{p.department}</td>
                                                 <td className="p-3 text-center font-semibold">{p.daysWorked} days</td>
                                                 <td className="p-3 text-right font-mono font-bold text-blue-700">{formatHoursHM(p.workedHours)}</td>
-                                                <td className="p-3 text-right font-mono text-gray-600">Rs. {p.hourlyRate}/hr</td>
+                                                <td className="p-3 text-right font-mono text-gray-600">{getActiveCurrSymbol()} {p.hourlyRate}/hr</td>
                                                 <td className="p-3 text-right font-mono font-semibold text-gray-900">{fmt(p.grossWage)}</td>
                                                 <td className="p-3 text-right font-mono font-bold text-rose-600">
                                                     {p.totalAdvanceDeduction > 0 ? `-${fmt(p.totalAdvanceDeduction)}` : 'Rs. 0.00'}

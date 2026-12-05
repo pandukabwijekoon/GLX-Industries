@@ -202,24 +202,30 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
     const totalPnlRevenue = pnls.reduce((s, p) => s + (p.totalRevenue || 0), 0);
     const netProfit = totalPnlRevenue - totalPnlExpenses;
 
+    const Settings = (await import('../models/Settings.js')).default;
+    const sysSettings = await Settings.findOne().lean();
+    const activeCurrCode = String(req.query.currency || sysSettings?.currency || 'EUR').toUpperCase();
+    const activeCurrSym = String(req.query.currencySymbol || sysSettings?.currencySymbol || '€');
+    const excelCurrFmt = `"${activeCurrSym} "#,##0.00;("${activeCurrSym} "#,##0.00);"-"`;
+
     const summaryData = [
-        ['Sales', 'Total Invoiced Value', totalSalesValue, 'LKR'],
-        ['Sales', 'Collected Revenue (Paid)', paidSalesValue, 'LKR'],
+        ['Sales', 'Total Invoiced Value', totalSalesValue, activeCurrCode],
+        ['Sales', 'Collected Revenue (Paid)', paidSalesValue, activeCurrCode],
         ['Sales', 'Invoices Count', invoices.length, 'Invoices'],
         ['Production', 'Total Input Material', totalInputKg, 'kg'],
         ['Production', 'Total Output Yield', totalOutputKg, 'kg'],
         ['Production', 'Average Production Yield Efficiency', avgEfficiency / 100, 'Percent'],
-        ['Finance', 'Approved Petty Cash Expenses', totalPettyCashExpenses, 'LKR'],
-        ['Finance', 'Total P&L Operating Expenses', totalPnlExpenses, 'LKR'],
-        ['Finance', 'Total P&L Revenue', totalPnlRevenue, 'LKR'],
-        ['Finance', 'Net Profit / (Loss)', netProfit, 'LKR']
+        ['Finance', 'Approved Petty Cash Expenses', totalPettyCashExpenses, activeCurrCode],
+        ['Finance', 'Total P&L Operating Expenses', totalPnlExpenses, activeCurrCode],
+        ['Finance', 'Total P&L Revenue', totalPnlRevenue, activeCurrCode],
+        ['Finance', 'Net Profit / (Loss)', netProfit, activeCurrCode]
     ];
 
     summaryData.forEach(row => {
         const r = summarySheet.addRow(row);
         // Format columns
-        if (row[3] === 'LKR') {
-            r.getCell(3).numFmt = '"Rs. "#,##0.00;("Rs. "#,##0.00);"-"';
+        if (row[3] === activeCurrCode) {
+            r.getCell(3).numFmt = excelCurrFmt;
         } else if (row[3] === 'Percent') {
             r.getCell(3).numFmt = '0.0%';
         }
@@ -247,7 +253,7 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
             paymentStatus: inv.paymentStatus,
             grandTotal: inv.grandTotal || 0
         });
-        row.getCell(5).numFmt = '"Rs. "#,##0.00;("Rs. "#,##0.00);"-"';
+        row.getCell(5).numFmt = excelCurrFmt;
     });
 
     // ── SHEET 3: Production Yield ──
@@ -291,7 +297,7 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
             category: pc.category,
             amount: pc.amount || 0
         });
-        row.getCell(5).numFmt = '"Rs. "#,##0.00;("Rs. "#,##0.00);"-"';
+        row.getCell(5).numFmt = excelCurrFmt;
     });
 
     // ── SHEET 5: Daily P&L Ledger ──
@@ -328,7 +334,7 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
             netProfit: p.netProfit || 0
         });
         for (let col = 2; col <= 13; col++) {
-            row.getCell(col).numFmt = '"Rs. "#,##0.00;("Rs. "#,##0.00);"-"';
+            row.getCell(col).numFmt = excelCurrFmt;
         }
     });
 
@@ -340,6 +346,9 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
 
 export const exportModuleData = asyncHandler(async (req, res) => {
     const { module, format } = req.params;
+    const Settings = (await import('../models/Settings.js')).default;
+    const sysSettings = await Settings.findOne().lean();
+    const currCode = String(req.query.currency || sysSettings?.currency || 'EUR').toUpperCase();
     
     let rows = [];
     let columns = [];
@@ -363,7 +372,7 @@ export const exportModuleData = asyncHandler(async (req, res) => {
             { header: 'SKU', key: 'sku', width: 20 },
             { header: 'Category', key: 'categoryName', width: 25 },
             { header: 'Brand', key: 'brandName', width: 20 },
-            { header: 'Price (LKR)', key: 'basePrice', width: 15 },
+            { header: `Price (${currCode})`, key: 'basePrice', width: 15 },
             { header: 'Status', key: 'status', width: 12 },
         ];
         title = 'Product Catalog Report';
@@ -383,7 +392,7 @@ export const exportModuleData = asyncHandler(async (req, res) => {
             { header: 'Name', key: 'displayName', width: 30 },
             { header: 'Phone', key: 'phone', width: 18 },
             { header: 'Email', key: 'email', width: 25 },
-            { header: 'Balance (LKR)', key: 'balance', width: 18 },
+            { header: `Balance (${currCode})`, key: 'balance', width: 18 },
             { header: 'Status', key: 'status', width: 12 },
         ];
         title = 'Customer Directory Report';
@@ -409,8 +418,8 @@ export const exportModuleData = asyncHandler(async (req, res) => {
             { header: 'Available', key: 'available', width: 14 },
             { header: 'Reserved', key: 'reserved', width: 14 },
             { header: 'UOM', key: 'unit', width: 10 },
-            { header: 'Cost / Unit (LKR)', key: 'costPerUnit', width: 18 },
-            { header: 'Total Value (LKR)', key: 'totalValue', width: 20 },
+            { header: `Cost / Unit (${currCode})`, key: 'costPerUnit', width: 18 },
+            { header: `Total Value (${currCode})`, key: 'totalValue', width: 20 },
         ];
         title = 'Stock Valuation & Levels Report';
         filename = 'inventory_valuation_report';
@@ -441,12 +450,12 @@ export const exportModuleData = asyncHandler(async (req, res) => {
             { header: 'Customer', key: 'customerName', width: 25 },
             { header: 'Type', key: 'invoiceType', width: 15 },
             { header: 'Payment Status', key: 'paymentStatus', width: 18 },
-            { header: 'Subtotal (LKR)', key: 'subtotal', width: 16 },
-            { header: 'Tax (LKR)', key: 'taxAmount', width: 14 },
-            { header: 'Discount (LKR)', key: 'discount', width: 14 },
-            { header: 'Grand Total (LKR)', key: 'grandTotal', width: 18 },
-            { header: 'Paid Amount (LKR)', key: 'paidAmount', width: 18 },
-            { header: 'Balance Due (LKR)', key: 'balanceDue', width: 18 },
+            { header: `Subtotal (${currCode})`, key: 'subtotal', width: 16 },
+            { header: `Tax (${currCode})`, key: 'taxAmount', width: 14 },
+            { header: `Discount (${currCode})`, key: 'discount', width: 14 },
+            { header: `Grand Total (${currCode})`, key: 'grandTotal', width: 18 },
+            { header: `Paid Amount (${currCode})`, key: 'paidAmount', width: 18 },
+            { header: `Balance Due (${currCode})`, key: 'balanceDue', width: 18 },
         ];
         title = 'Sales & Invoices Report';
         filename = 'sales_invoices_report';

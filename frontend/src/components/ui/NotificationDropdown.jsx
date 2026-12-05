@@ -2,20 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { Bell, Check, ExternalLink } from 'lucide-react';
 import api from '../../api/axios';
 import { formatDistanceToNow } from 'date-fns';
+import { it as itLocale, enUS } from 'date-fns/locale';
 import { Link } from 'react-router-dom';
+import { useTranslation } from '../../i18n/useTranslation';
 
 const NotificationDropdown = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
+    const { t, isItalian } = useTranslation();
 
     const fetchNotifications = async () => {
         try {
             const { data } = await api.get('/notifications');
             setNotifications(data);
-            setUnreadCount(data.filter(n => !n.isRead).length);
-        } catch (error) {
-            console.error('Failed to fetch notifications');
+            setUnreadCount(data.filter((n) => !n.isRead).length);
+        } catch (_) {
+            // silent fallback
         }
     };
 
@@ -27,27 +30,24 @@ const NotificationDropdown = () => {
         try {
             await api.put(`/notifications/${id}/read`);
             fetchNotifications();
-        } catch (error) {
-            console.error('Failed to mark as read');
-        }
+        } catch (_) {}
     };
 
     const markAllRead = async () => {
         try {
             await api.put('/notifications/read-all');
             fetchNotifications();
-        } catch (error) {
-            console.error('Failed to mark all read');
-        }
+        } catch (_) {}
     };
 
     return (
         <div className="relative">
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="p-2 text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition relative rounded-lg"
+                className="p-2.5 text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition relative rounded-lg cursor-pointer"
+                title={t('Notifications')}
             >
-                <Bell size={20} />
+                <Bell size={24} />
                 {unreadCount > 0 && (
                     <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-red-500 text-white text-[10px] flex items-center justify-center rounded-full border-2 border-white dark:border-slate-900">
                         {unreadCount}
@@ -58,54 +58,76 @@ const NotificationDropdown = () => {
             {isOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#111F33] border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden">
                     <div className="p-4 border-b border-gray-100 dark:border-slate-700 flex justify-between items-center bg-gray-50/50 dark:bg-slate-800/60">
-                        <h3 className="font-semibold text-gray-900 dark:text-white">Notifications</h3>
+                        <h3 className="font-semibold text-gray-900 dark:text-white">
+                            {t('Notifications')}
+                        </h3>
                         <button
                             onClick={markAllRead}
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
+                            className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium cursor-pointer"
                         >
-                            Mark all read
+                            {t('Mark all read')}
                         </button>
                     </div>
 
                     <div className="max-h-96 overflow-y-auto">
                         {notifications.length === 0 ? (
                             <div className="p-8 text-center text-gray-400 dark:text-slate-500 text-sm italic">
-                                No notifications yet
+                                {t('No notifications yet')}
                             </div>
                         ) : (
                             notifications.map((n) => (
                                 <div
                                     key={n._id}
-                                    className={`p-4 border-b border-gray-100 dark:border-slate-700/60 hover:bg-gray-50 dark:hover:bg-slate-800/60 transition-colors ${!n.isRead ? 'bg-blue-50/30 dark:bg-blue-950/20' : ''}`}
+                                    className={`p-4 border-b border-gray-100 dark:border-slate-700/60 hover:bg-gray-50 dark:hover:bg-slate-800/60 transition-colors ${
+                                        !n.isRead ? 'bg-blue-50/30 dark:bg-blue-950/20' : ''
+                                    }`}
                                 >
                                     <div className="flex justify-between items-start mb-1">
-                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${n.type.includes('fail') || n.type.includes('low') || n.type.includes('error')
-                                                ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
-                                                : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                                            }`}>
-                                            {n.type.replace('notification:', '').replace('_', ' ')}
+                                        <span
+                                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                                                n.type.includes('fail') ||
+                                                n.type.includes('low') ||
+                                                n.type.includes('error')
+                                                    ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
+                                                    : 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                            }`}
+                                        >
+                                            {t(n.type.replace('notification:', '').replace('_', ' '))}
                                         </span>
                                         <span className="text-[10px] text-gray-400 dark:text-slate-500">
-                                            {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+                                            {formatDistanceToNow(new Date(n.createdAt), {
+                                                addSuffix: true,
+                                                locale: isItalian ? itLocale : enUS,
+                                            })}
                                         </span>
                                     </div>
-                                    <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-0.5">{n.title}</h4>
-                                    <p className="text-sm text-gray-600 dark:text-slate-300 mb-2 leading-tight">{n.message}</p>
+                                    <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-0.5">
+                                        {t(n.title)}
+                                    </h4>
+                                    <p className="text-sm text-gray-600 dark:text-slate-300 mb-2 leading-tight">
+                                        {t(n.message)}
+                                    </p>
                                     <div className="flex justify-between items-center">
                                         {n.link ? (
                                             <Link
                                                 to={n.link}
                                                 className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1 hover:underline font-medium"
-                                                onClick={() => { setIsOpen(false); markAsRead(n._id); }}
+                                                onClick={() => {
+                                                    setIsOpen(false);
+                                                    markAsRead(n._id);
+                                                }}
                                             >
-                                                View Action <ExternalLink size={10} />
+                                                {isItalian ? 'Apri' : 'View Action'}{' '}
+                                                <ExternalLink size={10} />
                                             </Link>
-                                        ) : <div />}
+                                        ) : (
+                                            <div />
+                                        )}
                                         {!n.isRead && (
                                             <button
                                                 onClick={() => markAsRead(n._id)}
-                                                className="text-gray-400 dark:text-slate-500 hover:text-green-600 dark:hover:text-green-400 p-1 rounded-md hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors"
-                                                title="Mark as read"
+                                                className="text-gray-400 dark:text-slate-500 hover:text-green-600 dark:hover:text-green-400 p-1 rounded-md hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors cursor-pointer"
+                                                title={isItalian ? 'Segna come letta' : 'Mark as read'}
                                             >
                                                 <Check size={14} />
                                             </button>

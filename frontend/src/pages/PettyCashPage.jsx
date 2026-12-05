@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DateRangeFilter from '../components/ui/DateRangeFilter';
+import { getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 const CATEGORIES = [
     { key: 'rawMaterials', label: 'Row materials', color: 'bg-green-500' },
@@ -21,7 +22,7 @@ const CATEGORIES = [
     { key: 'packing',      label: 'packing material', color: 'bg-teal-500' },
 ];
 
-const fmtRs = (n) => `Rs. ${(n || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`;
+const fmtRs = (n) => `${getActiveCurrSymbol()} ${(n || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`;
 
 const emptyExpense = () => ({
     date: new Date().toISOString().split('T')[0],

@@ -12,6 +12,7 @@ import Button from '../components/ui/Button';
 import { useAuthStore } from '../store/authStore';
 import ProductAutocompleteSelect from '../components/ui/ProductAutocompleteSelect';
 import { useConvertStock, useConvertStockRecipe } from '../features/stock/useStock';
+import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol } from '../utils/currency';
 
 export default function InventoryConverterPage() {
     const { user } = useAuthStore();
@@ -406,7 +407,7 @@ export default function InventoryConverterPage() {
         return (yieldOutputQty / Number(inputQuantity)) * 100;
     }, [inputQuantity, yieldOutputQty]);
 
-    const fmt = (n) => new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR' }).format(n || 0);
+    const fmt = (n) => formatDynamicCurrency(n || 0);
 
     if (loading) {
         return (
@@ -886,7 +887,7 @@ export default function InventoryConverterPage() {
 
                                                     <div className="w-32 text-right pb-2">
                                                         <label className="block text-[10px] uppercase font-bold text-gray-400 mb-1">Cost</label>
-                                                        <span className="text-sm font-semibold text-gray-800">LKR {machineCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                                                        <span className="text-sm font-semibold text-gray-800">{getActiveCurrSymbol()} {machineCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
                                                     </div>
 
                                                     <button
@@ -910,7 +911,7 @@ export default function InventoryConverterPage() {
                                             return (
                                                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 flex justify-between font-bold mt-2">
                                                     <span>Total Machine Operation Cost:</span>
-                                                    <span>LKR {totalMachineCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                                                    <span>{getActiveCurrSymbol()} {totalMachineCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
                                                 </div>
                                             );
                                         }

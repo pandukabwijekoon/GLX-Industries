@@ -2,6 +2,8 @@ import React, { forwardRef, useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getDocTranslation, translateCondition, defaultConditions } from '../../utils/documentTranslations';
 import { useAuthStore } from '../../store/authStore';
+import { useLocaleStore } from '../../store/localeStore';
+import { useCurrency } from '../../utils/currency';
 import { getDocumentEditHistory, formatEditItem } from '../../utils/editHistoryUtils';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
@@ -65,10 +67,12 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
     if (!doc) return null;
 
     const { user: currentUser } = useAuthStore();
+    const globalLanguage = useLocaleStore((s) => s.language);
+    const { currencySymbol } = useCurrency();
     const [signatureScale, setSignatureScale] = useState('standard'); // 'standard' (72px) or 'large' (88px)
     const [signerChoice, setSignerChoice] = useState('auto'); // 'auto', 'my', 'company'
 
-    const [lang, setLang]                   = useState(useSinhalaLanguage ? 'si' : 'en');
+    const [lang, setLang]                   = useState(useSinhalaLanguage ? 'si' : (globalLanguage === 'it' ? 'it' : 'en'));
     const [showLetterheadHeader, setShowLH] = useState(!hideLetterheadHeader);
     const [showPhotosInPrint, setShowPhotos] = useState(true);
     const [isQuickEdit, setIsQuickEdit]     = useState(false);
@@ -85,8 +89,10 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
     useEffect(() => {
         if (useSinhalaLanguage) {
             setLang('si');
+        } else if (globalLanguage === 'it' || globalLanguage === 'en') {
+            setLang(globalLanguage);
         }
-    }, [useSinhalaLanguage]);
+    }, [useSinhalaLanguage, globalLanguage]);
 
     const t = getDocTranslation(lang);
 
@@ -131,12 +137,12 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
     const isQuotation = !isProforma && !isEstimate && !isInvoice;
 
     const docNumberLabel = isProforma
-        ? (lang === 'si' ? 'ප්‍රොෆෝමා ඉන්වොයිස් අංකය' : lang === 'ta' ? 'புரோபார்மா விலைப்பட்டியல் எண்' : 'Proforma Invoice No.')
+        ? (lang === 'it' ? 'N. Fattura Proforma' : lang === 'si' ? 'ප්‍රොෆෝමා ඉන්වොයිස් අංකය' : lang === 'ta' ? 'புரோபார்மா விலைப்பட்டியல் எண்' : 'Proforma Invoice No.')
         : isInvoice
-        ? (lang === 'si' ? 'ඉන්වොයිස් අංකය' : lang === 'ta' ? 'விலைப்பட்டியல் எண்' : 'Invoice No.')
+        ? (lang === 'it' ? 'N. Fattura' : lang === 'si' ? 'ඉන්වොයිස් අංකය' : lang === 'ta' ? 'விலைப்பட்டியல் எண்' : 'Invoice No.')
         : isEstimate
-        ? (lang === 'si' ? 'ඇස්තමේන්තු අංකය' : lang === 'ta' ? 'மதிப்பீடு எண்' : 'Estimate No.')
-        : (lang === 'si' ? 'මිල ගණන් අංකය' : lang === 'ta' ? 'விலைப்புள்ளி எண்' : 'Quotation No.');
+        ? (lang === 'it' ? 'N. Stima' : lang === 'si' ? 'ඇස්තමේන්තු අංකය' : lang === 'ta' ? 'மதிப்பீடு எண்' : 'Estimate No.')
+        : (lang === 'it' ? 'N. Preventivo' : lang === 'si' ? 'මිල ගණන් අංකය' : lang === 'ta' ? 'விலைப்புள்ளி எண்' : 'Quotation No.');
 
     let docLabel = t.quotation || 'Quotation';
     if (isEstimate)  docLabel = t.estimate || 'Estimate';
@@ -707,32 +713,32 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
             <div style={{ minWidth: 260 }}>
                 {/* SUB TOTAL */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginBottom: 4, color: '#475569', fontSize: 12 }}>
-                    <span>SUB TOTAL</span>
-                    <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', color: '#1e293b', fontWeight: 500 }}>{fmt(subtotal + laborCost)}</span>
+                    <span>{t.subtotal || 'SUB TOTAL'}</span>
+                    <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', color: '#1e293b', fontWeight: 500 }}>{currencySymbol} {fmt(subtotal + laborCost)}</span>
                 </div>
                 {/* DISCOUNT (in RED) */}
                 {totalDiscount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginBottom: 4, color: '#dc2626', fontSize: 12 }}>
-                        <span>DISCOUNT</span>
-                        <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>-{fmt(totalDiscount)}</span>
+                        <span>{t.discount ? t.discount.toUpperCase() : 'DISCOUNT'}</span>
+                        <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>-{currencySymbol} {fmt(totalDiscount)}</span>
                     </div>
                 )}
                 {/* GRAND TOTAL */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, fontSize: 13, color: '#0f172a', marginTop: 4, borderTop: '1px solid #cbd5e1', paddingTop: 4 }}>
-                    <span>GRAND TOTAL</span>
-                    <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: 13.5 }}>{fmt(grandTotal)}</span>
+                    <span>{t.grandTotal || 'GRAND TOTAL'}</span>
+                    <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: 13.5 }}>{currencySymbol} {fmt(grandTotal)}</span>
                 </div>
 
                 {/* Advance Paid & Balance Due */}
                 {advancePaid > 0 && (
                     <>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 500, marginTop: 4, color: '#166534', fontSize: 12 }}>
-                            <span>ADVANCE PAID</span>
-                            <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>-{fmt(advancePaid)}</span>
+                            <span>{t.advancePaid || 'ADVANCE PAID'}</span>
+                            <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>-{currencySymbol} {fmt(advancePaid)}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginTop: 2, color: '#92400e', fontSize: 12 }}>
-                            <span>BALANCE DUE</span>
-                            <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{fmt(balanceDue)}</span>
+                            <span>{t.balanceDue || 'BALANCE DUE'}</span>
+                            <span style={{ fontFamily: DOCUMENT_FONT_FAMILY, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{currencySymbol} {fmt(balanceDue)}</span>
                         </div>
                     </>
                 )}
@@ -820,7 +826,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
             {/* Signature block */}
             <div>
                 <div style={{ fontSize: 11.5, fontWeight: 400, marginBottom: 2, color: '#475569' }}>
-                    {lang === 'si' ? 'ඔබේ විශ්වාසවන්ත,' : lang === 'ta' ? 'உங்கள் உண்மையுள்ள,' : 'Yours Faithfully,'}
+                    {lang === 'it' ? 'Distinti Saluti,' : lang === 'si' ? 'ඔබේ විශ්වාසවන්ත,' : lang === 'ta' ? 'உங்கள் உண்மையுள்ள,' : 'Yours Faithfully,'}
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginBottom: 16, lineHeight: 1.2 }}>
                     {companyInfo?.companyName || 'GLX INDUSTRIES'} - {branchVal}
@@ -1029,9 +1035,9 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                 <div className="no-print" style={{ marginBottom: 12, padding: '10px 14px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, fontSize: 12 }}>
                     {/* Left: Language switcher */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontWeight: 600, color: '#475569' }}>Language / භාෂාව:</span>
+                        <span style={{ fontWeight: 600, color: '#475569' }}>{lang === 'it' ? 'Lingua Documento:' : 'Document Language:'}</span>
                         <div style={{ display: 'inline-flex', border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', overflow: 'hidden' }}>
-                            {['en','si','ta'].map(l => (
+                            {['en', 'it'].map(l => (
                                 <button key={l} type="button" onClick={() => setLang(l)} style={{
                                     padding: '4px 11px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: 11.5,
                                     background: lang === l ? '#0284c7' : 'transparent',
@@ -1039,7 +1045,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                                     borderRadius: 0,
                                     transition: 'all 0.15s'
                                 }}>
-                                    {l === 'en' ? 'English' : l === 'si' ? 'සිංහල' : 'தமிழ்'}
+                                    {l === 'en' ? 'English (EN)' : 'Italiano (IT)'}
                                 </button>
                             ))}
                         </div>
