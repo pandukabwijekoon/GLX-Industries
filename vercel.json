@@ -1,21 +1,38 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm run install-all",
-  "buildCommand": "npm run build-frontend",
-  "outputDirectory": "frontend/dist",
-  "functions": {
-    "api/index.mjs": {
-      "maxDuration": 30
+  "services": {
+    "glx-backend-api": {
+      "root": "backend",
+      "framework": "express",
+      "entrypoint": "src/server.js",
+      "installCommand": "npm install --legacy-peer-deps"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "vite",
+      "installCommand": "npm install --legacy-peer-deps",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index.mjs"
+      "destination": {
+        "service": "glx-backend-api"
+      }
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": {
+        "service": "glx-backend-api"
+      }
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": {
+        "service": "frontend"
+      }
     }
   ]
 }
