@@ -16,7 +16,7 @@ import { createAuditLog } from '../utils/auditLogger.js';
  * Record a payment (received from customer or paid to supplier)
  */
 export const createPayment = asyncHandler(async (req, res) => {
-    const { direction, customerId, supplierId, bankAccountId, amount, allocations = [], method, chequeStatus, ...rest } = req.body;
+    let { direction, customerId, supplierId, bankAccountId, amount, allocations = [], method, chequeStatus, ...rest } = req.body;
 
     const hasQuotationAlloc = allocations.some(a => a.documentType === 'quotation' || a.documentType === 'estimate');
 
