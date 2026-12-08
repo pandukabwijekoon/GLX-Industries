@@ -676,7 +676,7 @@ export const downloadPayrollSheet = asyncHandler(async (req, res) => {
 
     // Branding Header
     doc.rect(0, 0, doc.page.width, 60).fill('#1E293B');
-    doc.fillColor('#FFFFFF').fontSize(20).text('GLX INDUSTRIES', 30, 20);
+    doc.fillColor('#FFFFFF').fontSize(20).text('ITALANKA ABRASIVES', 30, 20);
     doc.fontSize(10).text('Payroll Sheet - Professional Report', 30, 45);
 
     doc.fillColor('#FFFFFF').fontSize(14).text(`PAYROLL NUMBER: ${payroll.payrollNumber}`, 30, 20, { align: 'right' });
@@ -743,7 +743,7 @@ export const downloadPayrollSheet = asyncHandler(async (req, res) => {
     for (let i = range.start; i < range.start + range.count; i++) {
         doc.switchToPage(i);
         doc.fontSize(7).fillColor('#94A3B8').text(
-            `Page ${i + 1} of ${range.count}  ·  Generated automatically by GLX ERP`,
+            `Page ${i + 1} of ${range.count}  ·  Generated automatically by ITALANKA ABRASIVES ERP`,
             0,
             doc.page.height - 20,
             { align: 'center', width: doc.page.width }

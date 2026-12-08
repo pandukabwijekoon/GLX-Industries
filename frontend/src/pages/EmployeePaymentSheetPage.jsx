@@ -515,7 +515,7 @@ export default function EmployeePaymentSheetPage() {
                         {!hideHeaderAndSignature ? (
                             <div className="text-center mb-3">
                                 <div className="flex justify-center mb-2">
-                                    <img src="/logo-mono-white.png" alt="GLX Logo" className="h-12 w-auto object-contain mx-auto" />
+                                    <img src="/logo-mono-white.png" alt="ITALANKA ABRASIVES Logo" className="h-12 w-auto object-contain mx-auto" />
                                 </div>
                                 <h2 className="text-xs font-bold uppercase tracking-wider text-black mt-1.5">
                                     {t.paySheetTitle || 'EMPLOYEE PAYMENT SHEET'}
@@ -635,7 +635,7 @@ export default function EmployeePaymentSheetPage() {
                                             <img src={systemSettings.companySeal} alt="Official Company Seal" className="h-14 w-auto object-contain" />
                                         ) : (
                                             <div className="w-14 h-14 rounded-full border-2 border-red-700/85 flex flex-col items-center justify-center p-1 text-red-700 rotate-[-6deg] select-none shadow-xs">
-                                                <span className="text-[6px] font-black uppercase tracking-tight text-center leading-none">GLX</span>
+                                                <span className="text-[6px] font-black uppercase tracking-tight text-center leading-none">ITALANKA</span>
                                                 <span className="text-[7px] font-extrabold my-0.5">★ SEAL ★</span>
                                                 <span className="text-[5px] font-bold uppercase tracking-tighter">OFFICIAL</span>
                                             </div>
@@ -643,7 +643,7 @@ export default function EmployeePaymentSheetPage() {
                                     </div>
                                     <div className="border-t border-gray-400 w-48 mt-1"></div>
                                     <p className="text-[11px] font-bold text-gray-900 mt-0.5">Authorized Person</p>
-                                    <p className="text-[10px] text-gray-500">{systemSettings.companyName || 'GLX Industries (Pvt) Ltd'}</p>
+                                    <p className="text-[10px] text-gray-500">{systemSettings.companyName || 'ITALANKA ABRASIVES (PVT) LTD'}</p>
                                 </div>
                             )}
                         </div>

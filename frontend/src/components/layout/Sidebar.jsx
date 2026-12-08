@@ -634,19 +634,17 @@ export default function Sidebar({ isOpen, onClose }) {
                             ) : (
                                 <img
                                     src={logo}
-                                    className={`w-9 h-9 object-contain rounded-lg flex-shrink-0 border p-0.5 shadow-2xs ${
-                                        isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-300 bg-white'
-                                    }`}
-                                    alt="Logo"
+                                    className="w-10 h-10 object-contain rounded-lg flex-shrink-0 border border-slate-200 bg-white p-0.5 shadow-xs"
+                                    alt="ITALANKA ABRASIVES Logo"
                                 />
                             )}
                             {isOpen && (
                                 <div>
-                                    <h2 className={`font-extrabold ${brandTitle} uppercase leading-none truncate max-w-[145px]`} title={settings?.companyName || 'GLX INDUSTRIES'}>
-                                        {settings?.companyName || 'GLX INDUSTRIES'}
+                                    <h2 className={`font-extrabold ${brandTitle} uppercase leading-none truncate max-w-[145px]`} title={settings?.companyName || 'ITALANKA ABRASIVES'}>
+                                        {settings?.companyName || 'ITALANKA ABRASIVES'}
                                     </h2>
-                                    <p className={`text-[10px] ${brandSub} font-semibold mt-1 truncate max-w-[145px]`} title="TRUCK BODY ENGINEERS">
-                                        TRUCK BODY ENGINEERS
+                                    <p className={`text-[10px] ${brandSub} font-semibold mt-1 truncate max-w-[145px]`} title="(PVT) LTD">
+                                        (PVT) LTD
                                     </p>
                                 </div>
                             )}
@@ -884,7 +882,7 @@ export default function Sidebar({ isOpen, onClose }) {
 
                         {isOpen && (
                             <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 font-medium">
-                                <span>GLX ERP</span>
+                                <span>ITALANKA ABRASIVES ERP</span>
                                 <span>v1.0.0 · MVP</span>
                             </div>
                         )}

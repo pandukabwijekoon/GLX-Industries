@@ -13,7 +13,7 @@ export default function SystemProgressHandoffPage() {
     const [milestoneStatus, setMilestoneStatus] = useState({
         progressPaymentClaimed: true,
         progressPaymentAmount: '50% - 60% Milestone Progress Release',
-        authorizedBy: 'GLX Management & Technical Reviewer',
+        authorizedBy: 'ITALANKA ABRASIVES Management & Technical Reviewer',
         authorizationDate: new Date().toLocaleDateString('en-GB'),
     });
 

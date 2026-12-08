@@ -415,7 +415,7 @@ export const sendPublicDocumentSms = async (doc, clientPhone, documentType, host
         const clientName = doc.customerName || doc.customerSnapshot?.name || doc.vehicleOwner || 'Valued Customer';
         const docTypeTitle = (documentType === 'estimate' ? 'Estimate' : (documentType === 'invoice' ? 'Invoice' : 'Quotation'));
 
-        let message = customMessage || `Dear ${clientName}, here is the link to view your GLX Industries ${docTypeTitle} (${docCode}): ${link}`;
+        let message = customMessage || `Dear ${clientName}, here is the link to view your ITALANKA ABRASIVES ${docTypeTitle} (${docCode}): ${link}`;
         if (customMessage && !customMessage.includes('/public/documents/') && !customMessage.includes(token)) {
             message = `${customMessage.trim()} ${link}`;
         }
@@ -638,7 +638,7 @@ export const sendProjectDeliveredSms = async (project, clientPhone) => {
 
         const projectName = project.name || 'Vehicle Project';
         const projectNum = project.projectNumber || '';
-        const message = `Dear Customer, your vehicle manufacturing/repair project (${projectName} - ${projectNum}) at GLX Industries has been completed & is ready for delivery. Thank you for your business!`;
+        const message = `Dear Customer, your vehicle manufacturing/repair project (${projectName} - ${projectNum}) at ITALANKA ABRASIVES has been completed & is ready for delivery. Thank you for your business!`;
 
         const { SMS_USER_ID, SMS_API_KEY, SMS_SENDER_ID, SMS_GATEWAY_URL } = process.env;
         let status = 'sent';
@@ -720,7 +720,7 @@ export const sendInvoiceCreationSms = async (invoice, hostOrigin = '') => {
         const total = (invoice.total || invoice.grandTotal || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 });
         const dueDate = invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString('en-GB') : 'Immediate';
 
-        const message = `Dear ${clientName}, your Invoice (${invoice.invoiceNumber}) for Rs. ${total} has been generated. Due Date: ${dueDate}.${link ? ' View invoice: ' + link : ''} Thank you for choosing GLX Industries!`;
+        const message = `Dear ${clientName}, your Invoice (${invoice.invoiceNumber}) for Rs. ${total} has been generated. Due Date: ${dueDate}.${link ? ' View invoice: ' + link : ''} Thank you for choosing ITALANKA ABRASIVES!`;
 
         await dispatchSmsNotification({
             contactPhone: clientPhone,
@@ -952,10 +952,10 @@ export const sendDocumentUpdateSms = async (doc, documentType = 'quotation', hos
         let message = '';
         if (isInvoice) {
             const total = (doc.total || doc.grandTotal || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 });
-            message = `Dear ${clientName}, your Invoice (${docCode}) has been updated. Total: Rs. ${total}.${link ? ' View updated invoice: ' + link : ''} - GLX Industries`;
+            message = `Dear ${clientName}, your Invoice (${docCode}) has been updated. Total: Rs. ${total}.${link ? ' View updated invoice: ' + link : ''} - ITALANKA ABRASIVES`;
         } else {
             const grandTotal = (doc.grandTotal || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 });
-            message = `Dear ${clientName}, your ${docTypeTitle} (${docCode}) has been updated. Total: Rs. ${grandTotal}.${link ? ' View updated ' + docTypeTitle.toLowerCase() + ': ' + link : ''} - GLX Industries`;
+            message = `Dear ${clientName}, your ${docTypeTitle} (${docCode}) has been updated. Total: Rs. ${grandTotal}.${link ? ' View updated ' + docTypeTitle.toLowerCase() + ': ' + link : ''} - ITALANKA ABRASIVES`;
         }
 
         await dispatchSmsNotification({

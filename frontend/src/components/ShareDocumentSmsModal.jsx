@@ -121,7 +121,7 @@ export default function ShareDocumentSmsModal({
 
     // Build default SMS template message
     const defaultMessage = useMemo(() => {
-        return `Dear ${clientName}, here is the link to view your GLX Industries ${docTypeTitle} (${docCode}): ${publicLink}`;
+        return `Dear ${clientName}, here is the link to view your ITALANKA ABRASIVES ${docTypeTitle} (${docCode}): ${publicLink}`;
     }, [clientName, docTypeTitle, docCode, publicLink]);
 
     // Reset / initialize state on open

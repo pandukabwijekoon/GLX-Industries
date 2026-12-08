@@ -1,11 +1,11 @@
 /**
- * Enterprise English (EN) & Italian (IT) Translation Dictionary for GLX ERP & POS
+ * Enterprise English (EN) & Italian (IT) Translation Dictionary for ITALANKA ABRASIVES ERP & POS
  */
 
 export const STRUCTURED_TRANSLATIONS = {
     en: {
         common: {
-            appName: 'GLX INDUSTRIES',
+            appName: 'ITALANKA ABRASIVES',
             erpSubtitle: 'ERP & POS System',
             truckEngineers: 'INDUSTRIAL & MANUFACTURING ERP',
             language: 'Language',
@@ -108,7 +108,7 @@ export const STRUCTURED_TRANSLATIONS = {
             closeAllTooltip: 'Close all tabs and return to Hub',
         },
         hub: {
-            portalBadge: 'GLX Application Portal',
+            portalBadge: 'ITALANKA ABRASIVES Portal',
             goodMorning: 'Good morning',
             goodAfternoon: 'Good afternoon',
             goodEvening: 'Good evening',
@@ -291,7 +291,7 @@ export const STRUCTURED_TRANSLATIONS = {
     },
     it: {
         common: {
-            appName: 'GLX INDUSTRIES',
+            appName: 'ITALANKA ABRASIVES',
             erpSubtitle: 'Sistema Gestionale ERP & POS',
             truckEngineers: 'SISTEMA ERP INDUSTRIALE E PRODUZIONE',
             language: 'Lingua',
@@ -394,7 +394,7 @@ export const STRUCTURED_TRANSLATIONS = {
             closeAllTooltip: 'Chiudi tutte le schede e torna al Portale App',
         },
         hub: {
-            portalBadge: 'Portale Applicazioni GLX',
+            portalBadge: 'Portale Applicazioni ITALANKA ABRASIVES',
             goodMorning: 'Buongiorno',
             goodAfternoon: 'Buon pomeriggio',
             goodEvening: 'Buonasera',

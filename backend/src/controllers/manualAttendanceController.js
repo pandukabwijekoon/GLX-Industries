@@ -910,7 +910,7 @@ export const getNormalEmployeePayslip = asyncHandler(async (req, res) => {
             isLocked: true,
             isInactive: true,
             company: {
-                name: settings.companyName || 'GLX INDUSTRIES',
+                name: settings.companyName || 'ITALANKA ABRASIVES',
                 address: settings.companyAddress || '',
                 phone: settings.companyPhone || '',
                 logo: settings.companyLogo || ''
@@ -980,7 +980,7 @@ export const getNormalEmployeePayslip = asyncHandler(async (req, res) => {
                 reference: payment.reference,
                 notes: payment.notes,
                 company: {
-                    name: settings.companyName || 'GLX INDUSTRIES',
+                    name: settings.companyName || 'ITALANKA ABRASIVES',
                     address: settings.companyAddress || '',
                     phone: settings.companyPhone || '',
                     logo: settings.companyLogo || '',
@@ -1161,7 +1161,7 @@ export const getNormalEmployeePayslip = asyncHandler(async (req, res) => {
     res.json({
         success: true,
         company: {
-            name: settings.companyName || 'GLX INDUSTRIES',
+            name: settings.companyName || 'ITALANKA ABRASIVES',
             address: settings.companyAddress || '',
             phone: settings.companyPhone || '',
             logo: settings.companyLogo || '',
@@ -1702,7 +1702,7 @@ export const getSalaryPaymentVoucher = asyncHandler(async (req, res) => {
         success: true,
         data: payment,
         company: {
-            name: settings.companyName || 'GLX INDUSTRIES',
+            name: settings.companyName || 'ITALANKA ABRASIVES',
             address: settings.companyAddress || '',
             phone: settings.companyPhone || '',
             logo: settings.companyLogo || '',

@@ -4,14 +4,14 @@ const settingsSchema = new mongoose.Schema({
     companyName: {
         type: String,
         required: false,
-        default: 'GLX INDUSTRIES'
+        default: 'ITALANKA ABRASIVES'
     },
     companyAddress: String,
     companyPhone: String,
     companyEmail: String,
     companyWebsite: {
         type: String,
-        default: 'www.glxgroup.lk'
+        default: 'www.italankaabrasives.com'
     },
     companyLogo: String,
     taxId: String,

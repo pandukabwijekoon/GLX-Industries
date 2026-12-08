@@ -584,7 +584,7 @@ if (frontendDistPath) {
     app.get('/', (req, res) => {
         res.json({
             success: true,
-            message: 'GLX Factory ERP API is running',
+            message: 'ITALANKA ABRASIVES ERP API is running',
             timestamp: new Date().toISOString(),
         });
     });

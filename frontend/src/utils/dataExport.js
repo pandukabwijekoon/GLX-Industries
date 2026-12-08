@@ -164,7 +164,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     // 1. Header Details (GLS / GLX Grid Layout matching print layout)
     doc.setFont('times', 'bold');
     doc.setFontSize(13);
-    doc.text("GLX INDUSTRIES (PVT) LTD", 32, 13);
+    doc.text("ITALANKA ABRASIVES (PVT) LTD", 32, 13);
     
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
@@ -183,7 +183,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFont('times', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(0, 0, 0);
-    doc.text("GLX TRUCK BODY", 95, 12);
+    doc.text("ITALANKA ABRASIVES", 95, 12);
     doc.text("ENGINEERS", 95, 15.5);
     
     doc.setFont('helvetica', 'bold');
@@ -208,8 +208,8 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     const rightText = [
         'Mobile : 071 6666 888',
         'Tel      : 011 740 4446',
-        'Email  : glx.engi@gmail.com',
-        'Web    : www.glxgroup.lk'
+        'Email  : info@italankaabrasives.com',
+        'Web    : www.italankaabrasives.com'
     ].join('\n');
     doc.text(rightText, 152, 12, { lineHeight: 1.4 });
     
@@ -388,7 +388,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7.5);
         const bankDetails = [
-            'Account Name: GLX Truck Body Engineers',
+            'Account Name: ITALANKA ABRASIVES',
             'Bank: Nations Trust Bank, Ja-Ela Branch',
             'Account No: 100600002717',
             'Terms: 70% Advance with Order, balance on Completion.'
@@ -413,7 +413,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(0, 0, 0);
-    doc.text('GLX INDUSTRIES - JA ELA', 10, bottomY + 26);
+    doc.text('ITALANKA ABRASIVES - JA ELA', 10, bottomY + 26);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.text('Authorized Signature', 10, bottomY + 29.5);
@@ -469,7 +469,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(12);
         doc.setTextColor(0, 0, 0);
-        doc.text('GLX TRUCK BODY ENGINEERS - VEHICLE & INSPECTION PHOTOS', 10, 15);
+        doc.text('ITALANKA ABRASIVES - VEHICLE & INSPECTION PHOTOS', 10, 15);
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
@@ -553,12 +553,12 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
 
     // Company header
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(0, 0, 0);
-    doc.text('GLX TRUCK BODY ENGINEERS', pageWidth / 2, 14, { align: 'center' });
+    doc.text('ITALANKA ABRASIVES', pageWidth / 2, 14, { align: 'center' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(80);
     doc.text('ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE', pageWidth / 2, 19, { align: 'center' });
     doc.text('No.2020/3L, 2, Seeduwa Road, Kotugoda, Ja-Ela. Sri Lanka. (11390)', pageWidth / 2, 23, { align: 'center' });
     doc.setFontSize(7.5); doc.setTextColor(0);
-    doc.text(`Mobile: 071 6666 888  |  Tel: 011 740 4446  |  Email: glx.engi@gmail.com  |  Web: www.glxgroup.lk`, pageWidth / 2, 27, { align: 'center' });
+    doc.text(`Mobile: 071 6666 888  |  Tel: 011 740 4446  |  Email: info@italankaabrasives.com  |  Web: www.italankaabrasives.com`, pageWidth / 2, 27, { align: 'center' });
 
     // Divider
     doc.setDrawColor(180); doc.setLineWidth(0.4);
@@ -633,7 +633,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
         doc.text('Payment & Bank Details:', 10, finalY + 5);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-        doc.text('Account Name: GLX Truck Body Engineers\nBank: Nations Trust Bank, Ja-Ela Branch\nAccount No: 100600002717\nTerms: 70% Advance with Order, balance on Completion.', 10, finalY + 9);
+        doc.text('Account Name: ITALANKA ABRASIVES\nBank: Nations Trust Bank, Ja-Ela Branch\nAccount No: 100600002717\nTerms: 70% Advance with Order, balance on Completion.', 10, finalY + 9);
     }
 
     const bottomY = doc.internal.pageSize.height - 40;
@@ -642,7 +642,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.setDrawColor(0); doc.setLineWidth(0.4);
     doc.line(10, bottomY + 22, 75, bottomY + 22);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(0);
-    doc.text('GLX INDUSTRIES - JA ELA', 10, bottomY + 26);
+    doc.text('ITALANKA ABRASIVES - JA ELA', 10, bottomY + 26);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
     doc.text('Authorized Signature', 10, bottomY + 29.5);
     doc.setDrawColor(210); doc.setLineWidth(0.2);

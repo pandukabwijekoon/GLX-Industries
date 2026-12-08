@@ -183,7 +183,7 @@ export default function PublicPayslipPage() {
                                     <img src={data.company.companySeal} alt="Official Company Seal" className="h-14 w-auto object-contain" />
                                 ) : (
                                     <div className="w-14 h-14 rounded-full border-2 border-red-700/85 flex flex-col items-center justify-center p-1 text-red-700 rotate-[-6deg] select-none shadow-xs">
-                                        <span className="text-[6px] font-black uppercase tracking-tight text-center leading-none">GLX</span>
+                                        <span className="text-[6px] font-black uppercase tracking-tight text-center leading-none">ITALANKA</span>
                                         <span className="text-[7px] font-extrabold my-0.5">★ SEAL ★</span>
                                         <span className="text-[5px] font-bold uppercase tracking-tighter">OFFICIAL</span>
                                     </div>

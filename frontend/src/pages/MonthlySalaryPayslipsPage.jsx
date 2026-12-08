@@ -282,7 +282,7 @@ export default function MonthlySalaryPayslipsPage() {
 
             doc.setFontSize(8.5);
             doc.setFont('helvetica', 'normal');
-            doc.text(settings.companyName || 'GLX INDUSTRIES', 12, 20);
+            doc.text(settings.companyName || 'ITALANKA ABRASIVES', 12, 20);
 
             doc.setFontSize(8);
             doc.text(`Period: ${datePeriodLabel}`, 136, 14, { align: 'right' });
@@ -357,7 +357,7 @@ export default function MonthlySalaryPayslipsPage() {
 
     // Share via WhatsApp
     const handleShareWhatsApp = (row) => {
-        const text = `*GLX INDUSTRIES - SALARY SLIP*
+        const text = `*ITALANKA ABRASIVES - SALARY SLIP*
 *Employee:* ${row.name} (${row.payrollNumber})
 *Period:* ${datePeriodLabel}
 ---------------------------------

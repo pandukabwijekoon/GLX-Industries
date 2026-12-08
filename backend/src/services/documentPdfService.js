@@ -124,7 +124,7 @@ const drawOfficialHeader = (pdfDoc, settings = null, isFullHeightLogo = false) =
 
     // 2. Company Title & Subtitle
     pdfDoc.fillColor('#000000').font('Helvetica-Bold').fontSize(14.5)
-        .text('GLX TRUCK BODY ENGINEERS', textX, 24, { characterSpacing: 0.3 });
+        .text('ITALANKA ABRASIVES', textX, 24, { characterSpacing: 0.3 });
     pdfDoc.fillColor('#333333').font('Helvetica-Bold').fontSize(8)
         .text('ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE', textX, 42, { characterSpacing: 0.5 });
 
@@ -138,8 +138,8 @@ const drawOfficialHeader = (pdfDoc, settings = null, isFullHeightLogo = false) =
 
     pdfDoc.text('No.14, Negambo Road,\nThudella, Ja-Ela,\nSri Lanka.\n(11350)', col1X, colY, { width: 135 });
     pdfDoc.text('No.2020/3L, 2, Seeduwa Road,\nKotugoda, Ja-Ela.\nSri Lanka.\n(11390)', col2X, colY, { width: 135 });
-    const webVal = settings?.companyWebsite || 'www.glxgroup.lk';
-    pdfDoc.text(`Mobile : 071 6666 888\nTel        : 011 740 4446\nEmail   : glx.engi@gmail.com\nWeb     : ${webVal}`, col3X, colY, { width: 160 });
+    const webVal = settings?.companyWebsite || 'www.italankaabrasives.com';
+    pdfDoc.text(`Mobile : 071 6666 888\nTel        : 011 740 4446\nEmail   : info@italankaabrasives.com\nWeb     : ${webVal}`, col3X, colY, { width: 160 });
 
     pdfDoc.lineGap(0);
 
@@ -161,7 +161,7 @@ export const generateDocumentPDF = async ({ doc, docType = 'quotation', settings
                 layout: 'portrait',
                 info: {
                     Title: `${docType.toUpperCase()} - ${doc.quotationCode || doc.quoteNumber || doc.invoiceNumber || 'Document'}`,
-                    Author: 'GLX TRUCK BODY ENGINEERS',
+                    Author: 'ITALANKA ABRASIVES',
                     Subject: `${docType.toUpperCase()}`,
                 }
             });
@@ -329,7 +329,7 @@ export const generateDocumentPDF = async ({ doc, docType = 'quotation', settings
                 pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000').text('TERMS & CONDITIONS:', 36, termsY);
                 pdfDoc.font('Helvetica').fontSize(7.5).fillColor('#444444');
                 const defaultTerms = isInvoice
-                    ? '1. Cheques payable to "GLX TRUCK BODY ENGINEERS".\n2. Goods received in good condition.\n3. Warranty covers manufacturing defects only.'
+                    ? '1. Cheques payable to "ITALANKA ABRASIVES".\n2. Goods received in good condition.\n3. Warranty covers manufacturing defects only.'
                     : '1. 50% Advance with order confirmation.\n2. Balance on completion before delivery.\n3. Quotation valid for 30 days from date of issue.';
                 pdfDoc.text(doc.conditionOfPayments || defaultTerms, 36, termsY + 12, { width: leftWidth });
 
@@ -364,7 +364,7 @@ export const generateDocumentPDF = async ({ doc, docType = 'quotation', settings
                 // Bottom: Signatures and red print timestamp
                 const bottomY = Math.max(pdfDoc.y + 40, pdfDoc.page.height - 110);
                 pdfDoc.font('Helvetica').fontSize(8.5).fillColor('#000000').text('Yours Faithfully,', 36, bottomY);
-                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000').text(`GLX INDUSTRIES - ${branch}`, 36, bottomY + 12);
+                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000').text(`ITALANKA ABRASIVES - ${branch}`, 36, bottomY + 12);
 
                 pdfDoc.fillColor('#444444').font('Helvetica').fontSize(10).text('............................................................', 36, bottomY + 40);
                 pdfDoc.fillColor('#000000').font('Helvetica-Bold').fontSize(8).text(`Authorized Signature (${salesRep})`, 36, bottomY + 52);
@@ -379,7 +379,7 @@ export const generateDocumentPDF = async ({ doc, docType = 'quotation', settings
                     const footerY = pdfDoc.page.height - 22;
                     pdfDoc.moveTo(36, footerY - 4).lineTo(pdfDoc.page.width - 36, footerY - 4).lineWidth(0.5).strokeColor('#E2E8F0').stroke();
                     pdfDoc.fillColor('#64748B').font('Helvetica').fontSize(7)
-                        .text('GLX TRUCK BODY ENGINEERS - Computer Generated Official Document', 36, footerY, { lineBreak: false });
+                        .text('ITALANKA ABRASIVES - Computer Generated Official Document', 36, footerY, { lineBreak: false });
                     const pageText = `Page ${i + 1} of ${range.count}`;
                     const pageTextWidth = pdfDoc.widthOfString(pageText);
                     pdfDoc.text(pageText, pdfDoc.page.width - 36 - pageTextWidth, footerY, { lineBreak: false });
@@ -431,7 +431,7 @@ export const generatePaymentReceiptPDF = async ({ payment, settings = null }) =>
                 layout: 'portrait',
                 info: {
                     Title: `RECEIPT - ${payment.paymentNumber || 'REC'}`,
-                    Author: 'GLX TRUCK BODY ENGINEERS',
+                    Author: 'ITALANKA ABRASIVES',
                     Subject: 'Official Payment Receipt',
                 }
             });
@@ -661,7 +661,7 @@ export const generatePaymentReceiptPDF = async ({ payment, settings = null }) =>
                 pdfDoc.font('Helvetica').fontSize(8).fillColor('#0F172A').text(convertNumberToWords(totalPaid, settings?.currency || payment?.currency || 'EUR', settings?.language || 'en'), 36, wordsY + 12, { width: leftWidth });
 
                 if (payment.bankAccountId) {
-                    const bName = payment.bankAccountId.bankName || 'GLX Account';
+                    const bName = payment.bankAccountId.bankName || 'ITALANKA ABRASIVES Account';
                     const bAcc = payment.bankAccountId.accountNumber || '';
                     pdfDoc.font('Helvetica').fontSize(7.5).fillColor('#475569').text(`Deposited To: ${bName} (${bAcc})`, 36, pdfDoc.y + 6, { width: leftWidth });
                 }
@@ -697,7 +697,7 @@ export const generatePaymentReceiptPDF = async ({ payment, settings = null }) =>
                 // Bottom: Signatures, red print timestamp, and QR Code
                 const bottomY = Math.max(pdfDoc.y + 14, rY + 14);
                 pdfDoc.font('Helvetica').fontSize(8).fillColor('#334155').text('Yours Faithfully,', 36, bottomY);
-                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#0F172A').text(`GLX INDUSTRIES - ${branchVal}`, 36, bottomY + 12);
+                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#0F172A').text(`ITALANKA ABRASIVES - ${branchVal}`, 36, bottomY + 12);
 
                 // Embed official seal image if available - placed safely below company name, centered on dotted line
                 const sealData = settings?.companySeal;

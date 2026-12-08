@@ -102,7 +102,7 @@ export default function PublicDocumentViewPage() {
                 <div className="text-center space-y-3">
                     <div className="w-11 h-11 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
                     <p className="text-sm font-bold uppercase tracking-wider text-slate-700">Loading Document...</p>
-                    <p className="text-xs text-slate-400">GLX Industries Customer Portal</p>
+                    <p className="text-xs text-slate-400">ITALANKA ABRASIVES Customer Portal</p>
                 </div>
             </div>
         );
@@ -117,7 +117,7 @@ export default function PublicDocumentViewPage() {
                     </div>
                     <h1 className="text-base font-bold text-slate-900 mb-1">Access Error</h1>
                     <p className="text-sm text-slate-600 mb-4">{error || 'This link is invalid or expired.'}</p>
-                    <div className="text-xs text-slate-400">If you believe this is a mistake, please contact GLX Truck Body Engineers.</div>
+                    <div className="text-xs text-slate-400">If you believe this is a mistake, please contact ITALANKA ABRASIVES.</div>
                 </div>
             </div>
         );
@@ -193,7 +193,7 @@ export default function PublicDocumentViewPage() {
                         <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wide truncate">
-                                    GLX Document
+                                    ITALANKA ABRASIVES Document
                                 </span>
                                 <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-full border border-emerald-200 shrink-0">
                                     <CheckCircle2 size={9} /> Verified
@@ -257,11 +257,11 @@ export default function PublicDocumentViewPage() {
                             <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
                                 <img 
                                     src="/logo.jpg" 
-                                    alt="GLX" 
+                                    alt="ITALANKA ABRASIVES" 
                                     className="w-12 h-12 object-contain rounded-lg border border-slate-100 p-0.5 shrink-0" 
                                 />
                                 <div className="min-w-0">
-                                    <h1 className="text-sm font-black text-slate-900 leading-tight">GLX TRUCK BODY ENGINEERS</h1>
+                                    <h1 className="text-sm font-black text-slate-900 leading-tight">ITALANKA ABRASIVES</h1>
                                     <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Aluminium, Steel &amp; Freezer Box Manufacture</p>
                                 </div>
                             </div>
@@ -339,7 +339,7 @@ export default function PublicDocumentViewPage() {
                                 )}
                                 {doc.bankAccountId && (
                                     <div className="bg-blue-50/60 p-2 rounded-lg border border-blue-100 text-[11px] text-blue-900">
-                                        <span className="font-bold">Deposited To GLX Account:</span> {doc.bankAccountId.bankName || 'Bank'} ({doc.bankAccountId.accountNumber || ''})
+                                        <span className="font-bold">Deposited To ITALANKA ABRASIVES Account:</span> {doc.bankAccountId.bankName || 'Bank'} ({doc.bankAccountId.accountNumber || ''})
                                     </div>
                                 )}
                             </div>
@@ -425,11 +425,11 @@ export default function PublicDocumentViewPage() {
                             <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
                                 <img 
                                     src="/logo.jpg" 
-                                    alt="GLX" 
+                                    alt="ITALANKA ABRASIVES" 
                                     className="w-12 h-12 object-contain rounded-lg border border-slate-100 p-0.5 shrink-0" 
                                 />
                                 <div className="min-w-0">
-                                    <h1 className="text-sm font-black text-slate-900 leading-tight">GLX TRUCK BODY ENGINEERS</h1>
+                                    <h1 className="text-sm font-black text-slate-900 leading-tight">ITALANKA ABRASIVES</h1>
                                     <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Aluminium, Steel &amp; Freezer Box Manufacture</p>
                                 </div>
                             </div>

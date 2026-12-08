@@ -159,7 +159,7 @@ export default function SettingsPage() {
     const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm({
         resolver: zodResolver(settingsSchema),
         defaultValues: {
-            companyName: 'GLX INDUSTRIES',
+            companyName: 'ITALANKA ABRASIVES',
             companyWebsite: 'www.glxgroup.it',
             currency: 'EUR',
             currencySymbol: '€',
@@ -326,8 +326,8 @@ export default function SettingsPage() {
                         <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/60 flex items-center justify-center mb-3">
                             <Building2 size={18} className="text-emerald-500" />
                         </div>
-                        <p className="text-xs font-bold text-gray-800 dark:text-white uppercase">GLX INDUSTRIES</p>
-                        <p className="text-[10px] text-gray-400 dark:text-slate-400 mt-0.5">Truck Body Engineers</p>
+                        <p className="text-xs font-bold text-gray-800 dark:text-white uppercase">ITALANKA ABRASIVES</p>
+                        <p className="text-[10px] text-gray-400 dark:text-slate-400 mt-0.5">(PVT) LTD · Technologia abrasiva al servizio della perfezione</p>
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-slate-800">
                             <p className="text-[10px] text-gray-400 dark:text-slate-500">v1.0.0 · ERP Platform</p>
                         </div>
@@ -546,7 +546,7 @@ export default function SettingsPage() {
                                             <StyledInput
                                                 label="Company Website"
                                                 icon={Globe}
-                                                placeholder="www.glxgroup.lk"
+                                                placeholder="www.italankaabrasives.com"
                                                 error={errors.companyWebsite?.message}
                                                 registration={register('companyWebsite')}
                                             />

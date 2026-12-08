@@ -2156,7 +2156,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                                 </div>
                                                 <textarea
                                                     rows={3}
-                                                    value={formData.customMessage !== undefined ? formData.customMessage : `Dear ${formData.customerName || 'Customer'}, here is the link to view your GLX Industries ${formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'}: [link will be attached]`}
+                                                    value={formData.customMessage !== undefined ? formData.customMessage : `Dear ${formData.customerName || 'Customer'}, here is the link to view your ITALANKA ABRASIVES ${formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'}: [link will be attached]`}
                                                     onChange={(e) => handleFormChange('customMessage', e.target.value)}
                                                     placeholder="Type or customize SMS message content..."
                                                     className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 font-sans"

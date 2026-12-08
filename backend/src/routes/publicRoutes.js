@@ -23,7 +23,7 @@ router.get('/localization', asyncHandler(async (req, res) => {
             currency: settings?.currency || 'EUR',
             currencySymbol: settings?.currencySymbol || '€',
             language: settings?.language || 'en',
-            companyName: settings?.companyName || 'GLX INDUSTRIES',
+            companyName: settings?.companyName || 'ITALANKA ABRASIVES',
         },
     });
 }));

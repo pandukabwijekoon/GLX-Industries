@@ -35,7 +35,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
     const isLoggedIn = useAuthStore((s) => s.isAuthenticated);
     const { data: settingsData } = useSettings({ enabled: !!isLoggedIn });
     const systemSettings = settingsData?.data || {};
-    const companyName = systemSettings.companyName || 'GLX INDUSTRIES';
+    const companyName = systemSettings.companyName || 'ITALANKA ABRASIVES';
     const companyAddress = (systemSettings.companyAddress && systemSettings.companyAddress.trim()) || 'No.14, Negambo Road, Thudella, Ja-Ela, Sri Lanka';
     const companyLogo = systemSettings.companyLogo || COMPANY_LOGO_BASE64;
     const companySeal = systemSettings.companySeal || '';
@@ -356,7 +356,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                                         <path id="sealTopPage" d="M 18,50 A 32,32 0 0,1 82,50" fill="none" />
                                                         <path id="sealBottomPage" d="M 82,50 A 32,32 0 0,1 18,50" fill="none" />
                                                         <text fontSize="7.5" fontWeight="bold" fill="currentColor" textAnchor="middle">
-                                                            <textPath href="#sealTopPage" startOffset="50%">GLX INDUSTRIES</textPath>
+                                                            <textPath href="#sealTopPage" startOffset="50%">ITALANKA ABRASIVES</textPath>
                                                         </text>
                                                         <text fontSize="6" fontWeight="bold" fill="currentColor" textAnchor="middle">
                                                             <textPath href="#sealBottomPage" startOffset="50%">★ OFFICIAL SEAL ★</textPath>
@@ -413,7 +413,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                     <Card className={`p-8 max-w-3xl mx-auto relative overflow-hidden card-print bg-white dark:bg-[#111F33] border border-gray-200 dark:border-slate-800`}>
                         {watermarkEnabled && (
                             <div className="absolute inset-0 pointer-events-none flex items-center justify-center rotate-[-30deg] opacity-10 select-none text-red-600 font-extrabold text-5xl tracking-widest uppercase">
-                                CONFIDENTIAL · GLX ERP SECURITY
+                                CONFIDENTIAL · ITALANKA ABRASIVES ERP SECURITY
                             </div>
                         )}
 
@@ -425,7 +425,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                         {systemSettings.companyLogo && (
                                             <img src={systemSettings.companyLogo} alt="Logo" className="h-10 mb-1 object-contain" />
                                         )}
-                                        <h1 className="text-2xl font-black text-gray-900 tracking-tight">{systemSettings.companyName || 'GLX INDUSTRIES (PVT) LTD'}</h1>
+                                        <h1 className="text-2xl font-black text-gray-900 tracking-tight">{systemSettings.companyName || 'ITALANKA ABRASIVES (PVT) LTD'}</h1>
                                         <p className="text-xs font-semibold text-gray-600">No. 124, Heavy Industrial Zone, Sri Lanka · Reg No: PV-98741</p>
                                         <p className="text-xs text-gray-500 font-medium mt-1">Official Corporate Salary Statement</p>
                                     </>
@@ -574,7 +574,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                             <img src={systemSettings.companySeal} alt="Official Company Seal" className="h-14 w-auto object-contain" />
                                         ) : (
                                             <div className="w-14 h-14 rounded-full border-2 border-red-700/85 flex flex-col items-center justify-center p-1 text-red-700 rotate-[-6deg] select-none shadow-xs">
-                                                <span className="text-[6px] font-black uppercase tracking-tight text-center leading-none">GLX</span>
+                                                <span className="text-[6px] font-black uppercase tracking-tight text-center leading-none">ITALANKA</span>
                                                 <span className="text-[7px] font-extrabold my-0.5">★ SEAL ★</span>
                                                 <span className="text-[5px] font-bold uppercase tracking-tighter">OFFICIAL</span>
                                             </div>
@@ -582,14 +582,14 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                     </div>
                                     <div className="border-t border-gray-400 w-48 mt-1"></div>
                                     <p className="text-[11px] font-bold text-gray-900 mt-0.5">Authorized Person</p>
-                                    <p className="text-[10px] text-gray-500">{systemSettings.companyName || 'GLX Industries (Pvt) Ltd'}</p>
+                                    <p className="text-[10px] text-gray-500">{systemSettings.companyName || 'ITALANKA ABRASIVES (PVT) LTD'}</p>
                                 </div>
                             )}
                         </div>
 
                         <div className="mt-6 pt-4 border-t text-center text-xs text-gray-500">
                             {(!hideHeaderAndSignature && payslipMode === 'full') ? (
-                                <p>This is an official system-generated corporate payslip of GLX Industries.</p>
+                                <p>This is an official system-generated corporate payslip of ITALANKA ABRASIVES.</p>
                             ) : (
                                 <p>Discreet / Mobile Pay Slip — Company Details hidden for privacy.</p>
                             )}

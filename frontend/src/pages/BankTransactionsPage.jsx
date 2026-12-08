@@ -60,7 +60,7 @@ export default function BankTransactionsPage() {
             // Fallback stubs if no transactions exist yet
             if (allTransactions.length === 0) {
                 setTransactions([
-                    { _id: 't1', date: '2026-07-22', type: 'deposit', amount: 85000, referenceNo: 'REF-849102', description: 'Customer payment - GLX Industries', accountName: 'Commercial Bank (8204910)' },
+                    { _id: 't1', date: '2026-07-22', type: 'deposit', amount: 85000, referenceNo: 'REF-849102', description: 'Customer payment - ITALANKA ABRASIVES', accountName: 'Commercial Bank (8204910)' },
                     { _id: 't2', date: '2026-07-20', type: 'withdrawal', amount: 15000, referenceNo: 'CHQ-002948', description: 'Office supplies replenishment', accountName: 'Seylan Bank (1029481)' },
                     { _id: 't3', date: '2026-07-18', type: 'transfer', amount: 50000, referenceNo: 'TRF-001294', description: 'Internal cash transfer', accountName: 'Commercial Bank (8204910)' }
                 ]);
@@ -69,7 +69,7 @@ export default function BankTransactionsPage() {
             console.error('Error fetching bank transaction data:', err);
             // Fallback stub data
             setTransactions([
-                { _id: 't1', date: '2026-07-22', type: 'deposit', amount: 85000, referenceNo: 'REF-849102', description: 'Customer payment - GLX Industries', accountName: 'Commercial Bank (8204910)' },
+                { _id: 't1', date: '2026-07-22', type: 'deposit', amount: 85000, referenceNo: 'REF-849102', description: 'Customer payment - ITALANKA ABRASIVES', accountName: 'Commercial Bank (8204910)' },
                 { _id: 't2', date: '2026-07-20', type: 'withdrawal', amount: 15000, referenceNo: 'CHQ-002948', description: 'Office supplies replenishment', accountName: 'Seylan Bank (1029481)' },
                 { _id: 't3', date: '2026-07-18', type: 'transfer', amount: 50000, referenceNo: 'TRF-001294', description: 'Internal cash transfer', accountName: 'Commercial Bank (8204910)' }
             ]);

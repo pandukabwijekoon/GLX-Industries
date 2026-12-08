@@ -1694,7 +1694,7 @@ export default function EmployeePaymentRecordSheetPage() {
                 <div class="container">
                     ${!hideHeaderForLetterhead ? `
                         <div class="header-box">
-                            <img src="/logo-mono-white.png" class="logo-img" alt="GLX Logo" />
+                            <img src="/logo-mono-white.png" class="logo-img" alt="ITALANKA ABRASIVES Logo" />
                             <div class="sheet-title">EMPLOYEE PAYMENT SHEET</div>
                             <hr class="divider-line" />
                         </div>
@@ -2235,7 +2235,7 @@ export default function EmployeePaymentRecordSheetPage() {
                             type="button"
                             onClick={() => setIsPrintPreviewOpen(true)}
                             className="px-3 py-1 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 border border-indigo-200 rounded-lg shadow-xs flex items-center gap-1.5 transition cursor-pointer"
-                            title="Open official paper print preview matching GLX physical paysheet"
+                            title="Open official paper print preview matching ITALANKA ABRASIVES physical paysheet"
                         >
                             <Eye size={13} className="text-indigo-600 dark:text-indigo-400" />
                             Print Preview
@@ -2324,7 +2324,7 @@ export default function EmployeePaymentRecordSheetPage() {
                         <div className="flex justify-between items-center">
                             <div>
                                 <h1 className="text-lg font-black tracking-wider uppercase text-black font-sans leading-tight">
-                                    {systemSettings.companyName || 'GLX INDUSTRIES'}
+                                    {systemSettings.companyName || 'ITALANKA ABRASIVES'}
                                 </h1>
                                 <p className="text-[9px] font-semibold text-gray-700 tracking-wide uppercase mt-0.5">
                                     {systemSettings.companyAddress || 'High-Quality Manufacturing & Vehicle Body Engineering'}
@@ -2332,7 +2332,7 @@ export default function EmployeePaymentRecordSheetPage() {
                             </div>
                             <div className="text-right text-[8.5px] font-mono text-gray-800 space-y-0.5">
                                 <p>Tel: {systemSettings.companyPhone || '+94 11 234 5678'}</p>
-                                <p>Email: {systemSettings.companyEmail || 'info@glx.lk'}</p>
+                                <p>Email: {systemSettings.companyEmail || 'info@italankaabrasives.com'}</p>
                             </div>
                         </div>
                     </div>
@@ -3107,7 +3107,7 @@ export default function EmployeePaymentRecordSheetPage() {
                         <div className="flex justify-center mb-2">
                             <img
                                 src="/logo-mono-white.png"
-                                alt="GLX Logo"
+                                alt="ITALANKA ABRASIVES Logo"
                                 className="h-12 w-auto object-contain mx-auto"
                             />
                         </div>
@@ -3218,7 +3218,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                         Official Payment Sheet Print Preview
                                     </h3>
                                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                        Exact layout matching GLX Industries physical A4 paysheet
+                                        Exact layout matching ITALANKA ABRASIVES physical A4 paysheet
                                     </p>
                                 </div>
                             </div>
@@ -3258,7 +3258,7 @@ export default function EmployeePaymentRecordSheetPage() {
                                         <div className="flex justify-center mb-2">
                                             <img
                                                 src="/logo-mono-white.png"
-                                                alt="GLX Logo"
+                                                alt="ITALANKA ABRASIVES Logo"
                                                 className="h-12 w-auto object-contain mx-auto"
                                             />
                                         </div>

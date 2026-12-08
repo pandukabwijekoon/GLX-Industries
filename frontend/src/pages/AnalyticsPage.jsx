@@ -85,7 +85,7 @@ export default function AnalyticsPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
                         <BarChart3 className="w-7 h-7 text-emerald-500" />
-                        GLX Industries Business Analytics
+                        ITALANKA ABRASIVES Business Analytics
                     </h1>
                     <p className="text-sm text-slate-500">
                         Real-time manufacturing sales performance, conversions, and operational analytics
@@ -256,7 +256,7 @@ export default function AnalyticsPage() {
                             <div className="flex items-center gap-3">
                                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
                                 <div>
-                                    <p className="text-xs font-bold text-slate-700">GLX Industries</p>
+                                    <p className="text-xs font-bold text-slate-700">ITALANKA ABRASIVES</p>
                                     <p className="text-[10px] text-slate-400">Double Glazed Sliding Windows (Colombo)</p>
                                 </div>
                             </div>

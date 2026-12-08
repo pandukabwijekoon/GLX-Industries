@@ -61,7 +61,7 @@ export default function ProtectedView({
                 triggerSecurityAlert('PrintScreen attempt blocked');
                 // Clear clipboard
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText('GLX SECURITY PROTECTED - SCREENSHOT RESTRICTED').catch(() => {});
+                    navigator.clipboard.writeText('ITALANKA ABRASIVES SECURITY PROTECTED - SCREENSHOT RESTRICTED').catch(() => {});
                 }
                 setIsBlurred(true);
                 setTimeout(() => setIsBlurred(false), 2000);
@@ -124,7 +124,7 @@ export default function ProtectedView({
     };
 
     // User identification string for camera protection watermark
-    const userEmail = user?.email || user?.username || 'GLX Employee';
+    const userEmail = user?.email || user?.username || 'ITALANKA ABRASIVES Employee';
     const currentTime = new Date().toLocaleDateString('en-GB');
 
     return (

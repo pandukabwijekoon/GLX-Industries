@@ -1318,7 +1318,7 @@ export default function PosPage() {
                     >
                         <div className="text-center border-b pb-4">
                             <h2 className="text-xl font-black text-slate-800 uppercase tracking-wider">
-                                {settings?.companyName || 'GLX Industries'}
+                                {settings?.companyName || 'ITALANKA ABRASIVES'}
                             </h2>
                             {(settings?.companyAddress || settings?.companyPhone) && (
                                 <p className="text-xs text-gray-500 mt-0.5">

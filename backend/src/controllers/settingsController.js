@@ -7,7 +7,7 @@ import Settings from '../models/Settings.js';
 export const getSettings = asyncHandler(async (req, res) => {
     let settings = await Settings.findOne();
     if (!settings) {
-        settings = await Settings.create({ companyName: 'GLX INDUSTRIES' });
+        settings = await Settings.create({ companyName: 'ITALANKA ABRASIVES' });
     }
     if (!settings.appHubPinnedPaths) {
         settings.appHubPinnedPaths = ['/manufacturing-products', '/invoices', '/customers', '/pos'];
@@ -22,7 +22,7 @@ export const updateLocalizationPreferences = asyncHandler(async (req, res) => {
     const { currency, currencySymbol, language } = req.body;
     let settings = await Settings.findOne();
     if (!settings) {
-        settings = new Settings({ companyName: 'GLX INDUSTRIES' });
+        settings = new Settings({ companyName: 'ITALANKA ABRASIVES' });
     }
     if (currency && String(currency).trim()) {
         settings.currency = String(currency).trim().toUpperCase();

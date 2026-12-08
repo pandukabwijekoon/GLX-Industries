@@ -103,7 +103,7 @@ export default function NormalPayslipModal({
         ? (dynamicTotals.netSalary ?? 0)
         : (payslip.netSalary !== undefined ? payslip.netSalary : (earn.grossEarnings || 0) - (ded.totalDeductions || 0));
 
-    const companyName = comp.name || systemSettings.companyName || 'GLX INDUSTRIES';
+    const companyName = comp.name || systemSettings.companyName || 'ITALANKA ABRASIVES';
     const companyAddress = (comp.address && comp.address.trim()) || (systemSettings.companyAddress && systemSettings.companyAddress.trim()) || 'No.14, Negambo Road, Thudella, Ja-Ela, Sri Lanka';
     const companyLogo = comp.logo || systemSettings.companyLogo || COMPANY_LOGO_BASE64;
     const companySeal = comp.seal || systemSettings.companySeal || '';
@@ -278,7 +278,7 @@ export default function NormalPayslipModal({
                 doc.setFontSize(5.5);
                 doc.setFont('helvetica', 'bold');
                 doc.setTextColor(185, 28, 28);
-                doc.text('GLX INDUSTRIES', 32, finalTableY + 12, { align: 'center' });
+                doc.text('ITALANKA ABRASIVES', 32, finalTableY + 12, { align: 'center' });
                 doc.setFontSize(5);
                 doc.text('★ OFFICIAL ★', 32, finalTableY + 15, { align: 'center' });
                 doc.text('APPROVED', 32, finalTableY + 18, { align: 'center' });
@@ -292,7 +292,7 @@ export default function NormalPayslipModal({
             doc.setFontSize(5.5);
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(185, 28, 28);
-            doc.text('GLX INDUSTRIES', 32, finalTableY + 12, { align: 'center' });
+            doc.text('ITALANKA ABRASIVES', 32, finalTableY + 12, { align: 'center' });
             doc.setFontSize(5);
             doc.text('★ OFFICIAL ★', 32, finalTableY + 15, { align: 'center' });
             doc.text('APPROVED', 32, finalTableY + 18, { align: 'center' });
@@ -690,7 +690,7 @@ export default function NormalPayslipModal({
                                                 <path id="sealTopModal" d="M 18,50 A 32,32 0 0,1 82,50" fill="none" />
                                                 <path id="sealBottomModal" d="M 82,50 A 32,32 0 0,1 18,50" fill="none" />
                                                 <text fontSize="7.5" fontWeight="bold" fill="currentColor" textAnchor="middle">
-                                                    <textPath href="#sealTopModal" startOffset="50%">GLX INDUSTRIES</textPath>
+                                                    <textPath href="#sealTopModal" startOffset="50%">ITALANKA ABRASIVES</textPath>
                                                 </text>
                                                 <text fontSize="6" fontWeight="bold" fill="currentColor" textAnchor="middle">
                                                     <textPath href="#sealBottomModal" startOffset="50%">★ OFFICIAL SEAL ★</textPath>

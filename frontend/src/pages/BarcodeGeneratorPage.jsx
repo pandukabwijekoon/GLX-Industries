@@ -98,7 +98,7 @@ export default function BarcodeGeneratorPage() {
                 ctx.font = 'bold 16px Arial';
                 ctx.fillStyle = '#000000';
                 ctx.textAlign = 'center';
-                ctx.fillText(productName || 'GLX Product', canvas.width / 2, yOffset);
+                ctx.fillText(productName || 'ITALANKA ABRASIVES Product', canvas.width / 2, yOffset);
                 yOffset += 30;
             }
 
@@ -148,7 +148,7 @@ export default function BarcodeGeneratorPage() {
                 background: #fff;
                 page-break-inside: avoid;
             ">
-                ${showName ? `<div style="font-size: 11px; font-weight: bold; font-family: sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${productName || 'GLX Product'}</div>` : ''}
+                ${showName ? `<div style="font-size: 11px; font-weight: bold; font-family: sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${productName || 'ITALANKA ABRASIVES Product'}</div>` : ''}
                 <svg class="barcode-item" data-code="${barcodeValue.trim()}"></svg>
                 ${showPrice ? `<div style="font-size: 12px; font-weight: 900; font-family: sans-serif;">LKR ${(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</div>` : ''}
             </div>
@@ -158,7 +158,7 @@ export default function BarcodeGeneratorPage() {
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Barcode Sticker Sheet - GLX Industries</title>
+                <title>Barcode Sticker Sheet - ITALANKA ABRASIVES</title>
                 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
                 <style>
                     body { font-family: sans-serif; margin: 0; padding: 10px; background: #fff; }
@@ -372,7 +372,7 @@ export default function BarcodeGeneratorPage() {
                         <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm inline-block max-w-full">
                             {showName && (
                                 <p className="font-bold text-slate-900 text-sm mb-2 line-clamp-1">
-                                    {productName || 'GLX Product'}
+                                    {productName || 'ITALANKA ABRASIVES Product'}
                                 </p>
                             )}
                             <svg ref={svgRef}></svg>

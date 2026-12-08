@@ -442,11 +442,11 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
         <div style={{ borderBottom: '1.5px solid #444', paddingBottom: 8, marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                 <div style={{ flexShrink: 0, width: 72, marginTop: 2 }}>
-                    <img src="/logo.jpg" alt="GLX Logo" crossOrigin="anonymous" style={{ width: '100%', height: 'auto', objectFit: 'contain' }} />
+                    <img src="/logo.jpg" alt="ITALANKA ABRASIVES Logo" crossOrigin="anonymous" style={{ width: '100%', height: 'auto', objectFit: 'contain' }} />
                 </div>
                 <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 16.5, letterSpacing: 0.4, lineHeight: 1.15, color: '#0f172a' }}>
-                        GLX TRUCK BODY ENGINEERS
+                        ITALANKA ABRASIVES
                     </div>
                     <div style={{ fontSize: 9.5, fontWeight: 500, letterSpacing: 0.6, color: '#475569', marginBottom: 5 }}>
                         ALUMINIUM , STEEL &amp; FREEZER BOX MANUFACTURE
@@ -467,8 +467,8 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                         <div style={{ fontSize: 11, lineHeight: 1.6 }}>
                             <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Mobile</span> : 071 6666 888</div>
                             <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Tel</span> : 011 740 4446</div>
-                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Email</span> : glx.engi@gmail.com</div>
-                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Web</span> : {companyInfo?.companyWebsite || 'www.glxgroup.lk'}</div>
+                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Email</span> : info@italankaabrasives.com</div>
+                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Web</span> : {companyInfo?.companyWebsite || 'www.italankaabrasives.com'}</div>
                         </div>
                     </div>
                 </div>
@@ -479,10 +479,10 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
     const renderContinuationHeader = (pageNumber, totalPagesCount) => (
         <div style={{ borderBottom: '1.5px solid #0f172a', paddingBottom: 6, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <img src="/logo.jpg" alt="GLX Logo" crossOrigin="anonymous" style={{ width: 28, height: 28, objectFit: 'contain' }} />
+                <img src="/logo.jpg" alt="ITALANKA ABRASIVES Logo" crossOrigin="anonymous" style={{ width: 28, height: 28, objectFit: 'contain' }} />
                 <div>
                     <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a', letterSpacing: 0.3, lineHeight: 1.2 }}>
-                        GLX TRUCK BODY ENGINEERS
+                        ITALANKA ABRASIVES
                     </div>
                     <div style={{ fontSize: 9.5, color: '#475569', fontWeight: 500 }}>
                         {docNumberLabel}: <span style={{ fontWeight: 600, color: '#0f172a' }}>{docNumber}</span> &nbsp;|&nbsp; Customer: <span style={{ fontWeight: 600, color: '#0f172a' }}>{customerNameVal}</span> {vehicleNoVal ? ` | Vehicle: ${vehicleNoVal}` : ''}
@@ -829,7 +829,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                     {lang === 'it' ? 'Distinti Saluti,' : lang === 'si' ? 'ඔබේ විශ්වාසවන්ත,' : lang === 'ta' ? 'உங்கள் உண்மையுள்ள,' : 'Yours Faithfully,'}
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginBottom: 16, lineHeight: 1.2 }}>
-                    {companyInfo?.companyName || 'GLX INDUSTRIES'} - {branchVal}
+                    {companyInfo?.companyName || 'ITALANKA ABRASIVES'} - {branchVal}
                 </div>
 
                 {/* Seal + Signature image area */}
@@ -1331,7 +1331,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                             <div style={{ borderBottom: '1.5px solid #cbd5e1', paddingBottom: 8, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                                 <div>
                                     <div style={{ fontWeight: 700, fontSize: 15, letterSpacing: 0.4, color: '#0f172a' }}>
-                                        {companyInfo?.companyName || 'GLX TRUCK BODY ENGINEERS'}
+                                        {companyInfo?.companyName || 'ITALANKA ABRASIVES'}
                                     </div>
                                     <div style={{ fontSize: 10.5, fontWeight: 600, color: '#2563eb', textTransform: 'uppercase', letterSpacing: 0.6 }}>
                                         VEHICLE VERIFICATION &amp; INSPECTION PHOTO ATTACHMENTS
@@ -1437,7 +1437,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                         {/* Page 2 Footer */}
                         <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5, color: '#64748b' }}>
                             <div>
-                                Printed at &nbsp;<span style={{ color: '#dc2626', fontWeight: 600 }}>{printTimestamp}</span> &nbsp;|&nbsp; GLX TRUCK BODY ENGINEERS ({branchVal})
+                                Printed at &nbsp;<span style={{ color: '#dc2626', fontWeight: 600 }}>{printTimestamp}</span> &nbsp;|&nbsp; ITALANKA ABRASIVES ({branchVal})
                             </div>
                             <div style={{ fontWeight: 600 }}>
                                 Page {totalPrintedPages} of {totalPrintedPages} (Attachments)

@@ -372,17 +372,17 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                                 <tbody>
                                     <tr>
                                         <td style={{ width: 79, verticalAlign: 'top', padding: 0 }}>
-                                            {/* Logo top lines up with the top of "GLX TRUCK BODY ENGINEERS",
+                                            {/* Logo top lines up with the top of "ITALANKA ABRASIVES",
                                                 bottom lines up with the bottom of the "Sri Lanka." address line */}
                                             <img 
                                                 src="/logo.jpg" 
-                                                alt="GLX Logo" 
+                                                alt="ITALANKA ABRASIVES Logo" 
                                                 style={{ width: 78.75, height: 78.75, display: 'block', objectFit: 'contain', marginTop: 4.75 }} 
                                             />
                                         </td>
                                         <td style={{ verticalAlign: 'top', paddingLeft: 14 }}>
                                             <div style={{ fontWeight: 700, fontSize: 16.5, letterSpacing: 0.4, lineHeight: 1.15, color: '#0f172a' }}>
-                                                GLX TRUCK BODY ENGINEERS
+                                                ITALANKA ABRASIVES
                                             </div>
                                             <div style={{ fontSize: 9.5, fontWeight: 500, letterSpacing: 0.6, lineHeight: 1.3, color: '#475569', marginBottom: 5 }}>
                                                 ALUMINIUM, STEEL &amp; FREEZER BOX MANUFACTURE
@@ -403,8 +403,8 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                                                 <div style={{ fontSize: 11, lineHeight: 1.55 }}>
                                                     <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Mobile</span> : 071 6666 888</div>
                                                     <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Tel</span> : 011 740 4446</div>
-                                                    <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Email</span> : glx.engi@gmail.com</div>
-                                                    <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Web</span> : {companyInfo?.companyWebsite || 'www.glxgroup.lk'}</div>
+                                                    <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Email</span> : info@italankaabrasives.com</div>
+                                                    <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Web</span> : {companyInfo?.companyWebsite || 'www.italankaabrasives.com'}</div>
                                                 </div>
                                             </div>
                                         </td>
@@ -587,7 +587,7 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
 
                             {payment.bankAccountId && (
                                 <div style={{ marginTop: 4, color: '#475569', fontSize: 11 }}>
-                                    <span style={{ fontWeight: 500 }}>Deposited To:</span> {payment.bankAccountId.bankName || 'GLX Account'} ({payment.bankAccountId.accountNumber || ''})
+                                    <span style={{ fontWeight: 500 }}>Deposited To:</span> {payment.bankAccountId.bankName || 'ITALANKA ABRASIVES Account'} ({payment.bankAccountId.accountNumber || ''})
                                 </div>
                             )}
                         </div>
@@ -637,7 +637,7 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                                 Yours Faithfully,
                             </div>
                             <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginBottom: 16, lineHeight: 1.2 }}>
-                                {resolvedCompany?.companyName || 'GLX INDUSTRIES'} - {branchVal}
+                                {resolvedCompany?.companyName || 'ITALANKA ABRASIVES'} - {branchVal}
                             </div>
 
                             {/* Seal + Signature image area */}

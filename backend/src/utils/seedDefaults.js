@@ -147,16 +147,35 @@ export const seedDefaults = async () => {
         await seedSriLankaHolidays();
         await seedPermissions();
 
-        // Ensure default Settings exist with EUR (€)
+        // Ensure default Settings exist with EUR (€) and migrate legacy GLX branding to ITALANKA ABRASIVES
         const existingSettings = await Settings.findOne();
         if (!existingSettings) {
             await Settings.create({
-                companyName: 'GLX INDUSTRIES',
+                companyName: 'ITALANKA ABRASIVES',
+                companyWebsite: 'www.italankaabrasives.com',
+                companyEmail: 'info@italankaabrasives.com',
                 currency: 'EUR',
                 currencySymbol: '€',
                 language: 'en',
                 defaultTaxRate: 22,
             });
+        } else {
+            let needsSave = false;
+            if (!existingSettings.companyName || /glx/i.test(existingSettings.companyName)) {
+                existingSettings.companyName = 'ITALANKA ABRASIVES';
+                needsSave = true;
+            }
+            if (!existingSettings.companyWebsite || /glx/i.test(existingSettings.companyWebsite)) {
+                existingSettings.companyWebsite = 'www.italankaabrasives.com';
+                needsSave = true;
+            }
+            if (existingSettings.companyEmail && /glx/i.test(existingSettings.companyEmail)) {
+                existingSettings.companyEmail = 'info@italankaabrasives.com';
+                needsSave = true;
+            }
+            if (needsSave) {
+                await existingSettings.save();
+            }
         }
 
         // Seed starter catalog, employees, customers & POS stock if database has 0 products

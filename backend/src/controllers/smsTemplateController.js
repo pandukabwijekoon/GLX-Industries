@@ -4,25 +4,25 @@ import SmsTemplate from '../models/SmsTemplate.js';
 const INITIAL_DEFAULT_TEMPLATES = [
     {
         title: 'Work Completed / Vehicle Ready',
-        content: 'Dear {customer_name}, your vehicle work has been completed and is ready for collection at GLX Industries Ja-Ela. Thank you!',
+        content: 'Dear {customer_name}, your vehicle work has been completed and is ready for collection at ITALANKA ABRASIVES Ja-Ela. Thank you!',
         category: 'delivery',
         isDefault: true
     },
     {
         title: 'Payment Reminder',
-        content: 'Dear {customer_name}, this is a gentle reminder regarding the outstanding balance of your account at GLX Industries. Please settle at your earliest convenience. Thank you!',
+        content: 'Dear {customer_name}, this is a gentle reminder regarding the outstanding balance of your account at ITALANKA ABRASIVES. Please settle at your earliest convenience. Thank you!',
         category: 'billing',
         isDefault: true
     },
     {
         title: 'Quotation Follow-Up',
-        content: 'Dear {customer_name}, thank you for requesting a quotation from GLX Industries. Please let us know if you have any questions or require any adjustments.',
+        content: 'Dear {customer_name}, thank you for requesting a quotation from ITALANKA ABRASIVES. Please let us know if you have any questions or require any adjustments.',
         category: 'followup',
         isDefault: true
     },
     {
-        title: 'Thank You for Choosing GLX',
-        content: 'Dear {customer_name}, thank you for choosing GLX Industries for your truck body building and engineering needs. We truly appreciate your valued business!',
+        title: 'Thank You for Choosing ITALANKA ABRASIVES',
+        content: 'Dear {customer_name}, thank you for choosing ITALANKA ABRASIVES for your truck body building and engineering needs. We truly appreciate your valued business!',
         category: 'general',
         isDefault: true
     }

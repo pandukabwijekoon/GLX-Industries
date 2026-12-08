@@ -97,7 +97,7 @@ export default function AddBankAccountButton({ onCreated, className = '', label 
                 <Modal isOpen={isOpen} onClose={close} title="Add New Bank Account" size="md" zIndex="z-[200]">
                     <div className="space-y-3" onKeyDown={handleKeyDown}>
                         <Input label="Bank Name" required value={formData.bankName} onChange={setField('bankName')} placeholder="e.g. Commercial Bank" autoFocus />
-                        <Input label="Account Holder Name" required value={formData.accountName} onChange={setField('accountName')} placeholder="e.g. GLX Truck Body Engineers" />
+                        <Input label="Account Holder Name" required value={formData.accountName} onChange={setField('accountName')} placeholder="e.g. ITALANKA ABRASIVES" />
                         <Input label="Account Number" required value={formData.accountNumber} onChange={setField('accountNumber')} />
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <Input label="Branch Name" value={formData.branchName} onChange={setField('branchName')} />

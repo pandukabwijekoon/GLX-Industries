@@ -113,7 +113,7 @@ export default function BarcodeGeneratorModal({ isOpen, onClose, initialProduct 
                 ctx.font = 'bold 16px Arial';
                 ctx.fillStyle = '#000000';
                 ctx.textAlign = 'center';
-                ctx.fillText(productName || 'GLX Product', canvas.width / 2, yOffset);
+                ctx.fillText(productName || 'ITALANKA ABRASIVES Product', canvas.width / 2, yOffset);
                 yOffset += 30;
             }
 
@@ -164,7 +164,7 @@ export default function BarcodeGeneratorModal({ isOpen, onClose, initialProduct 
                 page-break-inside: avoid;
             ">
                 <div style="font-size: 11px; font-weight: bold; font-family: sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                    ${showName ? (productName || 'GLX Product') : ''}
+                    ${showName ? (productName || 'ITALANKA ABRASIVES Product') : ''}
                 </div>
                 <svg class="barcode-item" data-code="${barcodeValue.trim()}"></svg>
                 ${showPrice ? `<div style="font-size: 12px; font-weight: 900; font-family: sans-serif;">LKR ${(price || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}</div>` : ''}
@@ -175,7 +175,7 @@ export default function BarcodeGeneratorModal({ isOpen, onClose, initialProduct 
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Print Barcode Label Sheet - GLX Industries</title>
+                <title>Print Barcode Label Sheet - ITALANKA ABRASIVES</title>
                 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
                 <style>
                     body {
