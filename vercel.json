@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
-    "glx-backend-api": {
+    "italanka-backend-api": {
       "root": "backend",
       "framework": "express",
       "entrypoint": "src/server.js",
@@ -23,13 +23,13 @@
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "glx-backend-api"
+        "service": "italanka-backend-api"
       }
     },
     {
       "source": "/uploads/(.*)",
       "destination": {
-        "service": "glx-backend-api"
+        "service": "italanka-backend-api"
       }
     },
     {

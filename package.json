@@ -1,7 +1,7 @@
 {
-  "name": "glx-monorepo",
+  "name": "italanka-abrasives-erp",
   "version": "1.0.0",
-  "description": "Root package.json for GLX Industries Unified ERP & Showcase System",
+  "description": "Root package.json for ITALANKA ABRASIVES Unified ERP & POS System",
   "private": true,
   "scripts": {
     "install-backend": "npm install --prefix backend --legacy-peer-deps",
