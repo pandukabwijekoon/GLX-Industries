@@ -177,7 +177,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
         }
     }
     const salesRep        = resolvedSalesRep;
-    const branch          = doc.branch    || 'JA-ELA';
+    const branch          = (doc.branch && !/ja[\s-]*ela/i.test(doc.branch)) ? doc.branch : '';
     const docDate         = doc.date || doc.invoiceDate || doc.createdAt || new Date();
     const printTimestamp  = fmtPrintTs(new Date());
     const editHistoryList = getDocumentEditHistory(doc);
@@ -454,13 +454,13 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4, fontSize: 11, lineHeight: 1.55, color: '#334155' }}>
                         <div>
                             No.14,Negambo Road,<br />
-                            Thudella,Ja-Ela,<br />
+                            Head Office,<br />
                             Sri Lanka.<br />
                             (11350)
                         </div>
                         <div>
                             No.2020/3L,2,Seeduwa Road,<br />
-                            Kotugoda,Ja-Ela.<br />
+                            Manufacturing Plant,<br />
                             Sri Lanka.<br />
                             (11390)
                         </div>
@@ -829,7 +829,7 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                     {lang === 'it' ? 'Distinti Saluti,' : lang === 'si' ? 'ඔබේ විශ්වාසවන්ත,' : lang === 'ta' ? 'உங்கள் உண்மையுள்ள,' : 'Yours Faithfully,'}
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginBottom: 16, lineHeight: 1.2 }}>
-                    {companyInfo?.companyName || 'ITALANKA ABRASIVES'} - {branchVal}
+                    {companyInfo?.companyName || 'ITALANKA ABRASIVES'}{branchVal ? ` - ${branchVal}` : ''}
                 </div>
 
                 {/* Seal + Signature image area */}

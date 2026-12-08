@@ -832,7 +832,7 @@ export const convertProformaToCommercial = asyncHandler(async (req, res) => {
         introducerName: invoice.introducerName || '',
         biller: invoice.biller || req.user._id,
         billerName: invoice.billerName || req.user?.firstName || '',
-        branch: invoice.branch || 'JA-ELA',
+        branch: (invoice.branch && !/ja[\s-]*ela/i.test(invoice.branch)) ? invoice.branch : '',
 
         numberPlateImage: invoice.numberPlateImage || '',
         lorryBodyImage: invoice.lorryBodyImage || '',
@@ -997,7 +997,7 @@ export const convertInvoiceToProforma = asyncHandler(async (req, res) => {
         introducerName: invoice.introducerName || '',
         biller: invoice.biller || req.user._id,
         billerName: invoice.billerName || req.user?.firstName || '',
-        branch: invoice.branch || 'JA-ELA',
+        branch: (invoice.branch && !/ja[\s-]*ela/i.test(invoice.branch)) ? invoice.branch : '',
 
         numberPlateImage: invoice.numberPlateImage || '',
         lorryBodyImage: invoice.lorryBodyImage || '',

@@ -136,8 +136,8 @@ const drawOfficialHeader = (pdfDoc, settings = null, isFullHeightLogo = false) =
 
     pdfDoc.fillColor('#222222').font('Helvetica').fontSize(7.5).lineGap(2);
 
-    pdfDoc.text('No.14, Negambo Road,\nThudella, Ja-Ela,\nSri Lanka.\n(11350)', col1X, colY, { width: 135 });
-    pdfDoc.text('No.2020/3L, 2, Seeduwa Road,\nKotugoda, Ja-Ela.\nSri Lanka.\n(11390)', col2X, colY, { width: 135 });
+    pdfDoc.text('ITALANKA ABRASIVES\nHead Office', col1X, colY, { width: 135 });
+    pdfDoc.text('ITALANKA ABRASIVES\nManufacturing Plant', col2X, colY, { width: 135 });
     const webVal = settings?.companyWebsite || 'www.italankaabrasives.com';
     pdfDoc.text(`Mobile : 071 6666 888\nTel        : 011 740 4446\nEmail   : info@italankaabrasives.com\nWeb     : ${webVal}`, col3X, colY, { width: 160 });
 
@@ -186,7 +186,7 @@ export const generateDocumentPDF = async ({ doc, docType = 'quotation', settings
             const vehicleModel = doc.vehicleModel || '—';
             const jobCaption = doc.jobCaption || '—';
             const salesRep = doc.salesRep || doc.salesRepId?.name || 'Asanka';
-            const branch = doc.branch || 'JA-ELA';
+            const branch = (doc.branch && !/ja[\s-]*ela/i.test(doc.branch)) ? doc.branch : '';
             const rawDate = doc.date || doc.invoiceDate || doc.createdAt || new Date();
             const docDateStr = fmtDate(rawDate);
             const docTimeStr = fmtTime(rawDate);
@@ -364,7 +364,7 @@ export const generateDocumentPDF = async ({ doc, docType = 'quotation', settings
                 // Bottom: Signatures and red print timestamp
                 const bottomY = Math.max(pdfDoc.y + 40, pdfDoc.page.height - 110);
                 pdfDoc.font('Helvetica').fontSize(8.5).fillColor('#000000').text('Yours Faithfully,', 36, bottomY);
-                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000').text(`ITALANKA ABRASIVES - ${branch}`, 36, bottomY + 12);
+                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000').text(branch ? `ITALANKA ABRASIVES - ${branch}` : 'ITALANKA ABRASIVES', 36, bottomY + 12);
 
                 pdfDoc.fillColor('#444444').font('Helvetica').fontSize(10).text('............................................................', 36, bottomY + 40);
                 pdfDoc.fillColor('#000000').font('Helvetica-Bold').fontSize(8).text(`Authorized Signature (${salesRep})`, 36, bottomY + 52);
@@ -517,7 +517,7 @@ export const generatePaymentReceiptPDF = async ({ payment, settings = null }) =>
                 payment.createdBy?.name || 
                 'Cashier Desk';
 
-            const branchVal = payment.branch || 'JA-ELA';
+            const branchVal = (payment.branch && !/ja[\s-]*ela/i.test(payment.branch)) ? payment.branch : '';
 
             // ── 1. Official Header ───────────────────────────────────────────
             drawOfficialHeader(pdfDoc, settings, true);
@@ -697,7 +697,7 @@ export const generatePaymentReceiptPDF = async ({ payment, settings = null }) =>
                 // Bottom: Signatures, red print timestamp, and QR Code
                 const bottomY = Math.max(pdfDoc.y + 14, rY + 14);
                 pdfDoc.font('Helvetica').fontSize(8).fillColor('#334155').text('Yours Faithfully,', 36, bottomY);
-                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#0F172A').text(`ITALANKA ABRASIVES - ${branchVal}`, 36, bottomY + 12);
+                pdfDoc.font('Helvetica-Bold').fontSize(8.5).fillColor('#0F172A').text(branchVal ? `ITALANKA ABRASIVES - ${branchVal}` : 'ITALANKA ABRASIVES', 36, bottomY + 12);
 
                 // Embed official seal image if available - placed safely below company name, centered on dotted line
                 const sealData = settings?.companySeal;

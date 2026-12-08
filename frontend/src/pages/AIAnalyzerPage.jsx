@@ -40,10 +40,10 @@ const PRESET_INSIGHTS = {
         score: 'A',
         summary: 'Operational expenses are well within budget. Petty cash requests have been centralized, reducing overall leakage.',
         anomalies: [
-            'Utility costs for Ja-Ela branch increased by 18% with no corresponding increase in production hours.'
+            'Utility costs for Main Facility increased by 18% with no corresponding increase in production hours.'
         ],
         recommendations: [
-            'Conduct power audit during off-peak hours at Ja-Ela branch.',
+            'Conduct power audit during off-peak hours at Main Facility.',
             'Pre-approve monthly recurring vendor payments to avoid manual cheque writing charges.'
         ]
     },

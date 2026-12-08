@@ -147,7 +147,7 @@ export default function PublicDocumentViewPage() {
     const insuranceCompany = doc.insuranceCompany || '';
     const jobCaption = doc.jobCaption || '';
     const salesRep = doc.salesRep || 'Asanka';
-    const branch = doc.branch || 'JA-ELA';
+    const branch = (doc.branch && !/ja[\s-]*ela/i.test(doc.branch)) ? doc.branch : '';
     const docDate = doc.date || doc.invoiceDate || doc.createdAt || new Date();
 
     const items = doc.items || [];
@@ -274,7 +274,7 @@ export default function PublicDocumentViewPage() {
                                     <Phone size={12} className="shrink-0 text-slate-400" /> 011 740 4446
                                 </a>
                                 <div className="flex items-center gap-1.5 text-slate-500 col-span-2">
-                                    <MapPin size={12} className="shrink-0 text-slate-400" /> Ja-Ela (Thudella &amp; Kotugoda), Sri Lanka
+                                    <MapPin size={12} className="shrink-0 text-slate-400" /> ITALANKA ABRASIVES (PVT) LTD
                                 </div>
                             </div>
                         </div>
@@ -442,7 +442,7 @@ export default function PublicDocumentViewPage() {
                                     <Phone size={12} className="shrink-0 text-slate-400" /> 011 740 4446
                                 </a>
                                 <div className="flex items-center gap-1.5 text-slate-500 col-span-2">
-                                    <MapPin size={12} className="shrink-0 text-slate-400" /> Ja-Ela (Thudella &amp; Kotugoda), Sri Lanka
+                                    <MapPin size={12} className="shrink-0 text-slate-400" /> ITALANKA ABRASIVES (PVT) LTD
                                 </div>
                             </div>
                         </div>

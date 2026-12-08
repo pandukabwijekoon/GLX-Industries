@@ -104,7 +104,7 @@ export default function NormalPayslipModal({
         : (payslip.netSalary !== undefined ? payslip.netSalary : (earn.grossEarnings || 0) - (ded.totalDeductions || 0));
 
     const companyName = comp.name || systemSettings.companyName || 'ITALANKA ABRASIVES';
-    const companyAddress = (comp.address && comp.address.trim()) || (systemSettings.companyAddress && systemSettings.companyAddress.trim()) || 'No.14, Negambo Road, Thudella, Ja-Ela, Sri Lanka';
+    const companyAddress = (comp.address && comp.address.trim()) || (systemSettings.companyAddress && systemSettings.companyAddress.trim()) || 'ITALANKA ABRASIVES (PVT) LTD';
     const companyLogo = comp.logo || systemSettings.companyLogo || COMPANY_LOGO_BASE64;
     const companySeal = comp.seal || systemSettings.companySeal || '';
     const bossName = systemSettings.bossName || 'Olivia Wilson';

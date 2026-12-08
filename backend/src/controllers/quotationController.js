@@ -479,7 +479,7 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
         introducerName: quotation.introducerName || '',
         biller: quotation.biller || undefined,
         billerName: quotation.billerName || '',
-        branch: quotation.branch || 'JA-ELA',
+        branch: (quotation.branch && !/ja[\s-]*ela/i.test(quotation.branch)) ? quotation.branch : '',
 
         numberPlateImage: quotation.numberPlateImage || '',
         lorryBodyImage: quotation.lorryBodyImage || '',

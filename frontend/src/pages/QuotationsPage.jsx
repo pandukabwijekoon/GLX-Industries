@@ -156,7 +156,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
         vehicleModel: '',
         jobCaption: '',
         salesRep: currentSalesPerson,
-        branch: 'JA-ELA',
+        branch: '',
         numberPlateImage: '',
         lorryBodyImage: '',
         photos: [],
@@ -682,7 +682,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                 introducerName: quote.introducerName || '',
                 biller: quote.biller?._id || quote.biller || '',
                 billerName: quote.billerName || '',
-                branch: quote.branch || 'JA-ELA',
+                branch: (quote.branch && !/ja[\s-]*ela/i.test(quote.branch)) ? quote.branch : '',
                 numberPlateImage: quote.numberPlateImage || '',
                 lorryBodyImage: quote.lorryBodyImage || '',
                 photos: Array.isArray(quote.photos) ? quote.photos : [],
@@ -765,7 +765,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                     introducerName: '',
                     biller: '',
                     billerName: '',
-                    branch: 'JA-ELA',
+                    branch: '',
                     numberPlateImage: '',
                     lorryBodyImage: '',
                     photos: [],
@@ -2950,7 +2950,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                     value={convertProjectYard}
                                     onChange={(e) => setConvertProjectYard(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-[#132238] text-gray-900 dark:text-white"
-                                    placeholder="e.g. JA-ELA Workshop / Yard 1"
+                                    placeholder="e.g. Main Workshop / Yard 1"
                                 />
                             </div>
 

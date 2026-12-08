@@ -320,7 +320,7 @@ export default function ProjectsPage() {
                             />
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <Input label="Yard / Worksite" value={yard} onChange={(e) => setYard(e.target.value)} placeholder="e.g. Yard 1 - Ja-Ela" />
+                                <Input label="Yard / Worksite" value={yard} onChange={(e) => setYard(e.target.value)} placeholder="e.g. Main Workshop / Yard 1" />
                                 <Input label={`Estimated Budget / Price (${getActiveCurrCode()})`} type="number" value={quotedPrice} onChange={(e) => setQuotedPrice(e.target.value)} min="0" />
                             </div>
 

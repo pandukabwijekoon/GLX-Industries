@@ -125,7 +125,7 @@ export default function DocumentEditLogModal({ isOpen, onClose, document: doc })
                                 {doc.vehicleNo || 'N/A'}
                             </div>
                             <div className="text-gray-500 mt-0.5 text-[11px]">
-                                Branch: <span className="font-semibold text-gray-700">{doc.branch || 'JA-ELA'}</span>
+                                Branch: <span className="font-semibold text-gray-700">{doc.branch && !/ja[\s-]*ela/i.test(doc.branch) ? doc.branch : 'Main Branch'}</span>
                             </div>
                         </div>
                     </div>

@@ -982,8 +982,8 @@ export default function InvoiceDetailPage() {
                                         className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none focus:border-slate-900"
                                     >
                                         <option value="">-- Select Yard Location --</option>
-                                        <option value="Ja-Ela Yard 1">Ja-Ela Yard 1</option>
-                                        <option value="Ja-Ela Yard 2">Ja-Ela Yard 2</option>
+                                        <option value="Main Yard 1">Main Yard 1</option>
+                                        <option value="Main Yard 2">Main Yard 2</option>
                                         <option value="Ekala Yard">Ekala Yard</option>
                                         <option value="Main Yard">Main Yard</option>
                                     </select>

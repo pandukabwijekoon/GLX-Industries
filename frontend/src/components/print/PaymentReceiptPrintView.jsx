@@ -210,7 +210,7 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
         resolvedCompany?.bossName || 
         'Managing Director';
 
-    const branchVal = payment.branch || 'JA-ELA';
+    const branchVal = (payment.branch && !/ja[\s-]*ela/i.test(payment.branch)) ? payment.branch : '';
     const printTimestamp = fmtPrintTs();
 
     const qrString = typeof window !== 'undefined' 
@@ -390,13 +390,13 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, fontSize: 11, lineHeight: 1.55, color: '#334155' }}>
                                                 <div>
                                                     No.14, Negambo Road,<br />
-                                                    Thudella, Ja-Ela,<br />
+                                                    Head Office,<br />
                                                     Sri Lanka.<br />
                                                     (11350)
                                                 </div>
                                                 <div>
                                                     No.2020/3L, 2, Seeduwa Road,<br />
-                                                    Kotugoda, Ja-Ela.<br />
+                                                    Manufacturing Plant,<br />
                                                     Sri Lanka.<br />
                                                     (11390)
                                                 </div>
@@ -637,7 +637,7 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
                                 Yours Faithfully,
                             </div>
                             <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginBottom: 16, lineHeight: 1.2 }}>
-                                {resolvedCompany?.companyName || 'ITALANKA ABRASIVES'} - {branchVal}
+                                {resolvedCompany?.companyName || 'ITALANKA ABRASIVES'}{branchVal ? ` - ${branchVal}` : ''}
                             </div>
 
                             {/* Seal + Signature image area */}

@@ -173,7 +173,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     // Left Column Address
     const leftText = [
         'No.14, Negambo Road,',
-        'Thudella, Ja-Ela,',
+        'Head Office,',
         'Sri Lanka.',
         '(11350)'
     ].join('\n');
@@ -195,7 +195,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFontSize(7);
     const centerText = [
         'No.2020/3L, 2, Seeduwa Road,',
-        'Kotugoda, Ja-Ela.',
+        'Manufacturing Plant.',
         'Sri Lanka.',
         '(11390)'
     ].join('\n');
@@ -281,7 +281,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFont('helvetica', 'bold');
     doc.text("Branch:", 130, 57);
     doc.setFont('helvetica', 'normal');
-    doc.text(docData.branch || 'JA-ELA', 142, 57);
+    if (docData.branch && !/ja[\s-]*ela/i.test(docData.branch)) doc.text(docData.branch, 142, 57);
     
     doc.setFont('helvetica', 'bold');
     doc.text("Date:", 130, 62);
@@ -389,7 +389,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
         doc.setFontSize(7.5);
         const bankDetails = [
             'Account Name: ITALANKA ABRASIVES',
-            'Bank: Nations Trust Bank, Ja-Ela Branch',
+            'Bank: Nations Trust Bank, Main Branch',
             'Account No: 100600002717',
             'Terms: 70% Advance with Order, balance on Completion.'
         ].join('\n');
@@ -413,7 +413,7 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(0, 0, 0);
-    doc.text('ITALANKA ABRASIVES - JA ELA', 10, bottomY + 26);
+    doc.text('ITALANKA ABRASIVES', 10, bottomY + 26);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.text('Authorized Signature', 10, bottomY + 29.5);
@@ -556,7 +556,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.text('ITALANKA ABRASIVES', pageWidth / 2, 14, { align: 'center' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(80);
     doc.text('ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE', pageWidth / 2, 19, { align: 'center' });
-    doc.text('No.2020/3L, 2, Seeduwa Road, Kotugoda, Ja-Ela. Sri Lanka. (11390)', pageWidth / 2, 23, { align: 'center' });
+    doc.text('ITALANKA ABRASIVES (PVT) LTD', pageWidth / 2, 23, { align: 'center' });
     doc.setFontSize(7.5); doc.setTextColor(0);
     doc.text(`Mobile: 071 6666 888  |  Tel: 011 740 4446  |  Email: info@italankaabrasives.com  |  Web: www.italankaabrasives.com`, pageWidth / 2, 27, { align: 'center' });
 
@@ -576,7 +576,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.text(`Date: ${fmtDate(docDate)}`, pageWidth - 10, 44, { align: 'right' });
     doc.text(`Customer: ${customerName}`, 10, 49);
     if (docData.vehicleNo) doc.text(`Vehicle No: ${docData.vehicleNo}`, pageWidth - 10, 49, { align: 'right' });
-    doc.text(`Sales Rep: ${docData.salesRep || 'Asanka'}  |  Branch: ${docData.branch || 'JA-ELA'}`, 10, 54);
+    doc.text(`Sales Rep: ${docData.salesRep || 'Asanka'}  |  ${docData.branch && !/ja[\s-]*ela/i.test(docData.branch) ? `Branch: ${docData.branch}` : 'ITALANKA ABRASIVES'}`, 10, 54);
 
     // Divider
     doc.setDrawColor(210); doc.setLineWidth(0.2);
@@ -633,7 +633,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
         doc.text('Payment & Bank Details:', 10, finalY + 5);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-        doc.text('Account Name: ITALANKA ABRASIVES\nBank: Nations Trust Bank, Ja-Ela Branch\nAccount No: 100600002717\nTerms: 70% Advance with Order, balance on Completion.', 10, finalY + 9);
+        doc.text('Account Name: ITALANKA ABRASIVES\nBank: Nations Trust Bank, Main Branch\nAccount No: 100600002717\nTerms: 70% Advance with Order, balance on Completion.', 10, finalY + 9);
     }
 
     const bottomY = doc.internal.pageSize.height - 40;
@@ -642,7 +642,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.setDrawColor(0); doc.setLineWidth(0.4);
     doc.line(10, bottomY + 22, 75, bottomY + 22);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(0);
-    doc.text('ITALANKA ABRASIVES - JA ELA', 10, bottomY + 26);
+    doc.text('ITALANKA ABRASIVES', 10, bottomY + 26);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
     doc.text('Authorized Signature', 10, bottomY + 29.5);
     doc.setDrawColor(210); doc.setLineWidth(0.2);

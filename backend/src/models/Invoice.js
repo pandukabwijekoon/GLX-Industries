@@ -92,7 +92,7 @@ const invoiceSchema = new mongoose.Schema({
     introducerName: { type: String, default: '' },
     biller: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     billerName: { type: String, default: '' },
-    branch: { type: String, default: 'JA-ELA' },
+    branch: { type: String, default: '' },
 
     // Photo Attachments (Number Plate photo & Lorry Body photo & Damage Inspection photos)
     numberPlateImage: { type: String, default: '' },
