@@ -449,25 +449,18 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
                         ITALANKA ABRASIVES
                     </div>
                     <div style={{ fontSize: 9.5, fontWeight: 500, letterSpacing: 0.6, color: '#475569', marginBottom: 5 }}>
-                        ALUMINIUM , STEEL &amp; FREEZER BOX MANUFACTURE
+                        Tecnologia abrasiva al servizio della perfezione
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4, fontSize: 11, lineHeight: 1.55, color: '#334155' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 12, fontSize: 11, lineHeight: 1.55, color: '#334155' }}>
                         <div>
-                            No.14,Negambo Road,<br />
-                            Head Office,<br />
-                            Sri Lanka.<br />
-                            (11350)
-                        </div>
-                        <div>
-                            No.2020/3L,2,Seeduwa Road,<br />
-                            Manufacturing Plant,<br />
-                            Sri Lanka.<br />
-                            (11390)
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>ABRASIVI LOMBARDA SRLS</div>
+                            Via Caravaggio 31,<br />
+                            20851 Lissone (MB),<br />
+                            Italy
                         </div>
                         <div style={{ fontSize: 11, lineHeight: 1.6 }}>
-                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Mobile</span> : 071 6666 888</div>
-                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Tel</span> : 011 740 4446</div>
-                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Email</span> : info@italankaabrasives.com</div>
+                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Tel.</span> : {companyInfo?.companyPhone || '+39 331 999 1293'}</div>
+                            <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Email</span> : {companyInfo?.companyEmail || 'info@italankaabrasives.com'}</div>
                             <div><span style={{ display: 'inline-block', width: 48, fontWeight: 500, color: '#475569' }}>Web</span> : {companyInfo?.companyWebsite || 'www.italankaabrasives.com'}</div>
                         </div>
                     </div>

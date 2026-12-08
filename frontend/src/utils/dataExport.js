@@ -170,46 +170,34 @@ export const exportDocumentToPDF = async (docData, documentType = 'invoice') => 
     doc.setFontSize(7);
     doc.setTextColor(80, 80, 80);
     
-    // Left Column Address
+    // Left Column Italy Address
     const leftText = [
-        'No.14, Negambo Road,',
-        'Head Office,',
-        'Sri Lanka.',
-        '(11350)'
+        'ABRASIVI LOMBARDA SRLS',
+        'Via Caravaggio 31,',
+        '20851 Lissone (MB),',
+        'Italy'
     ].join('\n');
     doc.text(leftText, 32, 16.5, { lineHeight: 1.3 });
-    
-    // Center Column Address
+
+    // Center Column Title
     doc.setFont('times', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(0, 0, 0);
-    doc.text("ITALANKA ABRASIVES", 95, 12);
-    doc.text("ENGINEERS", 95, 15.5);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5);
+    doc.text("ITALANKA ABRASIVES", 95, 13);
+
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(5.5);
     doc.setTextColor(100, 100, 100);
-    doc.text("ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE", 95, 19.2);
-    
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    const centerText = [
-        'No.2020/3L, 2, Seeduwa Road,',
-        'Manufacturing Plant.',
-        'Sri Lanka.',
-        '(11390)'
-    ].join('\n');
-    doc.text(centerText, 95, 23, { lineHeight: 1.3 });
-    
+    doc.text("Tecnologia abrasiva al servizio della perfezione", 95, 17.5);
+
     // Right Column Contacts
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.setTextColor(0, 0, 0);
     const rightText = [
-        'Mobile : 071 6666 888',
-        'Tel      : 011 740 4446',
-        'Email  : info@italankaabrasives.com',
-        'Web    : www.italankaabrasives.com'
+        'Tel.   : +39 331 999 1293',
+        'Email : info@italankaabrasives.com',
+        'Web   : www.italankaabrasives.com'
     ].join('\n');
     doc.text(rightText, 152, 12, { lineHeight: 1.4 });
     
@@ -558,7 +546,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.text('ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE', pageWidth / 2, 19, { align: 'center' });
     doc.text('ITALANKA ABRASIVES (PVT) LTD', pageWidth / 2, 23, { align: 'center' });
     doc.setFontSize(7.5); doc.setTextColor(0);
-    doc.text(`Mobile: 071 6666 888  |  Tel: 011 740 4446  |  Email: info@italankaabrasives.com  |  Web: www.italankaabrasives.com`, pageWidth / 2, 27, { align: 'center' });
+    doc.text(`ABRASIVI LOMBARDA SRLS  |  Via Caravaggio 31, 20851 Lissone (MB), Italy  |  Tel.: ${ITALY_PHONE}  |  info@italankaabrasives.com`, pageWidth / 2, 27, { align: 'center' });
 
     // Divider
     doc.setDrawColor(180); doc.setLineWidth(0.4);

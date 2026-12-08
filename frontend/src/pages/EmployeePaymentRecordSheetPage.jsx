@@ -2327,11 +2327,11 @@ export default function EmployeePaymentRecordSheetPage() {
                                     {systemSettings.companyName || 'ITALANKA ABRASIVES'}
                                 </h1>
                                 <p className="text-[9px] font-semibold text-gray-700 tracking-wide uppercase mt-0.5">
-                                    {systemSettings.companyAddress || 'High-Quality Manufacturing & Vehicle Body Engineering'}
+                                    {systemSettings.companyAddress || 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy'}
                                 </p>
                             </div>
                             <div className="text-right text-[8.5px] font-mono text-gray-800 space-y-0.5">
-                                <p>Tel: {systemSettings.companyPhone || '+94 11 234 5678'}</p>
+                                <p>Tel: {systemSettings.companyPhone || '+39 331 999 1293'}</p>
                                 <p>Email: {systemSettings.companyEmail || 'info@italankaabrasives.com'}</p>
                             </div>
                         </div>

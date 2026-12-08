@@ -126,20 +126,21 @@ const drawOfficialHeader = (pdfDoc, settings = null, isFullHeightLogo = false) =
     pdfDoc.fillColor('#000000').font('Helvetica-Bold').fontSize(14.5)
         .text('ITALANKA ABRASIVES', textX, 24, { characterSpacing: 0.3 });
     pdfDoc.fillColor('#333333').font('Helvetica-Bold').fontSize(8)
-        .text('ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE', textX, 42, { characterSpacing: 0.5 });
+        .text('Tecnologia abrasiva al servizio della perfezione', textX, 42, { characterSpacing: 0.5 });
 
-    // 3. 3-Column Address Block
+    // 3. 2-Column Italy Address & Contact Block
     const colY = 56;
     const col1X = textX;
-    const col2X = isFullHeightLogo ? 252 : 248;
-    const col3X = isFullHeightLogo ? 400 : 398;
+    const col2X = isFullHeightLogo ? 360 : 355;
 
+    pdfDoc.fillColor('#222222').font('Helvetica-Bold').fontSize(8).text('ABRASIVI LOMBARDA SRLS', col1X, colY, { width: 210 });
     pdfDoc.fillColor('#222222').font('Helvetica').fontSize(7.5).lineGap(2);
+    pdfDoc.text('Via Caravaggio 31,\n20851 Lissone (MB),\nItaly', col1X, colY + 11, { width: 210 });
 
-    pdfDoc.text('ITALANKA ABRASIVES\nHead Office', col1X, colY, { width: 135 });
-    pdfDoc.text('ITALANKA ABRASIVES\nManufacturing Plant', col2X, colY, { width: 135 });
+    const phoneVal = settings?.companyPhone || '+39 331 999 1293';
+    const emailVal = settings?.companyEmail || 'info@italankaabrasives.com';
     const webVal = settings?.companyWebsite || 'www.italankaabrasives.com';
-    pdfDoc.text(`Mobile : 071 6666 888\nTel        : 011 740 4446\nEmail   : info@italankaabrasives.com\nWeb     : ${webVal}`, col3X, colY, { width: 160 });
+    pdfDoc.text(`Tel.    : ${phoneVal}\nEmail : ${emailVal}\nWeb   : ${webVal}`, col2X, colY, { width: 195 });
 
     pdfDoc.lineGap(0);
 

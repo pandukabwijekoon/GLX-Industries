@@ -152,6 +152,8 @@ export const seedDefaults = async () => {
         if (!existingSettings) {
             await Settings.create({
                 companyName: 'ITALANKA ABRASIVES',
+                companyAddress: 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy',
+                companyPhone: '+39 331 999 1293',
                 companyWebsite: 'www.italankaabrasives.com',
                 companyEmail: 'info@italankaabrasives.com',
                 currency: 'EUR',
@@ -171,6 +173,14 @@ export const seedDefaults = async () => {
             }
             if (existingSettings.companyEmail && /glx/i.test(existingSettings.companyEmail)) {
                 existingSettings.companyEmail = 'info@italankaabrasives.com';
+                needsSave = true;
+            }
+            if (!existingSettings.companyAddress || /ja[\s-]*ela|negambo|negoda|seeduwa|weliweriya|sri lanka|colombo/i.test(existingSettings.companyAddress)) {
+                existingSettings.companyAddress = 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy';
+                needsSave = true;
+            }
+            if (!existingSettings.companyPhone || /071\s*6666|011\s*740|0777\s*140|\+94/i.test(existingSettings.companyPhone)) {
+                existingSettings.companyPhone = '+39 331 999 1293';
                 needsSave = true;
             }
             if (needsSave) {

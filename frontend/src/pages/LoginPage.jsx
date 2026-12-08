@@ -113,7 +113,7 @@ export default function LoginPage() {
                             <span className="flex-1 h-full bg-[#C81D25]" />
                         </span>
                         <span className="text-xs font-medium tracking-wide text-zinc-200 italic">
-                            Technologia abrasiva al servizio della perfezione
+                            Tecnologia abrasiva al servizio della perfezione
                         </span>
                     </div>
 
@@ -183,7 +183,7 @@ export default function LoginPage() {
                             ITALANKA ABRASIVES
                         </h2>
                         <p className="text-xs font-medium text-zinc-500 italic">
-                            Technologia abrasiva al servizio della perfezione
+                            Tecnologia abrasiva al servizio della perfezione
                         </p>
                     </div>
 

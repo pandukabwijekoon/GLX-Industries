@@ -325,7 +325,7 @@ export default function SettingsPage() {
                             <Building2 size={18} className="text-emerald-500" />
                         </div>
                         <p className="text-xs font-bold text-gray-800 dark:text-white uppercase">ITALANKA ABRASIVES</p>
-                        <p className="text-[10px] text-gray-400 dark:text-slate-400 mt-0.5">(PVT) LTD · Technologia abrasiva al servizio della perfezione</p>
+                        <p className="text-[10px] text-gray-400 dark:text-slate-400 mt-0.5">(PVT) LTD · Tecnologia abrasiva al servizio della perfezione</p>
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-slate-800">
                             <p className="text-[10px] text-gray-400 dark:text-slate-500">v1.0.0 · ERP Platform</p>
                         </div>
@@ -516,7 +516,7 @@ export default function SettingsPage() {
                                         <StyledInput
                                             label="Company Phone Number"
                                             icon={Phone}
-                                            placeholder="0777 140 680"
+                                            placeholder="+39 331 999 1293"
                                             error={errors.companyPhone?.message}
                                             registration={register('companyPhone')}
                                         />
@@ -536,7 +536,7 @@ export default function SettingsPage() {
                                                 <MapPin size={15} className="absolute left-3 top-3 text-gray-400 dark:text-slate-500 group-focus-within:text-emerald-500 transition-colors pointer-events-none" />
                                                 <textarea
                                                     rows={3}
-                                                    placeholder="No. 123, Negoda Road, Weliweriya, Sri Lanka"
+                                                    placeholder="ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy"
                                                     {...register('companyAddress')}
                                                     className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-sm text-gray-800 dark:text-white placeholder-gray-300 dark:placeholder-slate-500 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 resize-none"
                                                 />

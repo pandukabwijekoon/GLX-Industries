@@ -34,7 +34,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
     const { data: settingsData } = useSettings({ enabled: !!isLoggedIn });
     const systemSettings = settingsData?.data || {};
     const companyName = systemSettings.companyName || 'ITALANKA ABRASIVES';
-    const companyAddress = (systemSettings.companyAddress && systemSettings.companyAddress.trim()) || 'ITALANKA ABRASIVES (PVT) LTD';
+    const companyAddress = (systemSettings.companyAddress && systemSettings.companyAddress.trim()) || 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy';
     const companyLogo = systemSettings.companyLogo || COMPANY_LOGO_BASE64;
     const companySeal = systemSettings.companySeal || '';
     const bossName = systemSettings.bossName || 'Olivia Wilson';
@@ -420,7 +420,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                         {systemSettings.companyLogo && (
                                             <img src={systemSettings.companyLogo} alt="Logo" className="h-10 mb-1 object-contain" />
                                         )}
-                                        <h1 className="text-2xl font-black text-gray-900 tracking-tight">{systemSettings.companyName || 'ITALANKA ABRASIVES (PVT) LTD'}</h1>
+                                        <h1 className="text-2xl font-black text-gray-900 tracking-tight">{systemSettings.companyName || 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy'}</h1>
                                         <p className="text-xs font-semibold text-gray-600">No. 124, Heavy Industrial Zone, Sri Lanka · Reg No: PV-98741</p>
                                         <p className="text-xs text-gray-500 font-medium mt-1">Official Corporate Salary Statement</p>
                                     </>
@@ -577,7 +577,7 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                     </div>
                                     <div className="border-t border-gray-400 w-48 mt-1"></div>
                                     <p className="text-[11px] font-bold text-gray-900 mt-0.5">Authorized Person</p>
-                                    <p className="text-[10px] text-gray-500">{systemSettings.companyName || 'ITALANKA ABRASIVES (PVT) LTD'}</p>
+                                    <p className="text-[10px] text-gray-500">{systemSettings.companyName || 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy'}</p>
                                 </div>
                             )}
                         </div>

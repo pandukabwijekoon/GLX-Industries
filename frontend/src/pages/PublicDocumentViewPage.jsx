@@ -267,14 +267,11 @@ export default function PublicDocumentViewPage() {
                             </div>
                             
                             <div className="pt-2.5 text-[11px] text-slate-600 grid grid-cols-2 gap-2">
-                                <a href="tel:0716666888" className="flex items-center gap-1.5 text-blue-600 font-medium">
-                                    <Phone size={12} className="shrink-0 text-slate-400" /> 071 6666 888
-                                </a>
-                                <a href="tel:0117404446" className="flex items-center gap-1.5 text-blue-600 font-medium">
-                                    <Phone size={12} className="shrink-0 text-slate-400" /> 011 740 4446
+                                <a href="tel:+393319991293" className="flex items-center gap-1.5 text-blue-600 font-medium">
+                                    <Phone size={12} className="shrink-0 text-slate-400" /> +39 331 999 1293
                                 </a>
                                 <div className="flex items-center gap-1.5 text-slate-500 col-span-2">
-                                    <MapPin size={12} className="shrink-0 text-slate-400" /> ITALANKA ABRASIVES (PVT) LTD
+                                    <MapPin size={12} className="shrink-0 text-slate-400" /> ABRASIVI LOMBARDA SRLS — Via Caravaggio 31, 20851 Lissone (MB), Italy
                                 </div>
                             </div>
                         </div>
@@ -435,14 +432,11 @@ export default function PublicDocumentViewPage() {
                             </div>
                             
                             <div className="pt-2.5 text-[11px] text-slate-600 grid grid-cols-2 gap-2">
-                                <a href="tel:0716666888" className="flex items-center gap-1.5 text-blue-600 font-medium">
-                                    <Phone size={12} className="shrink-0 text-slate-400" /> 071 6666 888
-                                </a>
-                                <a href="tel:0117404446" className="flex items-center gap-1.5 text-blue-600 font-medium">
-                                    <Phone size={12} className="shrink-0 text-slate-400" /> 011 740 4446
+                                <a href="tel:+393319991293" className="flex items-center gap-1.5 text-blue-600 font-medium">
+                                    <Phone size={12} className="shrink-0 text-slate-400" /> +39 331 999 1293
                                 </a>
                                 <div className="flex items-center gap-1.5 text-slate-500 col-span-2">
-                                    <MapPin size={12} className="shrink-0 text-slate-400" /> ITALANKA ABRASIVES (PVT) LTD
+                                    <MapPin size={12} className="shrink-0 text-slate-400" /> ABRASIVI LOMBARDA SRLS — Via Caravaggio 31, 20851 Lissone (MB), Italy
                                 </div>
                             </div>
                         </div>

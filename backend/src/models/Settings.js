@@ -6,8 +6,8 @@ const settingsSchema = new mongoose.Schema({
         required: false,
         default: 'ITALANKA ABRASIVES'
     },
-    companyAddress: String,
-    companyPhone: String,
+    companyAddress: { type: String, default: 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy' },
+    companyPhone: { type: String, default: '+39 331 999 1293' },
     companyEmail: String,
     companyWebsite: {
         type: String,

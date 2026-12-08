@@ -51,7 +51,7 @@ export default function NetProfitReportPage() {
         
         doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
-        doc.text(settings?.companyAddress || 'Colombo, Sri Lanka', 14, 25);
+        doc.text(settings?.companyAddress || 'ABRASIVI LOMBARDA SRLS, Via Caravaggio 31, 20851 Lissone (MB), Italy', 14, 25);
         
         const contactInfo = [
             settings?.companyPhone ? `Tel: ${settings.companyPhone}` : '',
