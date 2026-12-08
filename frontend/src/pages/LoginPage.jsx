@@ -58,9 +58,14 @@ export default function LoginPage() {
     ];
 
     return (
-        <div className="min-h-screen bg-[#F6F5F2] flex relative overflow-hidden selection:bg-[#B91C1C]/15 selection:text-[#991B1B]">
-            {/* Top-right Language & Currency Switcher */}
-            <div className="absolute top-5 right-5 z-30">
+        <div className="min-h-screen bg-[#F6F5F2] flex flex-col lg:flex-row relative overflow-x-hidden selection:bg-[#B91C1C]/15 selection:text-[#991B1B]">
+            {/* Desktop Top-right Language & Currency Switcher */}
+            <div className="hidden lg:block lg:absolute lg:top-5 lg:right-5 z-30">
+                <LocaleCurrencySwitcher />
+            </div>
+
+            {/* Mobile Top Bar for Language & Currency Switcher (prevents any overlap) */}
+            <div className="lg:hidden w-full flex items-center justify-end px-4 pt-4 pb-2 bg-[#F8F7F5] z-30">
                 <LocaleCurrencySwitcher />
             </div>
 
@@ -167,11 +172,11 @@ export default function LoginPage() {
             </div>
 
             {/* Right Executive Sign-In Panel */}
-            <div className="w-full lg:w-[48%] xl:w-[46%] flex items-center justify-center p-6 sm:p-10 lg:p-12 z-10 bg-[#F8F7F5]">
-                <div className="w-full max-w-[440px] space-y-6">
+            <div className="w-full flex-1 lg:w-[48%] xl:w-[46%] flex items-center justify-center px-5 pb-10 pt-3 sm:p-10 lg:p-12 z-10 bg-[#F8F7F5]">
+                <div className="w-full max-w-[440px] space-y-5">
                     {/* Mobile Brand Header */}
-                    <div className="text-center lg:hidden space-y-2 pt-10">
-                        <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-xl mb-1 border border-zinc-200 p-1.5 overflow-hidden">
+                    <div className="text-center lg:hidden space-y-2 pt-2">
+                        <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl mb-1 border border-zinc-200 shadow-xs p-1.5 overflow-hidden">
                             <img src={logo} className="w-full h-full object-contain" alt="ITALANKA ABRASIVES Logo" />
                         </div>
                         <h2 className="text-xl font-black tracking-[0.14em] text-zinc-900">
@@ -191,10 +196,10 @@ export default function LoginPage() {
                             <div className="flex-1 bg-[#C81D25]" />
                         </div>
 
-                        <div className="p-7 sm:p-9">
+                        <div className="p-6 sm:p-9">
                             {/* Brand Emblem + Title */}
-                            <div className="flex items-center gap-4 mb-7 pb-6 border-b border-zinc-100">
-                                <div className="w-16 h-16 rounded-xl bg-white border border-zinc-200 p-1.5 flex items-center justify-center flex-shrink-0">
+                            <div className="flex items-center gap-4 mb-6 pb-5 border-b border-zinc-100">
+                                <div className="hidden lg:flex w-16 h-16 rounded-xl bg-white border border-zinc-200 p-1.5 items-center justify-center flex-shrink-0">
                                     <img
                                         src={logo}
                                         className="w-full h-full object-contain"
@@ -274,7 +279,7 @@ export default function LoginPage() {
                                     variant="primary"
                                     fullWidth
                                     loading={loginMutation.isPending}
-                                    className="bg-[#141416] hover:bg-[#B91C1C] text-white font-bold py-3.5 rounded-xl shadow-sm hover:shadow-md active:scale-[0.99] transition-all duration-200 mt-2 text-sm tracking-wide flex items-center justify-center gap-2 border-0"
+                                    className="!bg-[#141416] hover:!bg-[#B91C1C] !text-white font-bold py-3.5 rounded-xl shadow-sm hover:shadow-md active:scale-[0.99] transition-all duration-200 mt-2 text-sm tracking-wide flex items-center justify-center gap-2 !border-0"
                                 >
                                     <span>
                                         {loginMutation.isPending
