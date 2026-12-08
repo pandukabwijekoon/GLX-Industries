@@ -273,18 +273,6 @@ export const deliverProject = asyncHandler(async (req, res) => {
         req
     });
 
-    try {
-        const Customer = mongoose.model('Customer');
-        const customer = await Customer.findById(project.customer);
-        if (customer && customer.phone && req.body.sendSms === true) {
-            const { sendProjectDeliveredSms } = await import('../services/smsService.js');
-            const targetPhone = req.body.recipientPhone || customer.phone;
-            sendProjectDeliveredSms(project, targetPhone).catch(e => console.warn('SMS alert error:', e.message));
-        }
-    } catch (smsErr) {
-        console.warn('Could not dispatch project delivery SMS:', smsErr.message);
-    }
-
     res.json({ success: true, message: 'Project delivered successfully', data: updated });
 });
 

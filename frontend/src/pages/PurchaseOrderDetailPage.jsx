@@ -10,7 +10,6 @@ import Badge from '../components/ui/Badge';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import GrnModal from '../features/purchaseOrders/GrnModal';
 import QaApprovalModal from '../features/purchaseOrders/QaApprovalModal';
-import SendGrnSmsModal from '../features/purchaseOrders/SendGrnSmsModal';
 import { usePurchaseOrder, useChangePoStatus, useApproveGrnQA } from '../features/purchaseOrders/usePurchaseOrders';
 import { useAuthStore } from '../store/authStore';
 import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
@@ -29,7 +28,6 @@ export default function PurchaseOrderDetailPage() {
     const [reason, setReason] = useState('');
     const [isGrnOpen, setIsGrnOpen] = useState(false);
     const [selectedGrnToApprove, setSelectedGrnToApprove] = useState(null);
-    const [selectedGrnToSendSms, setSelectedGrnToSendSms] = useState(null);
 
     const { data, isLoading } = usePurchaseOrder(id);
     const changeStatus = useChangePoStatus();
@@ -225,11 +223,6 @@ export default function PurchaseOrderDetailPage() {
                                         ) : (
                                             <div className="flex items-center gap-2">
                                                  <Badge variant="success">Approved</Badge>
-                                                 {canApprove && (
-                                                     <Button size="xs" variant="outline" onClick={() => setSelectedGrnToSendSms(g)}>
-                                                         Send SMS
-                                                     </Button>
-                                                 )}
                                              </div>
                                         )}
                                     </div>
@@ -271,7 +264,6 @@ export default function PurchaseOrderDetailPage() {
 
             <QaApprovalModal isOpen={!!selectedGrnToApprove} onClose={() => setSelectedGrnToApprove(null)} grn={selectedGrnToApprove} supplier={po?.supplierId} />
 
-            <SendGrnSmsModal isOpen={!!selectedGrnToSendSms} onClose={() => setSelectedGrnToSendSms(null)} grn={selectedGrnToSendSms} supplier={po?.supplierId} />
 
             <ConfirmDialog
                 isOpen={!!action}

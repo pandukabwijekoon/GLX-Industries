@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { backupDocumentAsPdf, sendPublicDocumentSms, sendDocumentUpdateSms } from '../services/smsService.js';
 import asyncHandler from 'express-async-handler';
 import Quotation from '../models/Quotation.js';
 import { createAuditLog } from '../utils/auditLogger.js';
@@ -67,27 +66,6 @@ export const createQuotation = asyncHandler(async (req, res) => {
         description: `Generated quotation ${quotation.quoteNumber}`,
         req
     });
-
-    // Send SMS with public document link only if explicitly requested/confirmed
-    const targetPhone = req.body.recipientPhone || quotation.customerPhone || req.body.customerPhone;
-    if (targetPhone && req.body.sendSms === true) {
-        let hostOrigin = 'http://localhost:5173';
-        if (req.headers.origin) {
-            hostOrigin = req.headers.origin;
-        } else if (req.headers.referer) {
-            try {
-                hostOrigin = new URL(req.headers.referer).origin;
-            } catch {
-                hostOrigin = req.headers.referer;
-            }
-        } else if (process.env.FRONTEND_URL) {
-            hostOrigin = process.env.FRONTEND_URL.split(',')[0].trim();
-        }
-
-        sendPublicDocumentSms(quotation, targetPhone, quotation.documentType || 'quotation', hostOrigin, req.body.customMessage)
-            .then(() => console.log(`[Quotation Confirmed SMS] Dispatched successfully to ${targetPhone}`))
-            .catch(err => console.error('[Quotation SMS Dispatch Error]:', err.message));
-    }
 
     res.status(201).json({ success: true, data: quotation });
 });
@@ -336,27 +314,6 @@ export const updateQuotation = asyncHandler(async (req, res) => {
         description: `Updated quotation ${quotation.quoteNumber}`,
         req
     });
-
-    // Send SMS to customer with public view link upon update only if explicitly approved
-    if (req.body.sendSms === true && (req.body.recipientPhone || quotation.customerPhone)) {
-        let hostOrigin = 'http://localhost:5173';
-        if (req.headers.origin) {
-            hostOrigin = req.headers.origin;
-        } else if (req.headers.referer) {
-            try {
-                hostOrigin = new URL(req.headers.referer).origin;
-            } catch {
-                hostOrigin = req.headers.referer;
-            }
-        } else if (process.env.FRONTEND_URL) {
-            hostOrigin = process.env.FRONTEND_URL.split(',')[0].trim();
-        }
-
-        const targetPhone = req.body.recipientPhone || quotation.customerPhone;
-        sendPublicDocumentSms(quotation, targetPhone, quotation.documentType || 'quotation', hostOrigin, req.body.customMessage)
-            .then(() => console.log(`[Quotation/Estimate Confirmed Update SMS] Dispatched to ${targetPhone}`))
-            .catch(err => console.error('[Quotation/Estimate Update SMS Error]:', err.message));
-    }
 
     const populated = await Quotation.findById(quotation._id)
         .populate('customerId', 'displayName companyName primaryContact billingAddress introducer introducerName')
@@ -628,16 +585,6 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
                 await bankAccount.save();
             }
         }
-
-        // Dispatch Advance Payment Receipt SMS
-        let hostOrigin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
-        if (!hostOrigin || hostOrigin.includes('localhost:5000') || hostOrigin.includes(':5000')) {
-            hostOrigin = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',')[0].trim() : 'https://manage.glxgroup.lk';
-        }
-        if (hostOrigin.includes(',')) hostOrigin = hostOrigin.split(',')[0].trim();
-        import('../services/smsService.js').then(({ sendPaymentReceiptSms }) => {
-            sendPaymentReceiptSms(payment, hostOrigin).catch(() => {});
-        }).catch(() => {});
     }
 
     if (invoice.invoiceType !== 'proforma') {
@@ -781,16 +728,6 @@ export const convertQuotationToProject = asyncHandler(async (req, res) => {
                 await bankAccount.save();
             }
         }
-
-        // Dispatch Advance Payment Receipt SMS
-        let hostOrigin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
-        if (!hostOrigin || hostOrigin.includes('localhost:5000') || hostOrigin.includes(':5000')) {
-            hostOrigin = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',')[0].trim() : 'https://manage.glxgroup.lk';
-        }
-        if (hostOrigin.includes(',')) hostOrigin = hostOrigin.split(',')[0].trim();
-        import('../services/smsService.js').then(({ sendPaymentReceiptSms }) => {
-            sendPaymentReceiptSms(payment, hostOrigin).catch(() => {});
-        }).catch(() => {});
     }
 
     await Quotation.updateOne(

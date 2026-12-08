@@ -12,8 +12,6 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
     const approveMutation = useApproveGrnQA();
     const [items, setItems] = useState([]);
     const [paidAmountLKR, setPaidAmountLKR] = useState('0');
-    const [sendSms, setSendSms] = useState(false);
-    const [smsMessage, setSmsMessage] = useState('');
     const [isCustomized, setIsCustomized] = useState(false);
     const [recipientMode, setRecipientMode] = useState('saved'); // 'saved' | 'custom'
     const [selectedPhone, setSelectedPhone] = useState('');
@@ -30,8 +28,6 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
 
     useEffect(() => {
         if (!isOpen) {
-            setSendSms(false);
-            setSmsMessage('');
             setIsCustomized(false);
             setRecipientMode('saved');
             setSelectedPhone('');
@@ -64,7 +60,6 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
             const formattedTotal = totalPayable.toLocaleString('en-LK', { minimumFractionDigits: 2 });
 
             const message = `Dear ${supplierName}, your delivery on ${formattedDate} for ${productsList} has been accepted and QA approved. Total accepted value: Rs. ${formattedTotal}. Thank you.`;
-            setSmsMessage(message);
         }
     }, [isOpen, grn, items, isCustomized, supplierName]);
 
@@ -107,17 +102,6 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
     const finalRecipientPhone = recipientMode === 'saved' ? selectedPhone : customPhone;
 
     const handleApprove = async () => {
-        if (sendSms) {
-            if (!finalRecipientPhone?.trim()) {
-                toast.error('Please select or enter the supplier recipient phone number');
-                return;
-            }
-            if (!smsMessage?.trim()) {
-                toast.error('SMS message content cannot be empty');
-                return;
-            }
-        }
-
         try {
             const payload = {
                 paidAmountLKR: Number(paidAmountLKR || 0),
@@ -128,9 +112,6 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
                     batchNumber: i.batchNumber || undefined,
                     rejectionReason: i.rejectionReason || undefined
                 })),
-                sendSms: sendSms,
-                customMessage: sendSms ? smsMessage : undefined,
-                recipientPhone: sendSms ? finalRecipientPhone : undefined
             };
             await approveMutation.mutateAsync({ id: grn._id, data: payload });
             toast.success('Supplies QA Approved successfully. Stock and Ledger updated.');
@@ -237,116 +218,6 @@ export default function QaApprovalModal({ isOpen, onClose, grn, supplier = null 
                     />
                 </div>
 
-                {/* SMS Section with Recipient Selector & Preview */}
-                <div className="border-t pt-4 space-y-3">
-                    <label className="flex items-center gap-2 cursor-pointer bg-blue-50/60 p-2.5 rounded-lg border border-blue-200">
-                        <input
-                            type="checkbox"
-                            className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
-                            checked={sendSms}
-                            onChange={(e) => setSendSms(e.target.checked)}
-                        />
-                        <div>
-                            <span className="text-sm font-bold text-gray-800 block">Send confirmation SMS to supplier</span>
-                            <span className="text-xs text-gray-500">Requires explicit permission and preview verification before sending</span>
-                        </div>
-                    </label>
-
-                    {sendSms && (
-                        <div className="p-4 bg-slate-50 border border-slate-300 rounded-xl space-y-3">
-                            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5 text-xs flex items-center gap-2">
-                                <AlertCircle size={16} className="text-amber-600 shrink-0" />
-                                <span>Please verify the supplier recipient person and message content before approving.</span>
-                            </div>
-
-                            {/* Recipient Selection */}
-                            <div className="space-y-1.5">
-                                <div className="flex items-center justify-between text-xs">
-                                    <label className="font-bold text-gray-700 uppercase flex items-center gap-1">
-                                        <User size={13} className="text-gray-500" /> Recipient Supplier
-                                    </label>
-                                    <span className="font-semibold text-gray-900 bg-white px-2 py-0.5 rounded border border-gray-200">
-                                        {supplierName}
-                                    </span>
-                                </div>
-
-                                {availablePhones.length > 0 && (
-                                    <div className="space-y-1">
-                                        {availablePhones.map((p, idx) => (
-                                            <label
-                                                key={idx}
-                                                className={`flex items-center justify-between p-2 rounded-lg border text-xs cursor-pointer ${
-                                                    recipientMode === 'saved' && selectedPhone === p.number
-                                                        ? 'border-blue-500 bg-blue-50/80 font-bold text-blue-900'
-                                                        : 'border-gray-200 bg-white text-gray-700'
-                                                }`}
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <input
-                                                        type="radio"
-                                                        name="supplierPhoneChoice"
-                                                        checked={recipientMode === 'saved' && selectedPhone === p.number}
-                                                        onChange={() => {
-                                                            setRecipientMode('saved');
-                                                            setSelectedPhone(p.number);
-                                                        }}
-                                                        className="text-blue-600"
-                                                    />
-                                                    <span>{p.label}</span>
-                                                </div>
-                                                <span className="font-mono text-gray-600">{p.number}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                )}
-
-                                <div>
-                                    <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer pt-1">
-                                        <input
-                                            type="radio"
-                                            name="supplierPhoneChoice"
-                                            checked={recipientMode === 'custom'}
-                                            onChange={() => setRecipientMode('custom')}
-                                            className="text-blue-600"
-                                        />
-                                        <span>Enter custom recipient phone number</span>
-                                    </label>
-                                    {recipientMode === 'custom' && (
-                                        <input
-                                            type="tel"
-                                            placeholder="e.g. +94771234567 or 0771234567"
-                                            className="w-full mt-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none"
-                                            value={customPhone}
-                                            onChange={(e) => setCustomPhone(e.target.value)}
-                                        />
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* SMS Message Preview */}
-                            <div className="space-y-1 pt-1">
-                                <label className="text-xs font-semibold text-gray-700 block flex items-center gap-1">
-                                    <MessageSquare size={13} className="text-gray-500" /> SMS Message Preview (Editable)
-                                </label>
-                                <textarea
-                                    className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary-500 leading-relaxed"
-                                    rows={3}
-                                    value={smsMessage}
-                                    onChange={(e) => {
-                                        setSmsMessage(e.target.value);
-                                        setIsCustomized(true);
-                                    }}
-                                    placeholder="Type custom SMS message here..."
-                                    maxLength={1000}
-                                />
-                                <div className="flex justify-between text-[10px] text-gray-500">
-                                    <span>{isCustomized ? '✍️ Custom message' : '✨ Generated template'}</span>
-                                    <span>{smsMessage.length} characters</span>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
             </div>
 
             <div className="flex justify-end gap-2 px-6 py-4 border-t bg-gray-50 rounded-b-xl">

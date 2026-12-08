@@ -9,7 +9,6 @@ import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { useSettings, useUpdateSettings } from '../features/settings/useSettings';
 import ProtectedView from '../components/security/ProtectedView';
-import SendPaymentSheetSmsModal from '../components/SendPaymentSheetSmsModal';
 import { useEmployee } from '../features/hr/useHr';
 import { getDocTranslation } from '../utils/documentTranslations';
 
@@ -104,8 +103,6 @@ export default function EmployeePaymentSheetPage() {
     // Signature management modal/input state
     const [showSignatureModal, setShowSignatureModal] = useState(false);
     const [customBossTitle, setCustomBossTitle] = useState('');
-    // SMS modal state
-    const [smsModalOpen, setSmsModalOpen] = useState(false);
 
     const bossSignatureUrl = systemSettings.bossSignature || '';
     const bossTitle = systemSettings.bossTitle || 'Authorized Signature / Managing Director';
@@ -394,9 +391,6 @@ export default function EmployeePaymentSheetPage() {
                         <Button variant="outline" size="sm" onClick={() => { toast.dismiss(); window.print(); }}>
                             <Printer size={14} className="mr-1" /> Print Report
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => setSmsModalOpen(true)}>
-                            <MessageSquare size={14} className="mr-1" /> Send SMS
-                        </Button>
                     </div>
                 </div>
 
@@ -650,21 +644,6 @@ export default function EmployeePaymentSheetPage() {
                     </Card>
                 </ProtectedView>
             )}
-
-            {/* SMS Modal */}
-            <SendPaymentSheetSmsModal
-                isOpen={smsModalOpen}
-                onClose={() => setSmsModalOpen(false)}
-                employeeId={id}
-                phoneNumbers={{
-                    phone: employee?.phone || '',
-                    secondaryPhone: employee?.secondaryPhone || '',
-                    tertiaryPhone: employee?.tertiaryPhone || ''
-                }}
-                startDate={startDate}
-                endDate={endDate}
-                employeeName={employee ? `${employee.firstName} ${employee.lastName || ''}`.trim() : 'Employee'}
-            />
         </div>
     );
 }

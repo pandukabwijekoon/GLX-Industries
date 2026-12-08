@@ -8,7 +8,6 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Table from '../components/ui/Table';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import SendPayslipSmsModal from '../components/SendPayslipSmsModal';
 import { usePayroll, usePayrollActions } from '../features/hr/useHr';
 import { useState } from 'react';
 import { formatCurrency as formatDynamicCurrency } from '../utils/currency';
@@ -26,7 +25,6 @@ export default function PayrollDetailPage() {
     const { data } = usePayroll(id);
     const actions = usePayrollActions();
     const [confirm, setConfirm] = useState(null);
-    const [smsModal, setSmsModal] = useState({ isOpen: false, payslipId: null, phone: '' });
 
     const p = data?.data;
     const fmt = (n) => formatDynamicCurrency(n || 0, { minimumFractionDigits: 2 });
@@ -87,10 +85,6 @@ export default function PayrollDetailPage() {
                         className="p-1.5 hover:bg-gray-100 rounded" title="View Payslip">
                         <FileText size={16} />
                     </button>
-                    <button onClick={() => setSmsModal({ isOpen: true, payslipId: r._id, phone: '', employeeName: r.employeeName })}
-                        className="p-1.5 hover:bg-gray-100 rounded text-primary-600" title="Send via SMS">
-                        <MessageSquare size={16} />
-                    </button>
                 </div>
             )
         },
@@ -140,13 +134,6 @@ export default function PayrollDetailPage() {
                     : 'Mark all payslips as paid? This updates payment status for all employees.'}
                 loading={actions.approve.isPending || actions.markPaid.isPending} />
 
-            <SendPayslipSmsModal
-                isOpen={smsModal.isOpen}
-                onClose={() => setSmsModal({ isOpen: false, payslipId: null, phone: '' })}
-                payslipId={smsModal.payslipId}
-                defaultPhone={smsModal.phone}
-                employeeName={smsModal.employeeName || 'Employee'}
-            />
         </div>
     );
 }

@@ -21,8 +21,6 @@ import uomRoutes from './routes/uomRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import customerRoutes from './routes/customerRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
-import { sendPublicDocumentSms } from './services/smsService.js';
-import { requestContextMiddleware } from './utils/requestContext.js';
 import Quotation from './models/Quotation.js';
 import Invoice from './models/Invoice.js';
 import asyncHandler from 'express-async-handler';
@@ -72,7 +70,6 @@ import gatePassRoutes from './routes/gatePassRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import vehicleModelRoutes from './routes/vehicleModelRoutes.js';
 import insuranceCompanyRoutes from './routes/insuranceCompanyRoutes.js';
-import smsRoutes from './routes/smsRoutes.js';
 import manufacturingProductRoutes from './routes/manufacturingProductRoutes.js';
 
 import { seedDefaults } from './utils/seedDefaults.js';
@@ -172,9 +169,6 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// Remember the user's "Also send SMS to manager?" answer (X-Manager-Sms header) for this request
-app.use(requestContextMiddleware);
 
 // Recursive request body sanitizer to prevent Mongoose Date/ID casting errors
 const cleanRequestBody = (obj) => {
@@ -314,151 +308,7 @@ app.use('/api/finance/bank-accounts', bankAccountRoutes);
 app.use('/api/production/machines', machineRoutes);
 app.use('/api/vehicle-models', vehicleModelRoutes);
 app.use('/api/insurance-companies', insuranceCompanyRoutes);
-app.use('/api/sms', smsRoutes);
 app.use('/api/manufacturing-products', manufacturingProductRoutes);
-
-
-
-// Unified sharing endpoint (Supports Customer, Manager, or Both recipients)
-app.post('/api/documents/:id/share-sms', protect, asyncHandler(async (req, res) => {
-    const { id } = req.params;
-    const { 
-        phone, 
-        documentType, 
-        customMessage,
-        sendToCustomer = true,
-        customerPhone,
-        sendToManager = false,
-        managerPhone,
-        saveToCustomer
-    } = req.body;
-    
-    let doc;
-    if (documentType === 'invoice') {
-        doc = await Invoice.findById(id);
-    } else {
-        doc = await Quotation.findById(id);
-    }
-    
-    if (!doc) {
-        res.status(404);
-        throw new Error('Document not found');
-    }
-    
-    if (!doc.publicToken) {
-        doc.publicToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-        await doc.save();
-    }
-    
-    let hostOrigin = 'http://localhost:5173';
-    if (req.headers.origin) {
-        hostOrigin = req.headers.origin;
-    } else if (req.headers.referer) {
-        try {
-            hostOrigin = new URL(req.headers.referer).origin;
-        } catch {
-            hostOrigin = req.headers.referer;
-        }
-    } else if (process.env.FRONTEND_URL) {
-        hostOrigin = process.env.FRONTEND_URL.split(',')[0].trim();
-    }
-
-    const actualCustomerPhone = (customerPhone || phone || '').trim();
-    let customerDispatched = false;
-    let managerDispatched = false;
-    const failures = [];
-
-    if (sendToCustomer && !actualCustomerPhone) {
-        failures.push('Customer: no phone number given');
-    }
-
-    // 1. Send to Customer if selected
-    if (sendToCustomer && actualCustomerPhone) {
-        const customerResult = await sendPublicDocumentSms(
-            doc, 
-            actualCustomerPhone, 
-            documentType || (doc.documentType || 'quotation'), 
-            hostOrigin, 
-            customMessage,
-            { skipManagerDuplicate: true }
-        );
-        customerDispatched = customerResult?.status === 'sent';
-        if (!customerDispatched) {
-            failures.push(`Customer (${actualCustomerPhone}): ${customerResult?.error || 'SMS failed'}`);
-        }
-
-        if (saveToCustomer === true) {
-            try {
-                if (doc.customerId) {
-                    const Customer = (await import('./models/Customer.js')).default;
-                    await Customer.findByIdAndUpdate(doc.customerId, {
-                        $set: { 'primaryContact.phone': actualCustomerPhone, phone: actualCustomerPhone }
-                    });
-                }
-                doc.customerPhone = actualCustomerPhone;
-                await doc.save();
-            } catch (e) {
-                console.error('[Save Phone to Customer Error]:', e.message);
-            }
-        }
-    }
-
-    // 2. Send to Manager if selected
-    if (sendToManager) {
-        const Settings = (await import('./models/Settings.js')).default;
-        const settings = await Settings.findOne();
-        const actualManagerPhone = (managerPhone || settings?.managerSmsPhone || '').trim();
-
-        if (!actualManagerPhone) {
-            failures.push('Manager: no manager phone number');
-        } else {
-            const token = doc.publicToken;
-            const link = `${hostOrigin}/public/documents/${token}`;
-            const docCode = doc.quoteNumber || doc.quotationCode || doc.invoiceNumber || doc._id.toString();
-            const clientName = doc.customerName || doc.vehicleOwner || 'Valued Customer';
-            const docTypeTitle = (documentType === 'estimate' ? 'Estimate' : (documentType === 'invoice' ? 'Invoice' : 'Quotation'));
-
-            const managerMsg = customMessage
-                ? `[Manager Copy - ${docTypeTitle}] ${customMessage}`
-                : `[Manager Copy] ${docTypeTitle} ${docCode} (${clientName}) sent for Review: ${link}`;
-
-            const { sendSmsViaGateway } = await import('./services/smsService.js');
-            const managerResult = await sendSmsViaGateway(actualManagerPhone, managerMsg);
-
-            const SmsLog = (await import('./models/SmsLog.js')).default;
-            await SmsLog.create({
-                supplierName: `Manager (${docTypeTitle})`,
-                supplierPhone: actualManagerPhone,
-                message: managerMsg,
-                status: managerResult.status,
-                errorMessage: managerResult.error || null
-            });
-            managerDispatched = managerResult.status === 'sent';
-            if (!managerDispatched) {
-                failures.push(`Manager (${actualManagerPhone}): ${managerResult.error || 'SMS failed'}`);
-            }
-        }
-    }
-
-    const messages = [];
-    if (customerDispatched) messages.push(`Customer (${actualCustomerPhone})`);
-    if (managerDispatched) messages.push('Manager');
-
-    if (failures.length > 0) {
-        // Tell the user the real reason instead of a fake "sent" message
-        return res.status(422).json({
-            success: false,
-            sent: messages,
-            message: `${messages.length ? `Sent to ${messages.join(' & ')}. ` : ''}SMS NOT sent - ${failures.join(' | ')}`
-        });
-    }
-
-    if (messages.length > 0) {
-        res.json({ success: true, message: `SMS dispatched successfully to ${messages.join(' & ')}!` });
-    } else {
-        res.json({ success: true, message: 'No SMS sent (Recipients unselected or skipped)' });
-    }
-}));
 
 // Authenticated PDF document download endpoint
 app.get('/api/documents/:id/download-pdf', protect, asyncHandler(async (req, res) => {

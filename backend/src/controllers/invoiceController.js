@@ -1,4 +1,3 @@
-import { backupDocumentAsPdf, sendInvoiceCreationSms, sendDocumentUpdateSms, sendPublicDocumentSms } from '../services/smsService.js';
 import asyncHandler from 'express-async-handler';
 import mongoose from 'mongoose';
 import Invoice from '../models/Invoice.js';
@@ -280,42 +279,6 @@ export const createInvoice = asyncHandler(async (req, res) => {
                 await bankAccount.save();
             }
         }
-
-        // Dispatch Payment Receipt SMS
-        const shouldSendPaySms = req.body.sendSms !== false && req.body.sendSms !== 'false';
-        if (shouldSendPaySms) {
-            let hostOrigin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
-            if (!hostOrigin || hostOrigin.includes('localhost:5000') || hostOrigin.includes(':5000')) {
-                hostOrigin = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',')[0].trim() : 'https://manage.glxgroup.lk';
-            }
-            if (hostOrigin.includes(',')) hostOrigin = hostOrigin.split(',')[0].trim();
-
-            import('../services/smsService.js').then(({ sendPaymentReceiptSms }) => {
-                sendPaymentReceiptSms(advPayment, hostOrigin).catch((err) =>
-                    console.error('[Invoice Advance Payment Receipt SMS Error]:', err.message)
-                );
-            }).catch(() => {});
-        }
-    }
-
-    if (req.body.sendSms === true && (req.body.recipientPhone || invoice.customerPhone)) {
-        let hostOrigin = 'http://localhost:5173';
-        if (req.headers.origin) {
-            hostOrigin = req.headers.origin;
-        } else if (req.headers.referer) {
-            try {
-                hostOrigin = new URL(req.headers.referer).origin;
-            } catch {
-                hostOrigin = req.headers.referer;
-            }
-        } else if (process.env.FRONTEND_URL) {
-            hostOrigin = process.env.FRONTEND_URL.split(',')[0].trim();
-        }
-
-        const targetPhone = req.body.recipientPhone || invoice.customerPhone;
-        sendPublicDocumentSms(invoice, targetPhone, 'invoice', hostOrigin, req.body.customMessage)
-            .then(() => console.log(`[Invoice Created SMS] Dispatched to customer for ${invoice.invoiceNumber}`))
-            .catch(err => console.error('[Invoice Created SMS Error]:', err.message));
     }
 
     const populated = await Invoice.findById(invoice._id)
@@ -770,27 +733,6 @@ export const updateInvoice = asyncHandler(async (req, res) => {
         description: `Admin updated invoice ${invoice.invoiceNumber} (Edit #${currentEditCount})`,
         req
     });
-
-    // Send SMS to customer with public view link upon invoice update only if explicitly approved
-    if (req.body.sendSms === true && (req.body.recipientPhone || invoice.customerPhone)) {
-        let hostOrigin = 'http://localhost:5173';
-        if (req.headers.origin) {
-            hostOrigin = req.headers.origin;
-        } else if (req.headers.referer) {
-            try {
-                hostOrigin = new URL(req.headers.referer).origin;
-            } catch {
-                hostOrigin = req.headers.referer;
-            }
-        } else if (process.env.FRONTEND_URL) {
-            hostOrigin = process.env.FRONTEND_URL.split(',')[0].trim();
-        }
-
-        const targetPhone = req.body.recipientPhone || invoice.customerPhone;
-        sendPublicDocumentSms(invoice, targetPhone, 'invoice', hostOrigin, req.body.customMessage)
-            .then(() => console.log(`[Invoice Confirmed Update SMS] Dispatched to customer for ${invoice.invoiceNumber}`))
-            .catch(err => console.error('[Invoice Update SMS Error]:', err.message));
-    }
 
     const populated = await Invoice.findById(invoice._id)
         .populate('customerId', 'displayName customerCode')

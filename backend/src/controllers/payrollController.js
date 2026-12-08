@@ -14,7 +14,6 @@ import Settings from '../models/Settings.js';
 import { recalculateProjectFinancials } from './projectController.js';
 import { calculatePayslip } from '../services/payrollCalculator.js';
 import PdfPrinter from 'pdfkit-table';
-import { sendPayslipSms } from '../services/smsService.js';
 import { formatHoursHM, minutesToHours, payForHours, payForMinutes } from '../utils/timeFormat.js';
 
 /**
@@ -36,7 +35,7 @@ const calculateScheduledPaymentDate = async (year, month) => {
         }).select('date');
 
         const holidayDates = new Set(holidays.map((h) => new Date(h.date).toDateString()));
-        
+
         // Start from last day and go backwards until we find a working day
         for (let d = new Date(lastDay); d.getMonth() === month - 1; d.setDate(d.getDate() - 1)) {
             const dayOfWeek = d.getDay();
@@ -44,7 +43,7 @@ const calculateScheduledPaymentDate = async (year, month) => {
             if (holidayDates.has(d.toDateString())) continue;
             return new Date(d);
         }
-        
+
         // Fallback to last day if no working day found
         return lastDay;
     } else {
@@ -634,7 +633,7 @@ export const getMyPayslips = asyncHandler(async (req, res) => {
  */
 export const getNextSalaryPeriodInfo = asyncHandler(async (req, res) => {
     const nextPeriod = await getNextSalaryPeriodHelper();
-    
+
     if (!nextPeriod) {
         return res.json({ success: true, data: null, message: 'No available salary period to process' });
     }
@@ -950,7 +949,7 @@ export const processDailyPayout = asyncHandler(async (req, res) => {
         if (projectId) {
             const project = await Project.findById(projectId);
             if (project) {
-                project.laborCost = +( (project.laborCost || 0) + netPaid ).toFixed(2);
+                project.laborCost = +((project.laborCost || 0) + netPaid).toFixed(2);
                 await project.save();
                 await recalculateProjectFinancials(projectId);
             }
@@ -1034,56 +1033,6 @@ export const getPublicPayslipByToken = asyncHandler(async (req, res) => {
             periodYear: payroll.periodYear,
             payslip,
         }
-    });
-});
-
-/**
- * @desc    Send payslip link via SMS to employee
- * @route   POST /api/payroll/payslips/:payslipId/send-sms
- * @access  Private (hr.payroll.view)
- */
-export const sendPayslipLinkSms = asyncHandler(async (req, res) => {
-    const { payslipId } = req.params;
-    const { phone, customMessage } = req.body;
-
-    if (!phone || !phone.trim()) {
-        res.status(400);
-        throw new Error('Phone number is required');
-    }
-
-    // Find the payroll containing this payslip
-    const payroll = await Payroll.findOne(
-        { 'payslips._id': payslipId, deletedAt: null },
-        { 'payslips.$': 1, periodMonth: 1, periodYear: 1, payrollNumber: 1 }
-    );
-
-    if (!payroll || !payroll.payslips || payroll.payslips.length === 0) {
-        res.status(404);
-        throw new Error('Payslip not found');
-    }
-
-    const payslip = payroll.payslips[0];
-
-    // Get host origin from request headers
-    const hostOrigin = `${req.protocol}://${req.get('host')}`;
-
-    // Send SMS
-    const result = await sendPayslipSms(
-        {
-            payslip,
-            payrollNumber: payroll.payrollNumber,
-            periodMonth: payroll.periodMonth,
-            periodYear: payroll.periodYear
-        },
-        phone,
-        hostOrigin,
-        customMessage
-    );
-
-    res.json({
-        success: result.success,
-        message: result.success ? 'Payslip link sent via SMS successfully' : 'Failed to send payslip link SMS',
-        status: result.status
     });
 });
 
@@ -1197,4 +1146,4 @@ export const getPeriodPayrollSummary = asyncHandler(async (req, res) => {
         bankAccounts,
         data: periodData
     });
-});
+});

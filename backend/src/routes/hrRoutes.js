@@ -10,7 +10,7 @@ import {
     createSalaryStructure, getSalaryStructures, updateSalaryStructure, deleteSalaryStructure,
     createLeaveStructure, getLeaveStructures, updateLeaveStructure, deleteLeaveStructure, getMyEmployeeProfile,
     createAttendancePolicy, getAttendancePolicies, updateAttendancePolicy, deleteAttendancePolicy, importFingerprintAttendance,
-    getEmployeePaymentSheet, sendPaymentSheetLinkSms, createSalaryAdvance, getSalaryAdvances, getEmployeeAdvanceSummary, approveSalaryAdvance, declineSalaryAdvance, paySalaryAdvance, recordAdvanceRepayment, getMyAdvanceLedger, getOngoingSalaryPeriodInfo, deleteSalaryAdvance, getAdvanceManagementOverview,
+    getEmployeePaymentSheet, createSalaryAdvance, getSalaryAdvances, getEmployeeAdvanceSummary, approveSalaryAdvance, declineSalaryAdvance, paySalaryAdvance, recordAdvanceRepayment, getMyAdvanceLedger, getOngoingSalaryPeriodInfo, deleteSalaryAdvance, getAdvanceManagementOverview,
     uploadEmployeeDocument, getEmployeeDocuments, deleteEmployeeDocument, getPublicPayslip,
 } from '../controllers/hrController.js';
 import {
@@ -99,8 +99,8 @@ router.route('/leaves')
     .post(requireAnyPermission('hr.leaves.manage', 'hr.leaves.view'), createLeaveRequest);
 
 router.patch('/leaves/:id/approve', requirePermission('hr.leaves.manage'), approveLeaveRequest);
-router.patch('/leaves/:id/reject',  requirePermission('hr.leaves.manage'), rejectLeaveRequest);
-router.patch('/leaves/:id/cancel',  requirePermission('hr.leaves.manage'), cancelLeaveRequest);
+router.patch('/leaves/:id/reject', requirePermission('hr.leaves.manage'), rejectLeaveRequest);
+router.patch('/leaves/:id/cancel', requirePermission('hr.leaves.manage'), cancelLeaveRequest);
 router.put('/leave-requests/:id/unauthorized-deduction', requirePermission('hr.leaves.manage'), updateUnauthorizedLeaveDeduction);
 
 // ── Holidays ───────────────────────────────────────────────────────────────────
@@ -143,32 +143,32 @@ router.route('/leave-structures/:id')
 router.get('/employee-of-month', requirePermission('hr.employees.view'), async (req, res) => {
     try {
         const month = parseInt(req.query.month) || (new Date().getMonth() + 1);
-        const year  = parseInt(req.query.year)  || new Date().getFullYear();
+        const year = parseInt(req.query.year) || new Date().getFullYear();
 
         const startDate = new Date(year, month - 1, 1);
-        const endDate   = new Date(year, month, 1);
+        const endDate = new Date(year, month, 1);
 
         // Step 1: Aggregate attendance for the period
         const nominees = await Attendance.aggregate([
             {
                 $match: {
-                    date:   { $gte: startDate, $lt: endDate },
+                    date: { $gte: startDate, $lt: endDate },
                     status: 'present',
                 }
             },
             {
                 $group: {
-                    _id:         '$employeeId',
+                    _id: '$employeeId',
                     daysPresent: { $sum: 1 },
                     totalOTMins: { $sum: '$overtimeMinutes' },
                 }
             },
             {
                 $lookup: {
-                    from:         'employees',
-                    localField:   '_id',
+                    from: 'employees',
+                    localField: '_id',
                     foreignField: '_id',
-                    as:           'employee',
+                    as: 'employee',
                 }
             },
             { $unwind: '$employee' },
@@ -195,15 +195,15 @@ router.get('/employee-of-month', requirePermission('hr.employees.view'), async (
                 : null;
 
             return {
-                rank:           nominees.indexOf(n) + 1,
-                employeeId:     n._id,
-                name:           n.employee ? `${n.employee.firstName} ${n.employee.lastName}` : 'Unknown',
-                employeeCode:   n.employee?.employeeCode,
-                department:     n.employee?.department,
-                daysPresent:    n.daysPresent,
-                totalOTHours:   minutesToHours(n.totalOTMins || 0),
+                rank: nominees.indexOf(n) + 1,
+                employeeId: n._id,
+                name: n.employee ? `${n.employee.firstName} ${n.employee.lastName}` : 'Unknown',
+                employeeCode: n.employee?.employeeCode,
+                department: n.employee?.department,
+                daysPresent: n.daysPresent,
+                totalOTHours: minutesToHours(n.totalOTMins || 0),
                 totalOTMinutes: n.totalOTMins || 0,
-                totalOTText:    formatMinutesHM(n.totalOTMins || 0),
+                totalOTText: formatMinutesHM(n.totalOTMins || 0),
                 avgBatchEfficiency: avgEfficiency,
             };
         }));
@@ -237,8 +237,6 @@ router.delete('/advances/:id', requirePermission('hr.employees.manage'), deleteS
 router.route('/employees/:id/payment-sheet')
     .get(requirePermission('hr.employees.view'), getEmployeePaymentSheet);
 
-router.post('/employees/:id/payment-sheet/send-sms', requirePermission('hr.employees.view'), sendPaymentSheetLinkSms);
-
 router.route('/employees/:id/advances')
     .get(getSalaryAdvances)
     .post(createSalaryAdvance);
@@ -270,4 +268,4 @@ router.get('/manual-attendance/salary-payments/:employeeId', requirePermission('
 router.get('/manual-attendance/salary-payment/:id', requirePermission('hr.employees.view'), getSalaryPaymentVoucher);
 router.delete('/manual-attendance/salary-payment/:id', requirePermission('hr.payroll.manage'), undoSalaryPayment);
 
-export default router;
+export default router;

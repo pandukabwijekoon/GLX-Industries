@@ -243,27 +243,7 @@ export const createPayment = asyncHandler(async (req, res) => {
             .populate('receivedBy', 'firstName lastName fullName signature')
             .populate('createdBy', 'firstName lastName fullName signature');
 
-        // Dispatch payment receipt SMS with public view link to customer (defaults to true for received payments)
-        const shouldSendSms = req.body.sendSms !== false && req.body.sendSms !== 'false';
-        let smsResult = null;
-        if (direction === 'received' && shouldSendSms) {
-            let hostOrigin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
-            if (!hostOrigin || hostOrigin.includes('localhost:5000') || hostOrigin.includes(':5000')) {
-                hostOrigin = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',')[0].trim() : 'https://manage.glxgroup.lk';
-            }
-            if (hostOrigin.includes(',')) hostOrigin = hostOrigin.split(',')[0].trim();
-
-            // Wait for the gateway so the user is told whether the SMS really went out
-            try {
-                const { sendPaymentReceiptSms } = await import('../services/smsService.js');
-                smsResult = await sendPaymentReceiptSms(populated || payment, hostOrigin);
-            } catch (err) {
-                console.error('[Payment Receipt SMS Trigger Error]:', err.message);
-                smsResult = { status: 'failed', error: err.message };
-            }
-        }
-
-        res.status(201).json({ success: true, data: populated, sms: smsResult });
+        res.status(201).json({ success: true, data: populated });
     } catch (err) {
         res.status(400);
         throw new Error(err.message || 'Failed to create payment');
@@ -1621,47 +1601,4 @@ export const downloadPaymentReceipt = asyncHandler(async (req, res) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', pdfContentDisposition(filename));
     res.send(pdfBuffer);
-});
-
-/**
- * POST /api/payments/:id/send-sms
- * Manually or re-dispatch payment receipt SMS
- */
-export const sendPaymentSms = asyncHandler(async (req, res) => {
-    const payment = await Payment.findById(req.params.id)
-        .populate('customerId', 'displayName customerCode primaryContact whatsappNumber phone billingAddress')
-        .populate('receivedBy', 'firstName lastName fullName signature');
-    if (!payment) {
-        res.status(404); throw new Error('Payment not found');
-    }
-    let hostOrigin = req.get('origin') || `${req.protocol}://${req.get('host')}`;
-    if (!hostOrigin || hostOrigin.includes('localhost:5000') || hostOrigin.includes(':5000')) {
-        hostOrigin = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',')[0].trim() : 'https://manage.glxgroup.lk';
-    }
-    if (hostOrigin.includes(',')) hostOrigin = hostOrigin.split(',')[0].trim();
-
-    if (req.body.phone && typeof req.body.phone === 'string' && req.body.phone.trim()) {
-        payment.customerPhone = req.body.phone.trim();
-        await Payment.updateOne({ _id: payment._id }, { $set: { customerPhone: payment.customerPhone } });
-    } else if (!payment.customerPhone && payment.customerId) {
-        const phone = payment.customerId.primaryContact?.mobile ||
-                      payment.customerId.primaryContact?.phone ||
-                      payment.customerId.whatsappNumber ||
-                      payment.customerId.phone || '';
-        if (phone) {
-            payment.customerPhone = phone;
-            await Payment.updateOne({ _id: payment._id }, { $set: { customerPhone: phone } });
-        }
-    }
-
-    const { sendPaymentReceiptSms } = await import('../services/smsService.js');
-    const smsResult = await sendPaymentReceiptSms(payment, hostOrigin);
-    if (smsResult?.status !== 'sent') {
-        return res.status(422).json({
-            success: false,
-            message: `SMS NOT sent - ${smsResult?.error || 'unknown error'}`,
-            sms: smsResult
-        });
-    }
-    res.json({ success: true, message: `Payment receipt SMS sent to ${smsResult.phone}` });
 });

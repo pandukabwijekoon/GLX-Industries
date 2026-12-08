@@ -5,8 +5,7 @@ import {
     getEmployeePayslip, previewPayslip, getMyPayslips,
     downloadPayrollSheet,
     getDailyPayrollSummary, processDailyPayout, getDailyPayrollHistory,
-    getPublicPayslipByToken, getPeriodPayrollSummary, getNextSalaryPeriodInfo,
-    sendPayslipLinkSms
+    getPublicPayslipByToken, getPeriodPayrollSummary, getNextSalaryPeriodInfo
 } from '../controllers/payrollController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { requirePermission } from '../middleware/permissionMiddleware.js';
@@ -33,6 +32,5 @@ router.get('/:id', requirePermission('hr.payroll.view'), getPayrollById);
 router.patch('/:id/approve', requirePermission('hr.payroll.manage'), approvePayroll);
 router.patch('/:id/mark-paid', requirePermission('hr.payroll.manage'), markPayrollPaid);
 router.get('/:payrollId/payslip/:employeeId', requirePermission('hr.payroll.view'), getEmployeePayslip);
-router.post('/payslips/:payslipId/send-sms', requirePermission('hr.payroll.view'), sendPayslipLinkSms);
 
 export default router;

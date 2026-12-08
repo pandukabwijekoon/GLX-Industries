@@ -28,10 +28,6 @@ const settingsSchema = new mongoose.Schema({
         enum: ['en', 'it'],
         default: 'en'
     },
-    managerSmsPhone: {
-        type: String,
-        default: '+94716666888'
-    },
     bossSignature: {
         type: String,
         default: ''

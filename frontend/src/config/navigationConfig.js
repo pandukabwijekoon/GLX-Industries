@@ -220,13 +220,6 @@ export const NAVIGATION_CATEGORIES = [
                 permission: 'customers.view',
                 category: 'sales'
             },
-            {
-                title: 'SMS Centre (Send SMS)',
-                path: '/sms',
-                icon: Mail,
-                description: 'Send manual SMS to customers and suppliers with reusable message templates',
-                category: 'sales'
-            },
 
             {
                 title: 'Yard Projects (CRM)',
@@ -344,7 +337,7 @@ export const NAVIGATION_CATEGORIES = [
                 title: 'Company Settings',
                 path: '/settings',
                 icon: Settings,
-                description: 'Business name, logo, invoice prefixes, tax rules and SMS gateways',
+                description: 'Business name, logo, invoice prefixes, tax rules and localization',
                 permission: 'admin.settings',
                 category: 'admin'
             }

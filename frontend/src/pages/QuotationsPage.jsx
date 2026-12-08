@@ -22,7 +22,6 @@ import { getSavedTerms, saveDefaultTerms } from '../utils/termsService';
 import { useSettings } from '../features/settings/useSettings';
 import DocumentPrintView from '../components/print/DocumentPrintView';
 import PaymentReceiptPrintView from '../components/print/PaymentReceiptPrintView';
-import ShareDocumentSmsModal from '../components/ShareDocumentSmsModal';
 import { exportDocumentToPDF, exportElementToPDF, printDocumentAsPDF, printElementAsPDF, buildDocumentFileName } from '../utils/dataExport';
 import { getApiUrl } from '../api/config';
 import { translateText, detectLanguage } from '../utils/translationService';
@@ -268,17 +267,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
     const [convertingType, setConvertingType] = useState('commercial');
     const [converting, setConverting] = useState(false);
 
-    // Post-Action SMS Confirmation State (Create, Edit, Convert)
-    const [postActionSms, setPostActionSms] = useState({
-        isOpen: false,
-        docId: null,
-        docType: 'quotation',
-        doc: null,
-        actionTitle: '',
-        defaultPhone: '',
-        initialCustomMessage: '',
-        onFinish: null
-    });
 
     // Cancel Quotation / Project Modal State
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -294,13 +282,11 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
     const [payBankAccountId, setPayBankAccountId] = useState('');
     const [payReference, setPayReference] = useState('');
     const [payCustomerPhone, setPayCustomerPhone] = useState('');
-    const [sendPaySms, setSendPaySms] = useState(true);
     const [isSubmittingPay, setIsSubmittingPay] = useState(false);
 
     // Payment Receipt Printing State (Exact Invoice Receipt Format)
     const [receiptToPrint, setReceiptToPrint] = useState(null);
     const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
-    const [sendingReceiptSms, setSendingReceiptSms] = useState(false);
     const receiptPrintRef = useRef(null);
 
     // View Past Receipts for a Quotation/Estimate
@@ -726,8 +712,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                 discount: quote.discount || 0,
                 tax: quote.tax || 0,
                 grandTotal: quote.grandTotal || quote.totalAmount || 0,
-                sendSms: false,
-                expiryDate: quote.expiryDate ? new Date(quote.expiryDate).toISOString().split('T')[0] : '',
+                        expiryDate: quote.expiryDate ? new Date(quote.expiryDate).toISOString().split('T')[0] : '',
                 notes: quote.notes || ''
             });
 
@@ -769,8 +754,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                     customerName: '',
                     customerEmail: '',
                     customerPhone: '',
-                    sendSms: false,
-                    customerAddress: '',
+                                customerAddress: '',
                     insuranceCompany: '',
                     vehicleOwner: '',
                     vehicleNo: '',
@@ -914,11 +898,11 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
 
             let savedDoc = null;
             if (editing) {
-                const res = await api.put(`/crm/quotations/${editing._id}`, { ...payload, sendSms: false });
+                const res = await api.put(`/crm/quotations/${editing._id}`, payload);
                 savedDoc = res.data?.data || editing;
                 toast.success(`${formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'} updated`);
             } else {
-                const res = await api.post('/crm/quotations', { ...payload, sendSms: false });
+                const res = await api.post('/crm/quotations', payload);
                 savedDoc = res.data?.data;
                 toast.success(`${formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'} created`);
             }
@@ -927,19 +911,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
             setIsFormOpen(false);
             fetchQuotations();
 
-            // Prompt SMS review & confirmation modal with prefilled phone and message
-            if (savedDoc) {
-                const targetPhone = (formData.smsPhone || formData.customerPhone || '').trim();
-                setPostActionSms({
-                    isOpen: true,
-                    docId: savedDoc._id,
-                    docType: formData.documentType || 'quotation',
-                    doc: savedDoc,
-                    actionTitle: `${formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'} ${editing ? 'Updated' : 'Created'}`,
-                    defaultPhone: targetPhone,
-                    initialCustomMessage: formData.customMessage || ''
-                });
-            }
         } catch (err) {
             toast.error(err.response?.data?.message || 'Failed to save');
         } finally {
@@ -1092,7 +1063,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
         setPayBankAccountId(bankAccounts[0]?._id || '');
         setPayReference('');
         setPayCustomerPhone(quote.customerPhone || quote.whatsappNum || quote.contactPerson?.mobile || quote.contactPerson?.phone || quote.customerId?.primaryContact?.phone || quote.customerId?.primaryContact?.mobile || '');
-        setSendPaySms(true);
     };
 
     const handleQuickPaySubmit = async (e) => {
@@ -1123,7 +1093,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                 method: payMethod,
                 bankAccountId: (payMethod === 'cheque' || payMethod === 'bank_transfer') ? (payBankAccountId || undefined) : undefined,
                 paymentDate: new Date().toISOString().split('T')[0],
-                sendSms: sendPaySms,
                 allocations: [{
                     documentType: selectedPayQuote.documentType || 'quotation',
                     documentId: selectedPayQuote._id,
@@ -1139,7 +1108,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
             const res = await api.post('/payments', payload);
             const savedPayment = res.data?.data;
 
-            toast.success(`Advance payment of LKR ${pVal.toLocaleString()} recorded for ${selectedPayQuote.quoteNumber || selectedPayQuote.quotationCode}!${sendPaySms ? ' (SMS receipt sent)' : ''}`);
+            toast.success(`Advance payment of LKR ${pVal.toLocaleString()} recorded for ${selectedPayQuote.quoteNumber || selectedPayQuote.quotationCode}!`);
 
             // Prepare receipt object with proper balance info for PaymentReceiptPrintView
             const receiptData = {
@@ -1172,21 +1141,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
         }
     };
 
-    const handleSendReceiptSms = async (paymentToUse, phoneToUse) => {
-        const p = paymentToUse || receiptToPrint;
-        if (!p?._id) return;
-        setSendingReceiptSms(true);
-        try {
-            await api.post(`/payments/${p._id}/send-sms`, {
-                phone: phoneToUse || p.customerPhone || payCustomerPhone || receiptHistoryQuote?.customerPhone || receiptHistoryQuote?.whatsappNum || undefined
-            });
-            toast.success('Payment receipt SMS dispatched successfully!');
-        } catch (err) {
-            toast.error(err.response?.data?.message || 'Failed to dispatch SMS');
-        } finally {
-            setSendingReceiptSms(false);
-        }
-    };
 
     const handleViewQuoteReceipts = async (quote, e) => {
         if (e) e.stopPropagation();
@@ -1497,13 +1451,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                             title="Download PDF"
                         >
                             <Download size={16} />
-                        </button>
-                        <button
-                            onClick={() => { setPreviewQuote(r); setShareModalOpen(true); }}
-                            className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition"
-                            title="Share via SMS"
-                        >
-                            <Send size={16} />
                         </button>
                         {canDelete && (
                             <button
@@ -1919,9 +1866,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                                 <Button variant="outline" size="sm" onClick={() => handleDirectDownloadPDF(quote)} title="Download PDF">
                                                     <Download size={14} />
                                                 </Button>
-                                                <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => { setPreviewQuote(quote); setShareModalOpen(true); }} title="Share Quotation Link via SMS">
-                                                    <Send size={14} />
-                                                </Button>
                                                 {canEdit && quote.status !== 'cancelled' && (
                                                     <>
                                                         <Button 
@@ -2111,64 +2055,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                     placeholder="e.g. 0714193455"
                                     onChange={(e) => handleFormChange('customerPhone', e.target.value)}
                                 />
-                                <div className="space-y-2 mt-2">
-                                    <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-blue-700 font-semibold select-none bg-blue-50/70 p-2 rounded-lg border border-blue-100">
-                                        <input 
-                                            type="checkbox" 
-                                            checked={formData.sendSms === true}
-                                            onChange={(e) => handleFormChange('sendSms', e.target.checked)}
-                                            className="rounded text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                                        />
-                                        <span>Send SMS link with {formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'} PDF to customer</span>
-                                    </label>
-
-                                    {formData.sendSms === true && (
-                                        <div className="p-3 bg-slate-50 border border-blue-200 rounded-lg space-y-2 text-xs">
-                                            <div className="flex justify-between items-center text-gray-700">
-                                                <span className="font-bold text-[11px] uppercase">SMS Recipient Phone / අංකය</span>
-                                                <span className="text-[11px] text-gray-500">{formData.customerName || 'Customer'}</span>
-                                            </div>
-                                            <input
-                                                type="tel"
-                                                value={formData.smsPhone ?? formData.customerPhone ?? ''}
-                                                onChange={(e) => {
-                                                    handleFormChange('smsPhone', e.target.value);
-                                                    if (!formData.customerPhone) {
-                                                        handleFormChange('customerPhone', e.target.value);
-                                                    }
-                                                }}
-                                                placeholder="e.g. 0771234567 or +94771234567"
-                                                className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white font-mono font-bold"
-                                            />
-                                            {formData.whatsappNum && formData.whatsappNum !== formData.customerPhone && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleFormChange('smsPhone', formData.whatsappNum)}
-                                                    className="text-[10px] text-emerald-700 font-semibold hover:underline block"
-                                                >
-                                                    Use WhatsApp Number: {formData.whatsappNum}
-                                                </button>
-                                            )}
-                                            <div className="space-y-1 pt-1 border-t border-slate-200">
-                                                <div className="flex justify-between items-center text-gray-700">
-                                                    <span className="font-bold text-[11px] uppercase">Message Content to Send (Editable / පණිවිඩය):</span>
-                                                    <span className="text-[10px] text-blue-600 font-bold">Edit if needed</span>
-                                                </div>
-                                                <textarea
-                                                    rows={3}
-                                                    value={formData.customMessage !== undefined ? formData.customMessage : `Dear ${formData.customerName || 'Customer'}, here is the link to view your ITALANKA ABRASIVES ${formData.documentType === 'estimate' ? 'Estimate' : 'Quotation'}: [link will be attached]`}
-                                                    onChange={(e) => handleFormChange('customMessage', e.target.value)}
-                                                    placeholder="Type or customize SMS message content..."
-                                                    className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 font-sans"
-                                                />
-                                                <div className="flex justify-between text-[10px] text-gray-500">
-                                                    <span>Review &amp; confirm dialog will appear upon saving</span>
-                                                    <span>{(formData.customMessage || '').length} characters</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
                             </div>
                         </div>
 
@@ -2834,35 +2720,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                 </form>
             </Modal>
 
-            {previewQuote && (
-                <ShareDocumentSmsModal
-                    isOpen={shareModalOpen}
-                    onClose={() => setShareModalOpen(false)}
-                    documentId={previewQuote._id}
-                    documentType={previewQuote.documentType || 'quotation'}
-                    defaultPhone={previewQuote.customerPhone || ''}
-                    document={previewQuote}
-                />
-            )}
-
-            {/* Post-Action SMS Modal for Create, Edit, or Convert */}
-            {postActionSms.isOpen && (
-                <ShareDocumentSmsModal
-                    isOpen={postActionSms.isOpen}
-                    onClose={() => {
-                        const cb = postActionSms.onFinish;
-                        setPostActionSms({ isOpen: false, docId: null, docType: 'quotation', doc: null, actionTitle: '', defaultPhone: '', initialCustomMessage: '', onFinish: null });
-                        if (typeof cb === 'function') cb();
-                    }}
-                    documentId={postActionSms.docId}
-                    documentType={postActionSms.docType}
-                    document={postActionSms.doc}
-                    defaultPhone={postActionSms.defaultPhone}
-                    initialCustomMessage={postActionSms.initialCustomMessage}
-                    isPostAction={true}
-                    actionTitle={postActionSms.actionTitle}
-                />
-            )}
             {/* A4 Print & QR Preview Modal */}
             <Modal isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} title={`${previewQuote?.documentType === 'estimate' ? 'Estimate' : 'Quotation'} Printable View & QR Code`} size="xl">
                 {previewQuote && (
@@ -3512,32 +3369,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                 />
                             </div>
 
-                            {/* SMS Notification Option */}
-                            <div className="p-3 bg-blue-50/70 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800/50 space-y-2">
-                                <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-blue-900 dark:text-blue-300">
-                                    <input
-                                        type="checkbox"
-                                        checked={sendPaySms}
-                                        onChange={(e) => setSendPaySms(e.target.checked)}
-                                        className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
-                                    />
-                                    <span>Send Payment Receipt SMS to Customer</span>
-                                </label>
-                                {sendPaySms && (
-                                    <div className="space-y-1">
-                                        <label className="text-[11px] font-semibold text-blue-800 dark:text-blue-300">
-                                            Recipient Mobile Number
-                                        </label>
-                                        <input
-                                            type="tel"
-                                            value={payCustomerPhone}
-                                            onChange={(e) => setPayCustomerPhone(e.target.value)}
-                                            placeholder="e.g. 0771234567 / +94771234567"
-                                            className="w-full px-2.5 py-1.5 border border-blue-300 dark:border-blue-700 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 text-gray-900 dark:text-white"
-                                        />
-                                    </div>
-                                )}
-                            </div>
 
                             <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-slate-700">
                                 <button
@@ -3572,16 +3403,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => handleSendReceiptSms(receiptToPrint, receiptToPrint.customerPhone || payCustomerPhone)}
-                                    disabled={sendingReceiptSms}
-                                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition disabled:opacity-50 cursor-pointer"
-                                    title="Send / Resend SMS Receipt to Customer"
-                                >
-                                    <Send size={13} />
-                                    {sendingReceiptSms ? 'Sending...' : 'Send SMS'}
-                                </button>
                                 <button
                                     onClick={() => {
                                         setIsReceiptModalOpen(false);
@@ -3669,15 +3490,6 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <span className={`font-mono font-bold text-sm ${isCancelled ? 'line-through text-gray-400 dark:text-slate-500' : 'text-emerald-700 dark:text-emerald-300'}`}>{fmt(p.amount)}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleSendReceiptSms(p, clientPh)}
-                                                    disabled={sendingReceiptSms || isCancelled}
-                                                    className="p-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold flex items-center gap-1 border border-blue-200 cursor-pointer disabled:opacity-40"
-                                                    title="Send SMS Receipt to Customer"
-                                                >
-                                                    <Send size={12} /> SMS
-                                                </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => {

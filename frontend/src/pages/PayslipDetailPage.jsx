@@ -12,7 +12,6 @@ import { useAuthStore } from '../store/authStore';
 import { useSettings } from '../features/settings/useSettings';
 import { COMPANY_LOGO_BASE64 } from '../assets/companyLogoBase64';
 import ProtectedView from '../components/security/ProtectedView';
-import SendPayslipSmsModal from '../components/SendPayslipSmsModal';
 import { formatHoursHM } from '../utils/timeFormat';
 import { formatCurrency as formatDynamicCurrency, getCurrencySymbol as getActiveCurrSymbol, getCurrencyCode as getActiveCurrCode } from '../utils/currency';
 
@@ -28,7 +27,6 @@ export default function PayslipDetailPage({ isPublicView = false }) {
     const [payslipMode, setPayslipMode] = useState('executive'); // 'executive' | 'full' | 'short'
     const [watermarkEnabled, setWatermarkEnabled] = useState(false);
     const [hideHeaderAndSignature, setHideHeaderAndSignature] = useState(false);
-    const [smsModalOpen, setSmsModalOpen] = useState(false);
 
     // Queries
     // /settings needs login; skip it for visitors on the public payslip link
@@ -108,9 +106,6 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                                 </Button>
                                 <Button variant="outline" onClick={copyShareLink}>
                                     <Share2 size={16} className="mr-1.5" /> Share Link
-                                </Button>
-                                <Button variant="outline" onClick={() => setSmsModalOpen(true)}>
-                                    <MessageSquare size={16} className="mr-1.5" /> Send SMS
                                 </Button>
                                 <Button variant="primary" onClick={() => { toast.dismiss(); window.print(); }}>
                                     <Printer size={16} className="mr-1.5" /> PDF / Print
@@ -598,18 +593,6 @@ export default function PayslipDetailPage({ isPublicView = false }) {
                 )}
             </ProtectedView>
 
-            {/* SMS Modal */}
-            <SendPayslipSmsModal
-                isOpen={smsModalOpen}
-                onClose={() => setSmsModalOpen(false)}
-                payslipId={ps?._id}
-                employeeName={employee ? `${employee.firstName} ${employee.lastName || ''}`.trim() : (ps?.employeeName || 'Employee')}
-                phoneNumbers={{
-                    phone: employee?.phone || '',
-                    secondaryPhone: employee?.secondaryPhone || '',
-                    tertiaryPhone: employee?.tertiaryPhone || ''
-                }}
-            />
         </div>
     );
 }

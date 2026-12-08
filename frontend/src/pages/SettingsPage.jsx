@@ -27,7 +27,6 @@ const settingsSchema = z.object({
     currencySymbol: z.string().min(1, 'Symbol required'),
     defaultTaxRate: z.coerce.number().min(0),
     lowStockThreshold: z.coerce.number().min(0),
-    managerSmsPhone: z.string().optional(),
     bossSignature: z.string().optional(),
     companySeal: z.string().optional(),
     bossTitle: z.string().optional(),
@@ -165,7 +164,6 @@ export default function SettingsPage() {
             currencySymbol: '€',
             defaultTaxRate: 22,
             lowStockThreshold: 10,
-            managerSmsPhone: '',
             bossTitle: 'Authorized Signature / Managing Director',
             salaryPaymentDay: 25,
             salaryPaymentDayType: 'fixed_day',
@@ -464,26 +462,6 @@ export default function SettingsPage() {
                                                 {currentUser?.role || 'Staff'}
                                             </div>
                                         </div>
-
-                                        <div className="col-span-1 sm:col-span-2 p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40">
-                                            <label className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wide block mb-1">
-                                                {isItalian ? 'Telefono Avvisi SMS Responsabile' : 'Manager SMS Alert Phone'}
-                                            </label>
-                                            <p className="text-xs text-amber-800/80 dark:text-amber-400/80 mb-2">
-                                                {isItalian
-                                                    ? 'Quando viene registrato un pagamento o inviato un SMS, il sistema chiede se inviare una copia a questo numero. Lascia vuoto per disattivare.'
-                                                    : 'Whenever a payment is recorded or an SMS is sent, the system asks whether to send a copy to this number. Leave empty to never ask.'}
-                                            </p>
-                                            <div className="max-w-md">
-                                                <StyledInput
-                                                    label={isItalian ? 'Numero Cellulare Responsabile' : 'Manager Phone Number'}
-                                                    icon={Phone}
-                                                    placeholder="+39 333 1234567"
-                                                    error={errors.managerSmsPhone?.message}
-                                                    registration={register('managerSmsPhone')}
-                                                />
-                                            </div>
-                                        </div>
                                     </div>
 
                                     <div className="flex items-center justify-end pt-4 border-t border-gray-100 dark:border-slate-800">
@@ -531,7 +509,7 @@ export default function SettingsPage() {
                                             label="Company Email Address"
                                             icon={Mail}
                                             type="email"
-                                            placeholder="info@glxindustries.lk"
+                                            placeholder="info@italankaabrasives.com"
                                             error={errors.companyEmail?.message}
                                             registration={register('companyEmail')}
                                         />
@@ -552,29 +530,6 @@ export default function SettingsPage() {
                                             />
                                         </div>
 
-                                        {/* Dedicated Manager SMS Recipient Box */}
-                                        <div className="col-span-1 sm:col-span-2 p-4 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 shadow-sm my-2">
-                                            <div className="flex items-center gap-2 mb-1.5">
-                                                <Phone className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                                                <span className="text-sm font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
-                                                    {isItalian ? 'Numero SMS Responsabile' : 'Manager SMS Phone Number'}
-                                                </span>
-                                            </div>
-                                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mb-3 font-medium">
-                                                {isItalian
-                                                    ? 'Quando viene salvato un pagamento o inviato un SMS documento, il sistema chiederà se inviare una copia anche a questo recapito.'
-                                                    : 'When saving a payment or dispatching a document SMS, the system prompts whether to send a copy to this number.'}
-                                            </p>
-                                            <div className="max-w-md">
-                                                <StyledInput
-                                                    label={isItalian ? 'Numero Cellulare Responsabile' : 'Manager SMS Mobile Number'}
-                                                    icon={Phone}
-                                                    placeholder="+39 333 1234567"
-                                                    error={errors.managerSmsPhone?.message}
-                                                    registration={register('managerSmsPhone')}
-                                                />
-                                            </div>
-                                        </div>
                                         <div className="col-span-2">
                                             <label className="text-xs font-semibold text-gray-500 dark:text-slate-300 uppercase tracking-wide">Company Address</label>
                                             <div className="relative group mt-1.5">
