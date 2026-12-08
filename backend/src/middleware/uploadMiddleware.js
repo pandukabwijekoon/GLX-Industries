@@ -1,6 +1,9 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
+
+const uploadBaseDir = process.env.VERCEL ? os.tmpdir() : process.cwd();
 
 // Ensure upload directories exist
 const uploadDirs = [
@@ -13,9 +16,13 @@ const uploadDirs = [
 ];
 
 uploadDirs.forEach(dir => {
-  const fullPath = path.join(process.cwd(), dir);
-  if (!fs.existsSync(fullPath)) {
-    fs.mkdirSync(fullPath, { recursive: true });
+  try {
+    const fullPath = path.join(uploadBaseDir, dir);
+    if (!fs.existsSync(fullPath)) {
+      fs.mkdirSync(fullPath, { recursive: true });
+    }
+  } catch (err) {
+    console.warn(`[UploadMiddleware] Skipped creating ${dir}:`, err.message);
   }
 });
 
@@ -33,7 +40,11 @@ const employeeDocumentStorage = multer.diskStorage({
       destDir = 'uploads/employee-documents/police-reports';
     }
     
-    cb(null, destDir);
+    const resolvedDir = path.join(uploadBaseDir, destDir);
+    try {
+      if (!fs.existsSync(resolvedDir)) fs.mkdirSync(resolvedDir, { recursive: true });
+    } catch (_) {}
+    cb(null, resolvedDir);
   },
   filename: function (req, file, cb) {
     const employeeId = req.params.id || req.body.employeeId || 'unknown';
@@ -74,7 +85,11 @@ export const uploadEmployeeDocuments = employeeDocumentUpload.array('documents',
 // Storage configuration for user documents
 const userDocumentStorage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, 'uploads/user-documents');
+    const resolvedDir = path.join(uploadBaseDir, 'uploads/user-documents');
+    try {
+      if (!fs.existsSync(resolvedDir)) fs.mkdirSync(resolvedDir, { recursive: true });
+    } catch (_) {}
+    cb(null, resolvedDir);
   },
   filename: function (req, file, cb) {
     const userId = req.params.id || 'unknown';

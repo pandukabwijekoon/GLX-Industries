@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -555,10 +556,14 @@ const candidateUploadPaths = [
     path.join(__dirname, '../uploads'),
 ];
 const uploadsPath = process.env.VERCEL
-    ? '/tmp/uploads'
+    ? path.join(os.tmpdir(), 'uploads')
     : (candidateUploadPaths.find(p => fs.existsSync(p)) || path.resolve('uploads'));
-if (!fs.existsSync(uploadsPath)) {
-    fs.mkdirSync(uploadsPath, { recursive: true });
+try {
+    if (!fs.existsSync(uploadsPath)) {
+        fs.mkdirSync(uploadsPath, { recursive: true });
+    }
+} catch (err) {
+    console.warn('[Startup] Skipped creating uploadsPath:', err.message);
 }
 app.use('/uploads', express.static(uploadsPath));
 
