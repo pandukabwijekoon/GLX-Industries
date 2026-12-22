@@ -1438,7 +1438,7 @@ export default function InvoiceFormPage({ defaultDocType }) {
                     clearFormDraft(draftKey);
                     setHasRestoredDraft(false);
                     toast.success('Invoice created successfully!');
-                    navigate(`/invoices/${createdInvoice._id}`);
+                    navigate(result?.data?._id ? `/invoices/${result.data._id}` : '/invoices');
                 }
             } else {
                 // Quotation or Estimate document

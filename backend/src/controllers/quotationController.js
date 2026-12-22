@@ -3,6 +3,9 @@ import asyncHandler from 'express-async-handler';
 import Quotation from '../models/Quotation.js';
 import { createAuditLog } from '../utils/auditLogger.js';
 
+// Customer names can contain regex characters, e.g. "ABC (PVT) LTD"
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * @desc    Create a quotation from an inquiry
  * @route   POST /api/quotations
@@ -24,7 +27,7 @@ export const createQuotation = asyncHandler(async (req, res) => {
     if (!req.body.customerId && req.body.customerName) {
         const { default: Customer } = await import('../models/Customer.js');
         let customer = await Customer.findOne({
-            displayName: { $regex: new RegExp('^' + req.body.customerName.trim() + '$', 'i') }
+            displayName: { $regex: new RegExp(`^${escapeRegex(req.body.customerName.trim())}$`, 'i') }
         });
         if (!customer) {
             customer = new Customer({
@@ -244,7 +247,7 @@ export const updateQuotation = asyncHandler(async (req, res) => {
     if (!req.body.customerId && req.body.customerName) {
         const { default: Customer } = await import('../models/Customer.js');
         let customer = await Customer.findOne({
-            displayName: { $regex: new RegExp('^' + req.body.customerName.trim() + '$', 'i') }
+            displayName: { $regex: new RegExp(`^${escapeRegex(req.body.customerName.trim())}$`, 'i') }
         });
         if (!customer) {
             customer = new Customer({

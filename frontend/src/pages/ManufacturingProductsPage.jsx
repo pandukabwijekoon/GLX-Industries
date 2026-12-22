@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     Calendar,
@@ -20,12 +21,10 @@ import toast from 'react-hot-toast';
 import PageHeader from '../components/ui/PageHeader';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
-import Modal from '../components/ui/Modal';
 import EmptyState from '../components/ui/EmptyState';
 import { manufacturingProductsApi } from '../features/manufacturingProducts/manufacturingProductsApi';
-import { productsApi } from '../features/products/productsApi';
+import { invalidateStockQueries } from '../features/stock/useStock';
 import { useTranslation } from '../i18n/useTranslation';
-import { useCurrency } from '../utils/currency';
 import api from '../api/axios';
 
 const getTodayKey = () => {
@@ -47,9 +46,9 @@ const shiftDateKey = (dateStr, deltaDays) => {
 };
 
 export default function ManufacturingProductsPage() {
+    const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { t, isItalian } = useTranslation();
-    const { currency, currencySymbol } = useCurrency();
 
     // Date-based filter (defaults to today)
     const [selectedDate, setSelectedDate] = useState(getTodayKey);
@@ -59,15 +58,6 @@ export default function ManufacturingProductsPage() {
     const [checkedMap, setCheckedMap] = useState({});
     const [rowInputs, setRowInputs] = useState({});
     const [rowErrors, setRowErrors] = useState({});
-
-    // Add Item Modal state
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [addMode, setAddMode] = useState('new'); // 'new' | 'existing'
-    const [existingProductId, setExistingProductId] = useState('');
-    const [newItemCode, setNewItemCode] = useState('');
-    const [newItemName, setNewItemName] = useState('');
-    const [newItemUom, setNewItemUom] = useState('pc');
-    const [newItemPrice, setNewItemPrice] = useState('');
 
     // Fetch manufacturing products for selected date
     const {
@@ -92,13 +82,6 @@ export default function ManufacturingProductsPage() {
             }
         },
         staleTime: 60000,
-    });
-
-    // Fetch catalog products for "From Existing Catalog" option in Add Item modal
-    const { data: catalogData } = useQuery({
-        queryKey: ['products', 'catalog-for-mfg'],
-        queryFn: () => productsApi.list({ status: 'all', limit: 1000 }),
-        enabled: isAddModalOpen,
     });
 
     const items = mfgData?.data || [];
@@ -245,50 +228,6 @@ export default function ManufacturingProductsPage() {
         }
     };
 
-    // Add Item Mutation
-    const addItemMutation = useMutation({
-        mutationFn: manufacturingProductsApi.addItem,
-        onSuccess: (res) => {
-            const added = res?.data;
-            toast.success(t('mfg.itemAddedSuccess', { name: added?.itemName || newItemName }));
-            queryClient.invalidateQueries({ queryKey: ['manufacturing-products'] });
-            queryClient.invalidateQueries({ queryKey: ['products'] });
-            setIsAddModalOpen(false);
-            setExistingProductId('');
-            setNewItemCode('');
-            setNewItemName('');
-            setNewItemUom('pc');
-            setNewItemPrice('');
-        },
-        onError: (err) => {
-            toast.error(err.response?.data?.message || 'Failed to add item');
-        },
-    });
-
-    const handleAddItemSubmit = (e) => {
-        e.preventDefault();
-        if (addMode === 'existing') {
-            if (!existingProductId) {
-                toast.error(t('mfg.errSelectExistingProduct'));
-                return;
-            }
-            addItemMutation.mutate({ existingProductId });
-            return;
-        }
-
-        if (!newItemName.trim()) {
-            toast.error(t('mfg.errItemNameRequired'));
-            return;
-        }
-
-        addItemMutation.mutate({
-            itemCode: newItemCode.trim() || undefined,
-            itemName: newItemName.trim(),
-            unitOfMeasure: newItemUom || 'pc',
-            basePrice: Math.max(0, Number(newItemPrice) || 0),
-        });
-    };
-
     // Save/Submit Checked Rows Mutation
     const saveMutation = useMutation({
         mutationFn: manufacturingProductsApi.saveRecords,
@@ -297,7 +236,8 @@ export default function ManufacturingProductsPage() {
             toast.success(t('mfg.saveSuccess', { count, date: selectedDate }));
             setCheckedMap({});
             setRowErrors({});
-            queryClient.invalidateQueries({ queryKey: ['manufacturing-products', selectedDate] });
+            queryClient.invalidateQueries({ queryKey: ['manufacturing-products'] });
+            invalidateStockQueries(queryClient);
         },
         onError: (err) => {
             toast.error(err.response?.data?.message || 'Failed to save manufacturing records');
@@ -371,12 +311,6 @@ export default function ManufacturingProductsPage() {
     };
 
     const recordedCount = mfgData?.savedCount || 0;
-    const catalogCandidates = useMemo(() => {
-        const existingCodes = new Set(items.filter((i) => i.canBeManufactured).map((i) => i.itemCode));
-        return (catalogData?.data || []).filter(
-            (p) => p.productType !== 'service' && !existingCodes.has(p.productCode)
-        );
-    }, [catalogData?.data, items]);
 
     return (
         <div className="space-y-5" data-no-dom-i18n="true">
@@ -388,7 +322,7 @@ export default function ManufacturingProductsPage() {
                     <div className="flex flex-wrap items-center gap-2.5">
                         <Button
                             variant="outline"
-                            onClick={() => setIsAddModalOpen(true)}
+                            onClick={() => navigate('/products')}
                             className="font-bold border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                         >
                             <Plus size={16} className="mr-1.5" />
@@ -541,7 +475,7 @@ export default function ManufacturingProductsPage() {
                         title={t('mfg.emptyTitle')}
                         description={t('mfg.emptyDescription')}
                         action={
-                            <Button variant="primary" onClick={() => setIsAddModalOpen(true)}>
+                            <Button variant="primary" onClick={() => navigate('/products')}>
                                 <Plus size={16} className="mr-1.5" />
                                 {t('mfg.addItemBtn')}
                             </Button>
@@ -844,145 +778,6 @@ export default function ManufacturingProductsPage() {
                     <div className="absolute inset-0 bg-white/20 dark:bg-slate-900/20 pointer-events-none" />
                 )}
             </Card>
-
-            {/* ── Add Item Modal ── */}
-            <Modal
-                isOpen={isAddModalOpen}
-                onClose={() => setIsAddModalOpen(false)}
-                title={t('mfg.addModalTitle')}
-                size="md"
-            >
-                <form onSubmit={handleAddItemSubmit} className="space-y-4">
-                    {/* Mode Switcher */}
-                    <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                        <button
-                            type="button"
-                            onClick={() => setAddMode('new')}
-                            className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                addMode === 'new'
-                                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                            }`}
-                        >
-                            {t('mfg.modeNewItem')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setAddMode('existing')}
-                            className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                addMode === 'existing'
-                                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                            }`}
-                        >
-                            {t('mfg.modeExistingItem')}
-                        </button>
-                    </div>
-
-                    {addMode === 'existing' ? (
-                        <div>
-                            <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                                {t('mfg.selectExistingLabel')} <span className="text-red-500">*</span>
-                            </label>
-                            <select
-                                value={existingProductId}
-                                onChange={(e) => setExistingProductId(e.target.value)}
-                                required
-                                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                            >
-                                <option value="">{t('mfg.selectExistingPlaceholder')}</option>
-                                {catalogCandidates.map((p) => (
-                                    <option key={p._id} value={p._id}>
-                                        {p.productCode} — {p.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    ) : (
-                        <>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                                    {t('mfg.itemCodeLabel')}
-                                </label>
-                                <input
-                                    type="text"
-                                    value={newItemCode}
-                                    onChange={(e) => setNewItemCode(e.target.value.toUpperCase())}
-                                    placeholder={t('mfg.itemCodePlaceholder')}
-                                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm font-mono text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                                    {t('mfg.itemNameLabel')} <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    value={newItemName}
-                                    onChange={(e) => setNewItemName(e.target.value)}
-                                    placeholder={t('mfg.itemNamePlaceholder')}
-                                    required
-                                    className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                                        {t('mfg.uomLabel')}
-                                    </label>
-                                    <select
-                                        value={newItemUom}
-                                        onChange={(e) => setNewItemUom(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                                    >
-                                        <option value="pc">pcs / pz</option>
-                                        <option value="kg">kg</option>
-                                        <option value="m">m</option>
-                                        <option value="box">box</option>
-                                        <option value="set">set</option>
-                                        <option value="L">L</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                                        {t('mfg.basePriceLabel')} ({currencySymbol} {currency})
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        value={newItemPrice}
-                                        onChange={(e) => setNewItemPrice(e.target.value)}
-                                        placeholder="0.00"
-                                        className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                                    />
-                                </div>
-                            </div>
-                        </>
-                    )}
-
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 dark:border-slate-800">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setIsAddModalOpen(false)}
-                        >
-                            {t('common.cancel')}
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            loading={addItemMutation.isPending}
-                        >
-                            <Plus size={15} className="mr-1" />
-                            {t('mfg.addModalSubmit')}
-                        </Button>
-                    </div>
-                </form>
-            </Modal>
         </div>
     );
 }

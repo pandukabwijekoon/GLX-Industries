@@ -53,6 +53,18 @@ const manufacturingProductRecordSchema = new mongoose.Schema(
             default: '',
             maxlength: 1000,
         },
+        // Quantity this record has already added to stock, and the warehouse it went to.
+        // Editing the record moves stock by the difference; deleting it takes this amount back.
+        stockedQty: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+        stockWarehouseId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Warehouse',
+            default: null,
+        },
         createdBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',

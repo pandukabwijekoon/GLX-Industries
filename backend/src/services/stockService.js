@@ -375,6 +375,60 @@ export const decreaseStock = async ({
 };
 
 /**
+ * Take back stock that was added by a manufacturing record (quantity corrected down, or record removed).
+ * Uses unreleased balance stock first, then open stock that is not reserved. Never goes below zero.
+ */
+export const reverseManufacturedStock = async ({
+    productId, warehouseId, quantity, sourceDocument, reason, userId,
+}) => {
+    const stockItem = await StockItem.findOne({ productId, warehouseId, batchNumber: null });
+    const available = getReversibleQuantity(stockItem);
+    if (available < quantity) {
+        throw new Error(`Only ${available} left in stock, cannot take back ${quantity}`);
+    }
+
+    const balanceBefore = stockItem.quantities.onHand;
+    const fromBalance = Math.min(Math.max(0, stockItem.quantities.balanceStock || 0), quantity);
+    stockItem.quantities.balanceStock = +((stockItem.quantities.balanceStock || 0) - fromBalance).toFixed(2);
+    stockItem.quantities.openStock = +((stockItem.quantities.openStock || 0) - (quantity - fromBalance)).toFixed(2);
+    // Set here too: the save hook treats 0 open + 0 balance with a positive onHand as a legacy item.
+    stockItem.quantities.onHand = stockItem.quantities.openStock + stockItem.quantities.balanceStock;
+    stockItem.lastMovementDate = new Date();
+    await stockItem.save();
+    checkAndAlertLowStock(productId);
+    try {
+        const io = getIO();
+        if (io) io.emit('stock_update', { productId, warehouseId });
+    } catch (_) {}
+
+    const movement = await StockMovement.create({
+        productId,
+        productCode: stockItem.productCode,
+        productName: stockItem.productName,
+        movementType: 'production_output',
+        direction: 'out',
+        quantity,
+        unitOfMeasure: stockItem.unitOfMeasure,
+        warehouseId,
+        costPerUnit: stockItem.costPerUnit,
+        totalCost: +(quantity * stockItem.costPerUnit).toFixed(2),
+        balanceBefore,
+        balanceAfter: stockItem.quantities.onHand,
+        sourceDocument,
+        reason,
+        performedBy: userId,
+    });
+
+    return { stockItem, movement };
+};
+
+export const getReversibleQuantity = (stockItem) => {
+    if (!stockItem) return 0;
+    const { openStock = 0, balanceStock = 0, reserved = 0 } = stockItem.quantities;
+    return +(Math.max(0, balanceStock) + Math.max(0, openStock - reserved)).toFixed(2);
+};
+
+/**
  * Reserve stock (called when sales order is approved).
  * Increases reserved qty; decreases available. Does not change onHand.
  */

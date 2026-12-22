@@ -937,14 +937,7 @@ const QuotationsPage = ({ embedded = false, initialTab = null }) => {
 
             const newInvoice = data.data;
             if (newInvoice?._id) {
-                setPostActionSms({
-                    isOpen: true,
-                    docId: newInvoice._id,
-                    docType: 'invoice',
-                    doc: newInvoice,
-                    actionTitle: `Converted to ${convertingType === 'proforma' ? 'Proforma' : 'Commercial'} Invoice`,
-                    onFinish: () => navigate(`/invoices/${newInvoice._id}`)
-                });
+                navigate(`/invoices/${newInvoice._id}`);
             }
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to convert to invoice');

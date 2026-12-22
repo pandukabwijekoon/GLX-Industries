@@ -12,6 +12,13 @@ const invalidateReportsAndDashboard = (qc) => {
     keys.forEach(key => qc.invalidateQueries({ queryKey: [key] }));
 };
 
+export const invalidateStockQueries = (qc) => {
+    ['stock', 'stockMovements', 'bomAvailability', 'products'].forEach((key) =>
+        qc.invalidateQueries({ queryKey: [key], refetchType: 'all' })
+    );
+    invalidateReportsAndDashboard(qc);
+};
+
 export const useStockItems = (filters = {}) => useQuery({
     queryKey: ['stock', filters],
     queryFn: () => stockApi.list(filters),

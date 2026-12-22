@@ -3,8 +3,9 @@ import mongoose from 'mongoose';
 import ManufacturingProductRecord from '../models/ManufacturingProductRecord.js';
 import Product from '../models/Product.js';
 import Employee from '../models/Employee.js';
-import Category from '../models/Category.js';
-import { getNextSequence } from '../models/Counter.js';
+import Warehouse from '../models/Warehouse.js';
+import StockItem from '../models/StockItem.js';
+import { increaseStock, reverseManufacturedStock, getReversibleQuantity } from '../services/stockService.js';
 import { createAuditLog } from '../utils/auditLogger.js';
 
 const normalizeDateKey = (rawDate) => {
@@ -22,9 +23,63 @@ const normalizeDateKey = (rawDate) => {
     return `${yr}-${mo}-${dy}`;
 };
 
+const round2 = (n) => +Number(n).toFixed(2);
+
+/**
+ * Warehouse that receives a product's manufactured quantity: where its standard (non-batch) stock
+ * already is, preferring the default warehouse, otherwise the default warehouse itself.
+ */
+const findStockWarehouseId = async (productId) => {
+    const warehouses = await Warehouse.find({ isActive: { $ne: false } })
+        .sort({ isDefault: -1, createdAt: 1 })
+        .select('_id')
+        .lean();
+    if (warehouses.length === 0) return null;
+
+    const stockItems = await StockItem.find({ productId, batchNumber: null }).select('warehouseId').lean();
+    const stockedIn = new Set(stockItems.map((s) => String(s.warehouseId)));
+    return (warehouses.find((w) => stockedIn.has(String(w._id))) || warehouses[0])._id;
+};
+
+const stockSource = (record) => ({
+    type: 'manufacturing_record',
+    id: record._id,
+    number: `MFG-${record.dateKey}`,
+});
+
+/** Move stock by the change in a record's manufactured quantity. */
+const applyStockChange = async ({ record, product, warehouseId, delta, userId }) => {
+    if (delta > 0) {
+        const current = await StockItem.findOne({ productId: product._id, warehouseId, batchNumber: null })
+            .select('costPerUnit')
+            .lean();
+        await increaseStock({
+            productId: product._id,
+            warehouseId,
+            quantity: delta,
+            // Keep the existing unit cost, so that manufacturing does not dilute the average cost
+            costPerUnit:
+                current?.costPerUnit || product.costs?.averageCost || product.costs?.standardCost || 0,
+            movementType: 'production_output',
+            sourceDocument: stockSource(record),
+            reason: `Manufactured on ${record.dateKey}`,
+            userId,
+        });
+    } else if (delta < 0) {
+        await reverseManufacturedStock({
+            productId: product._id,
+            warehouseId,
+            quantity: -delta,
+            sourceDocument: stockSource(record),
+            reason: `Manufacturing quantity corrected for ${record.dateKey}`,
+            userId,
+        });
+    }
+};
+
 /**
  * GET /api/manufacturing-products?date=YYYY-MM-DD&search=...
- * Returns all manufacturing-eligible items merged with recorded data for the selected date.
+ * Returns the active Product Master products merged with recorded data for the selected date.
  */
 export const getManufacturingProducts = asyncHandler(async (req, res) => {
     const dateKey = normalizeDateKey(req.query.date);
@@ -43,44 +98,18 @@ export const getManufacturingProducts = asyncHandler(async (req, res) => {
         if (rec.productId) recordByProductId.set(String(rec.productId), rec);
     });
 
-    // 2. Fetch catalog products relevant for manufacturing
-    // Check if explicit manufacturing list items exist; also include active finished/semi-finished/manufactured products
+    // 2. The list is the active products in Product Master (services have no stock)
     const catalogProducts = await Product.find({
-        deletedAt: null,
-        status: { $ne: 'discontinued' },
+        status: 'active',
         productType: { $ne: 'service' },
     })
         .populate('categoryId', 'name code')
-        .sort({ canBeManufactured: -1, createdAt: -1 })
         .lean();
 
     const mergedRows = [];
     const seenCodes = new Set();
 
-    // First include catalog products (prioritizing items flagged for manufacturing or recorded on this date)
-    const explicitMfgProducts = catalogProducts.filter(
-        (p) =>
-            p.canBeManufactured === true ||
-            p.type === 'manufactured' ||
-            (Array.isArray(p.tags) && p.tags.includes('manufacturing_list')) ||
-            recordByProductId.has(String(p._id)) ||
-            (p.productCode && recordByCode.has(p.productCode.toUpperCase()))
-    );
-
-    // If explicit manufacturing products exist, show them + active finished goods; otherwise show all active products
-    const baseProductPool =
-        explicitMfgProducts.length > 0
-            ? [
-                  ...explicitMfgProducts,
-                  ...catalogProducts.filter(
-                      (p) =>
-                          p.status === 'active' &&
-                          !explicitMfgProducts.some((m) => String(m._id) === String(p._id))
-                  ),
-              ]
-            : catalogProducts;
-
-    for (const prod of baseProductPool) {
+    for (const prod of catalogProducts) {
         const code = (prod.productCode || prod.sku || '').toUpperCase();
         if (!code || seenCodes.has(code)) continue;
         seenCodes.add(code);
@@ -89,6 +118,8 @@ export const getManufacturingProducts = asyncHandler(async (req, res) => {
             recordByProductId.get(String(prod._id)) ||
             recordByCode.get(code) ||
             null;
+        // A record saved under an older code still belongs to this row
+        if (rec?.itemCode) seenCodes.add(rec.itemCode.toUpperCase());
 
         mergedRows.push({
             productId: prod._id,
@@ -107,7 +138,7 @@ export const getManufacturingProducts = asyncHandler(async (req, res) => {
         });
     }
 
-    // Also include any standalone saved records on this date whose product was deleted or custom-coded
+    // Keep this date's saved history visible even if its product has since left Product Master
     for (const rec of savedRecords) {
         const code = (rec.itemCode || '').toUpperCase();
         if (!code || seenCodes.has(code)) continue;
@@ -156,133 +187,9 @@ export const getManufacturingProducts = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/manufacturing-products/items
- * Add a new item (or promote an existing product) to the Manufacturing Products list.
- */
-export const addManufacturingItem = asyncHandler(async (req, res) => {
-    const {
-        existingProductId,
-        itemCode,
-        itemName,
-        unitOfMeasure = 'pc',
-        basePrice = 0,
-        categoryId,
-    } = req.body;
-
-    // Option A: Link/promote an existing product
-    if (existingProductId && mongoose.Types.ObjectId.isValid(existingProductId)) {
-        const existing = await Product.findById(existingProductId);
-        if (!existing) {
-            res.status(404);
-            throw new Error('Selected product not found');
-        }
-        existing.canBeManufactured = true;
-        if (existing.status === 'inactive') existing.status = 'active';
-        const tags = new Set(Array.isArray(existing.tags) ? existing.tags : []);
-        tags.add('manufacturing_list');
-        existing.tags = Array.from(tags);
-        existing.updatedBy = req.user?._id;
-        await existing.save();
-
-        return res.status(200).json({
-            success: true,
-            data: {
-                productId: existing._id,
-                itemCode: existing.productCode,
-                itemName: existing.name,
-                unitOfMeasure: existing.unitOfMeasure || 'pc',
-                canBeManufactured: true,
-            },
-        });
-    }
-
-    // Option B: Create a brand new Manufacturing Item
-    const cleanName = String(itemName || '').trim();
-    if (!cleanName) {
-        res.status(400);
-        throw new Error('Item Name is required');
-    }
-
-    let finalCode = String(itemCode || '').trim().toUpperCase();
-    if (finalCode) {
-        const duplicate = await Product.findOne({ productCode: finalCode }).setOptions({ includeDeleted: true });
-        if (duplicate) {
-            // If soft-deleted or inactive, reactivate & enable manufacturing
-            if (duplicate.deletedAt) duplicate.deletedAt = null;
-            duplicate.canBeManufactured = true;
-            duplicate.status = 'active';
-            duplicate.name = cleanName || duplicate.name;
-            const tags = new Set(Array.isArray(duplicate.tags) ? duplicate.tags : []);
-            tags.add('manufacturing_list');
-            duplicate.tags = Array.from(tags);
-            await duplicate.save();
-            return res.status(200).json({
-                success: true,
-                data: {
-                    productId: duplicate._id,
-                    itemCode: duplicate.productCode,
-                    itemName: duplicate.name,
-                    unitOfMeasure: duplicate.unitOfMeasure || unitOfMeasure,
-                    canBeManufactured: true,
-                },
-            });
-        }
-    } else {
-        const seq = await getNextSequence('manufacturing_item');
-        finalCode = `MFG-${String(seq).padStart(4, '0')}`;
-        while (await Product.findOne({ productCode: finalCode }).setOptions({ includeDeleted: true })) {
-            const nextSeq = await getNextSequence('manufacturing_item');
-            finalCode = `MFG-${String(nextSeq).padStart(4, '0')}`;
-        }
-    }
-
-    let resolvedCategoryId = categoryId && mongoose.Types.ObjectId.isValid(categoryId) ? categoryId : undefined;
-    if (!resolvedCategoryId) {
-        const defaultCat = await Category.findOne({ isActive: { $ne: false } }).sort({ displayOrder: 1 });
-        if (defaultCat) resolvedCategoryId = defaultCat._id;
-    }
-
-    const newProduct = await Product.create({
-        productCode: finalCode,
-        sku: finalCode,
-        name: cleanName,
-        productType: 'finished_good',
-        type: 'manufactured',
-        canBeManufactured: true,
-        canBeSold: true,
-        canBePurchased: true,
-        unitOfMeasure: unitOfMeasure || 'pc',
-        basePrice: Math.max(0, Number(basePrice) || 0),
-        categoryId: resolvedCategoryId,
-        status: 'active',
-        tags: ['manufacturing_list'],
-        createdBy: req.user?._id,
-    });
-
-    createAuditLog({
-        action: 'create',
-        module: 'manufacturing_products',
-        documentId: newProduct._id,
-        documentCode: newProduct.productCode,
-        description: `Added manufacturing product item: ${newProduct.name} (${newProduct.productCode})`,
-        req,
-    });
-
-    res.status(201).json({
-        success: true,
-        data: {
-            productId: newProduct._id,
-            itemCode: newProduct.productCode,
-            itemName: newProduct.name,
-            unitOfMeasure: newProduct.unitOfMeasure || 'pc',
-            canBeManufactured: true,
-        },
-    });
-});
-
-/**
  * POST /api/manufacturing-products/save
- * Bulk save/submit checked manufacturing product rows for the selected date.
+ * Bulk save/submit checked manufacturing product rows for the selected date,
+ * and move each product's stock by the change in its manufactured quantity.
  */
 export const saveManufacturingProducts = asyncHandler(async (req, res) => {
     const { date, items } = req.body;
@@ -322,9 +229,48 @@ export const saveManufacturingProducts = asyncHandler(async (req, res) => {
             res.status(400);
             throw new Error(`${code} (${name}): Manufacturing Qty must be greater than 0`);
         }
+        if (Math.abs(qty - round2(qty)) > 1e-9) {
+            res.status(400);
+            throw new Error(`${code} (${name}): Manufacturing Qty can have at most 2 decimal places`);
+        }
         if (!person) {
             res.status(400);
             throw new Error(`${code} (${name}): Manufacturing Person is required`);
+        }
+
+        const product = await Product.findOne({
+            status: 'active',
+            productType: { $ne: 'service' },
+            ...(row.productId && mongoose.Types.ObjectId.isValid(row.productId)
+                ? { _id: row.productId }
+                : { productCode: code }),
+        }).lean();
+        if (!product) {
+            res.status(400);
+            throw new Error(`${code} (${name}): this product is not active in Product Master`);
+        }
+
+        const existing = await ManufacturingProductRecord.findOne({
+            dateKey,
+            $or: [{ productId: product._id }, { productId: null, itemCode: code }],
+        }).lean();
+        const stockedQty = existing?.stockedQty || 0;
+        const warehouseId =
+            (stockedQty > 0 && existing.stockWarehouseId) || (await findStockWarehouseId(product._id));
+        if (!warehouseId) {
+            res.status(400);
+            throw new Error('Add an active warehouse before saving manufacturing quantities');
+        }
+        if (qty < stockedQty) {
+            const stockItem = await StockItem.findOne({ productId: product._id, warehouseId, batchNumber: null }).lean();
+            const available = getReversibleQuantity(stockItem);
+            const needed = round2(stockedQty - qty);
+            if (available < needed) {
+                res.status(400);
+                throw new Error(
+                    `${code} (${name}): cannot reduce by ${needed}, only ${available} left in stock`
+                );
+            }
         }
 
         let resolvedEmployeeId = null;
@@ -345,12 +291,11 @@ export const saveManufacturingProducts = asyncHandler(async (req, res) => {
         validatedItems.push({
             dateKey,
             date: dateObj,
-            productId:
-                row.productId && mongoose.Types.ObjectId.isValid(row.productId)
-                    ? row.productId
-                    : null,
-            itemCode: code,
-            itemName: name,
+            product,
+            existingId: existing?._id || null,
+            warehouseId,
+            itemCode: existing?.itemCode || (product.productCode || code).toUpperCase(),
+            itemName: product.name || name,
             manufacturingQty: qty,
             manufacturingPerson: person,
             employeeId: resolvedEmployeeId,
@@ -360,14 +305,22 @@ export const saveManufacturingProducts = asyncHandler(async (req, res) => {
 
     const savedDocs = [];
     for (const entry of validatedItems) {
-        const doc = await ManufacturingProductRecord.findOneAndUpdate(
-            { dateKey: entry.dateKey, itemCode: entry.itemCode },
+        const filter = entry.existingId
+            ? { _id: entry.existingId }
+            : { dateKey: entry.dateKey, itemCode: entry.itemCode };
+
+        // Swap in the new quantity and get the old one in a single step, so that
+        // two saves at the same moment cannot add the same quantity to stock twice.
+        const previous = await ManufacturingProductRecord.findOneAndUpdate(
+            filter,
             {
                 $set: {
                     date: entry.date,
-                    productId: entry.productId,
+                    productId: entry.product._id,
                     itemName: entry.itemName,
                     manufacturingQty: entry.manufacturingQty,
+                    stockedQty: entry.manufacturingQty,
+                    stockWarehouseId: entry.warehouseId,
                     manufacturingPerson: entry.manufacturingPerson,
                     employeeId: entry.employeeId,
                     specialNote: entry.specialNote,
@@ -377,16 +330,31 @@ export const saveManufacturingProducts = asyncHandler(async (req, res) => {
                     createdBy: req.user?._id,
                 },
             },
-            { new: true, upsert: true, runValidators: true }
-        );
+            { new: false, upsert: true, runValidators: true }
+        ).lean();
+        const doc = await ManufacturingProductRecord.findOne(filter);
+
+        try {
+            await applyStockChange({
+                record: doc,
+                product: entry.product,
+                warehouseId: entry.warehouseId,
+                delta: round2(entry.manufacturingQty - (previous?.stockedQty || 0)),
+                userId: req.user?._id,
+            });
+        } catch (err) {
+            // Stock was not updated, so put the record back as it was
+            if (previous) await ManufacturingProductRecord.collection.replaceOne({ _id: previous._id }, previous);
+            else await ManufacturingProductRecord.deleteOne({ _id: doc._id });
+            res.status(400);
+            throw new Error(`${entry.itemCode} (${entry.itemName}): stock not updated. ${err.message}`);
+        }
         savedDocs.push(doc);
 
-        if (entry.productId) {
-            await Product.findByIdAndUpdate(entry.productId, {
-                $set: { canBeManufactured: true },
-                $addToSet: { tags: 'manufacturing_list' },
-            }).catch(() => {});
-        }
+        await Product.findByIdAndUpdate(entry.product._id, {
+            $set: { canBeManufactured: true },
+            $addToSet: { tags: 'manufacturing_list' },
+        }).catch(() => {});
     }
 
     createAuditLog({
@@ -407,14 +375,29 @@ export const saveManufacturingProducts = asyncHandler(async (req, res) => {
 
 /**
  * DELETE /api/manufacturing-products/:id
- * Remove a saved manufacturing record for a specific date.
+ * Remove a saved manufacturing record for a specific date and take its quantity back out of stock.
  */
 export const deleteManufacturingRecord = asyncHandler(async (req, res) => {
-    const record = await ManufacturingProductRecord.findById(req.params.id);
+    const record = await ManufacturingProductRecord.findByIdAndDelete(req.params.id).lean();
     if (!record) {
         res.status(404);
         throw new Error('Manufacturing record not found');
     }
-    await record.deleteOne();
+    if (record.stockedQty > 0) {
+        try {
+            await reverseManufacturedStock({
+                productId: record.productId,
+                warehouseId: record.stockWarehouseId,
+                quantity: record.stockedQty,
+                sourceDocument: stockSource(record),
+                reason: `Manufacturing record for ${record.dateKey} removed`,
+                userId: req.user?._id,
+            });
+        } catch (err) {
+            await ManufacturingProductRecord.collection.insertOne(record);
+            res.status(400);
+            throw new Error(`${record.itemCode} (${record.itemName}): record not removed. ${err.message}`);
+        }
+    }
     res.json({ success: true, message: 'Manufacturing record removed' });
 });

@@ -9,11 +9,6 @@ export const manufacturingProductsApi = {
         return data;
     },
 
-    addItem: async (payload) => {
-        const { data } = await api.post('/manufacturing-products/items', payload);
-        return data;
-    },
-
     saveRecords: async ({ date, items }) => {
         const { data } = await api.post('/manufacturing-products/save', { date, items });
         return data;

@@ -5,7 +5,7 @@ export const validate = (schema) => (req, res, next) => {
         req.body = parsed; // replace with parsed (and sanitized) data
         next();
     } catch (error) {
-        const messages = error.errors?.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')
+        const messages = (error.issues || error.errors)?.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')
             || 'Validation failed';
         res.status(400);
         next(new Error(messages));

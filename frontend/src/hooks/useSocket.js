@@ -21,6 +21,10 @@ export const useSocket = () => {
             socket = io(baseUrl, {
                 auth: { userId: user._id },
                 transports: ['websocket', 'polling'],
+                // Hosts such as Vercel have no socket server. Back off up to 5 minutes
+                // instead of retrying every 5 seconds from every open tab.
+                reconnectionDelay: 2000,
+                reconnectionDelayMax: 5 * 60 * 1000,
             });
 
             socket.on('connect', () => {

@@ -53,6 +53,24 @@ api.interceptors.request.use(
     (error) => Promise.reject(error)
 );
 
+// Text for a 403. The ERP backend always answers with a JSON message. A 403 without
+// one comes from the hosting in front of it (firewall, bot check), not from user roles.
+const getForbiddenMessage = (response) => {
+    const { data, headers } = response;
+    if (typeof data?.message === 'string' && data.message) return data.message;
+
+    // File downloads arrive as a Blob, so the backend's JSON message is not readable here
+    if (typeof Blob !== 'undefined' && data instanceof Blob && data.type.includes('application/json')) {
+        return 'You do not have permission to perform this action.';
+    }
+
+    const mitigation = headers?.['x-vercel-mitigated'];
+    if (mitigation === 'challenge') {
+        return 'The hosting security check blocked the ERP (403 challenge). Refresh the page (F5) to continue.';
+    }
+    return `The hosting server blocked the ERP's request (403${mitigation ? ` ${mitigation}` : ''}). This is not a user permission problem.`;
+};
+
 // Handle API error responses globally
 api.interceptors.response.use(
     (response) => response,
@@ -79,7 +97,9 @@ api.interceptors.response.use(
             }
         } else if (status === 403) {
             import('react-hot-toast').then(({ default: toast }) => {
-                toast.error(message || 'You do not have permission to perform this action.');
+                // Same id = one popup, even when many requests are refused together
+                const text = getForbiddenMessage(error.response);
+                toast.error(text, { id: `api-403-${text}` });
             }).catch(() => {});
         } else if (status >= 500) {
             import('react-hot-toast').then(({ default: toast }) => {
