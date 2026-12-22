@@ -4,6 +4,7 @@ import CreditNote from '../models/CreditNote.js';
 import Invoice from '../models/Invoice.js';
 import Customer from '../models/Customer.js';
 import { updateCustomerBalance } from './invoiceController.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * POST /api/credit-notes — manual credit note (not from return)
@@ -13,6 +14,10 @@ export const createCreditNote = asyncHandler(async (req, res) => {
 
     const customer = await Customer.findById(customerId);
     if (!customer) { res.status(404); throw new Error('Customer not found'); }
+
+    if (!(Number(amount) > 0)) {
+        res.status(400); throw new Error('Credit note amount must be greater than zero');
+    }
 
     const cn = new CreditNote({
         customerId: customer._id,
@@ -35,8 +40,8 @@ export const getCreditNotes = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { creditNoteNumber: { $regex: search, $options: 'i' } },
-            { 'customerSnapshot.name': { $regex: search, $options: 'i' } },
+            { creditNoteNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'customerSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (customerId) filter.customerId = customerId;
@@ -84,7 +89,12 @@ export const getCreditNoteById = asyncHandler(async (req, res) => {
  * Apply credit note to an invoice
  */
 export const applyCreditNote = asyncHandler(async (req, res) => {
-    const { invoiceId, amount } = req.body;
+    const { invoiceId } = req.body;
+    const amount = +Number(req.body.amount).toFixed(2);
+    if (!(amount > 0)) {
+        res.status(400); throw new Error('Amount must be greater than zero');
+    }
+
     const cn = await CreditNote.findById(req.params.id);
     if (!cn) { res.status(404); throw new Error('Credit note not found'); }
     if (cn.status === 'fully_applied' || cn.status === 'cancelled') {
@@ -96,7 +106,10 @@ export const applyCreditNote = asyncHandler(async (req, res) => {
 
     const invoice = await Invoice.findById(invoiceId);
     if (!invoice) { res.status(404); throw new Error('Invoice not found'); }
-    if (invoice.customerId.toString() !== cn.customerId.toString()) {
+    if (invoice.status === 'cancelled' || invoice.invoiceType === 'proforma') {
+        res.status(400); throw new Error('Credit can be applied only to an active commercial invoice');
+    }
+    if (invoice.customerId?.toString() !== cn.customerId.toString()) {
         res.status(400); throw new Error('Credit note and invoice must be for the same customer');
     }
     if (amount > invoice.balanceDue) {

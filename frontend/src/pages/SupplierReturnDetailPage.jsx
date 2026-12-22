@@ -130,7 +130,7 @@ export default function SupplierReturnDetailPage() {
                                     <div className="p-3 bg-green-50 border border-green-200 rounded-lg mt-3">
                                         <p className="text-xs text-green-800 mb-1">Balance After Credit Received:</p>
                                         <p className="text-sm font-bold text-green-900">
-                                            {fmt(Math.max(0, (sr.supplierId.balanceDueLKR || 0) - sr.actualCreditReceived))}
+                                            {fmt(sr.supplierId.balanceDueLKR || 0)}
                                         </p>
                                     </div>
                                 )}

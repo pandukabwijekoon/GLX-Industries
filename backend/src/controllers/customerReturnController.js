@@ -10,6 +10,7 @@ import DamageRecord from '../models/DamageRecord.js';
 import RepairOrder from '../models/RepairOrder.js';
 import { increaseStock } from '../services/stockService.js';
 import { updateCustomerBalance } from './invoiceController.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * POST /api/customer-returns
@@ -35,7 +36,7 @@ export const createReturn = asyncHandler(async (req, res) => {
 
     const enrichedItems = items.map((i) => {
         const p = i.productId ? pMap.get(i.productId.toString()) : pMap.get(i.productCode);
-        if (!p) throw new Error(`Product ${i.productId || i.productCode} not found`);
+        if (!p) { res.status(400); throw new Error(`Product ${i.productId || i.productCode} not found`); }
         return {
             productId: p._id,
             productCode: p.productCode,
@@ -88,8 +89,8 @@ export const getReturns = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { rmaNumber: { $regex: search, $options: 'i' } },
-            { 'customerSnapshot.name': { $regex: search, $options: 'i' } },
+            { rmaNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'customerSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (customerId) filter.customerId = customerId;
@@ -168,6 +169,10 @@ export const rejectReturn = asyncHandler(async (req, res) => {
     const ret = await CustomerReturn.findById(req.params.id);
     if (!ret) { res.status(404); throw new Error('Return not found'); }
 
+    if (!['draft', 'approved'].includes(ret.status)) {
+        res.status(400); throw new Error(`Cannot reject return with status '${ret.status}'`);
+    }
+
     ret.status = 'rejected';
     ret.rejectedBy = req.user._id;
     ret.rejectedAt = new Date();
@@ -187,6 +192,9 @@ export const receiveReturn = asyncHandler(async (req, res) => {
     if (!ret) { res.status(404); throw new Error('Return not found'); }
     if (ret.status !== 'approved') {
         res.status(400); throw new Error('Return must be approved before receiving goods');
+    }
+    if (!warehouseId) {
+        res.status(400); throw new Error('Select the warehouse that received the goods');
     }
 
     ret.status = 'received';
@@ -247,13 +255,14 @@ export const processReturn = asyncHandler(async (req, res) => {
 
         // DISPOSITION: scrap → damage register
         if (item.disposition === 'scrap' && !item.damageRecordId) {
+            const product = await Product.findById(item.productId).setOptions({ includeDeleted: true });
             const damage = new DamageRecord({
                 productId: item.productId,
                 productCode: item.productCode,
                 productName: item.productName,
                 quantity: item.quantityReturned,
                 unitOfMeasure: item.unitOfMeasure,
-                costPerUnit: item.unitPrice,
+                costPerUnit: product?.costs?.averageCost || product?.costs?.lastPurchaseCost || item.unitPrice,
                 warehouseId: ret.returnToWarehouseId,
                 source: 'customer_return',
                 sourceDocument: {

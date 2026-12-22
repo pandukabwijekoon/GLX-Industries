@@ -68,6 +68,7 @@ export default function PurchaseOrderFormPage() {
     const updateItem = (idx, field, value) => {
         const newItems = [...items];
         newItems[idx] = { ...newItems[idx], [field]: value };
+        if (field === 'taxRate' && +value > 0) newItems[idx].taxable = true;
         if (field === 'productId' && value) {
             const p = products.find((pr) => pr._id === value);
             if (p) {
@@ -196,7 +197,7 @@ export default function PurchaseOrderFormPage() {
                                     const lSub = (+item.orderedQuantity || 0) * (+item.unitPrice || 0);
                                     const lDisc = lSub * (+item.discountPercent || 0) / 100;
                                     const taxable = item.taxable ? (lSub - lDisc) : 0;
-                                    const lTotal = taxable + (taxable * (+item.taxRate || 0) / 100);
+                                    const lTotal = lSub - lDisc + (taxable * (+item.taxRate || 0) / 100);
 
                                     return (
                                         <div key={idx} className="border border-gray-200 rounded-lg p-3">

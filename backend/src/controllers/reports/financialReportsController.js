@@ -10,6 +10,7 @@ import ProductionBatch from '../../models/ProductionBatch.js';
 import Attendance from '../../models/Attendance.js';
 import Employee from '../../models/Employee.js';
 import Expense from '../../models/Expense.js';
+import { CASH_PAYMENT, OPEN_PAYMENT_STATUSES, RECEIVABLE_INVOICE, SALES_INVOICE } from '../../utils/reportFilters.js';
 
 /**
  * GET /api/reports/financial/snapshot
@@ -23,11 +24,11 @@ export const getFinancialSnapshot = asyncHandler(async (req, res) => {
 
     const [revenue, expenses, dedicatedExpenses, collected, paid, arTotal, apTotal, managerSales, employeeSales, managerPayroll, employeePayroll] = await Promise.all([
         Invoice.aggregate([
-            { $match: { deletedAt: null, invoiceDate: { $gte: start, $lte: end } } },
+            { $match: { ...SALES_INVOICE, invoiceDate: { $gte: start, $lte: end } } },
             { $group: { _id: null, total: { $sum: '$grandTotal' } } },
         ]),
         Bill.aggregate([
-            { $match: { deletedAt: null, billDate: { $gte: start, $lte: end } } },
+            { $match: { deletedAt: null, status: { $ne: 'cancelled' }, billDate: { $gte: start, $lte: end } } },
             { $group: { _id: null, total: { $sum: '$grandTotal' } } },
         ]),
         Expense.aggregate([
@@ -35,15 +36,15 @@ export const getFinancialSnapshot = asyncHandler(async (req, res) => {
             { $group: { _id: null, total: { $sum: '$amount' } } },
         ]),
         Payment.aggregate([
-            { $match: { deletedAt: null, direction: 'received', paymentDate: { $gte: start, $lte: end } } },
+            { $match: { ...CASH_PAYMENT, direction: 'received', paymentDate: { $gte: start, $lte: end } } },
             { $group: { _id: null, total: { $sum: '$amount' } } },
         ]),
         Payment.aggregate([
-            { $match: { deletedAt: null, direction: 'paid', paymentDate: { $gte: start, $lte: end } } },
+            { $match: { ...CASH_PAYMENT, direction: 'paid', paymentDate: { $gte: start, $lte: end } } },
             { $group: { _id: null, total: { $sum: '$amount' } } },
         ]),
         Invoice.aggregate([
-            { $match: { deletedAt: null, paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] } } },
+            { $match: { ...RECEIVABLE_INVOICE } },
             {
                 $group: {
                     _id: null,
@@ -57,7 +58,7 @@ export const getFinancialSnapshot = asyncHandler(async (req, res) => {
             },
         ]),
         Bill.aggregate([
-            { $match: { deletedAt: null, paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] } } },
+            { $match: { deletedAt: null, status: { $ne: 'cancelled' }, paymentStatus: { $in: OPEN_PAYMENT_STATUSES } } },
             {
                 $group: {
                     _id: null,
@@ -72,7 +73,7 @@ export const getFinancialSnapshot = asyncHandler(async (req, res) => {
         ]),
         // Manager vs Employee Invoiced Sales Attribution
         Invoice.aggregate([
-            { $match: { deletedAt: null, invoiceDate: { $gte: start, $lte: end } } },
+            { $match: { ...SALES_INVOICE, invoiceDate: { $gte: start, $lte: end } } },
             {
                 $lookup: {
                     from: 'users',
@@ -86,7 +87,7 @@ export const getFinancialSnapshot = asyncHandler(async (req, res) => {
             { $group: { _id: null, total: { $sum: '$grandTotal' } } }
         ]),
         Invoice.aggregate([
-            { $match: { deletedAt: null, invoiceDate: { $gte: start, $lte: end } } },
+            { $match: { ...SALES_INVOICE, invoiceDate: { $gte: start, $lte: end } } },
             {
                 $lookup: {
                     from: 'users',
@@ -223,7 +224,7 @@ export const getVarianceReport = asyncHandler(async (req, res) => {
 
     // 2. Fetch Verified Commercial Invoices (non-proforma, approved/sent/paid, not cancelled)
     const invoices = await Invoice.find({
-        invoiceType: 'commercial',
+        invoiceType: { $ne: 'proforma' }, // converted invoices are stored as 'standard'
         status: { $nin: ['cancelled', 'draft'] },
         invoiceDate: { $gte: start, $lte: end }
     });
@@ -340,7 +341,7 @@ export const getSalesComparison = asyncHandler(async (req, res) => {
 
         // Revenue
         const invoices = await Invoice.find({
-            invoiceType: 'commercial',
+            invoiceType: { $ne: 'proforma' }, // converted invoices are stored as 'standard'
             status: { $nin: ['cancelled', 'draft'] },
             invoiceDate: { $gte: start, $lte: end }
         });
@@ -541,7 +542,7 @@ export const getDynamicPnLReport = asyncHandler(async (req, res) => {
 
     const [invoices, bills, pettyCash] = await Promise.all([
         Invoice.find({
-            invoiceType: 'commercial',
+            invoiceType: { $ne: 'proforma' }, // converted invoices are stored as 'standard'
             status: { $nin: ['cancelled', 'draft'] },
             invoiceDate: { $gte: start, $lte: end },
             deletedAt: null

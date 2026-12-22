@@ -5,6 +5,7 @@ import DamageRecord from '../models/DamageRecord.js';
 import Product from '../models/Product.js';
 import Expense from '../models/Expense.js';
 import { increaseStock } from '../services/stockService.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createRepair = asyncHandler(async (req, res) => {
     const { productId, quantity, ...rest } = req.body;
@@ -56,9 +57,9 @@ export const getRepairs = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { repairNumber: { $regex: search, $options: 'i' } },
-            { productName: { $regex: search, $options: 'i' } },
-            { productCode: { $regex: search, $options: 'i' } },
+            { repairNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { productName: { $regex: escapeRegex(search), $options: 'i' } },
+            { productCode: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (status) filter.status = status;

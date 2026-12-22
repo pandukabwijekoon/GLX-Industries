@@ -5,15 +5,22 @@ import Customer from '../models/Customer.js';
 import Product from '../models/Product.js';
 import Warehouse from '../models/Warehouse.js';
 import {
-    decreaseStock, increaseStock,
+    assertStockAvailable, decreaseStock, increaseStock,
 } from '../services/stockService.js';
-import StockItem from '../models/StockItem.js';
 import excelService from '../services/excelService.js';
 import Invoice from '../models/Invoice.js';
 import { updateCustomerBalance } from './invoiceController.js';
 import BankAccount from '../models/BankAccount.js';
 import Payment from '../models/Payment.js';
 import { broadcast } from '../services/socketService.js';
+import { escapeRegex } from '../utils/regex.js';
+
+const orderStockLines = (order, warehouseId, items = order.items) => items.map((item) => ({
+    productId: item.productId,
+    warehouseId,
+    quantity: item.orderedQuantity,
+    name: item.productName,
+}));
 
 /**
  * Create Sales Order
@@ -162,7 +169,15 @@ export const createSalesOrder = asyncHandler(async (req, res) => {
             chequeStatus,
         } = req.body;
 
+        const deductedItems = [];
+        let savedInvoice = null;
+
         try {
+            // Checked before any stock moves
+            if (paymentMethod && bankAccountId && paymentMethod !== 'cash' && !(await BankAccount.findById(bankAccountId))) {
+                throw new Error('Company bank/cash account not found');
+            }
+
             let targetWarehouse = null;
             if (order.sourceWarehouseId) {
                 targetWarehouse = await Warehouse.findById(order.sourceWarehouseId);
@@ -181,27 +196,9 @@ export const createSalesOrder = asyncHandler(async (req, res) => {
             const warehouseId = targetWarehouse._id;
             const allowNegative = targetWarehouse.settings?.allowNegativeStock || false;
 
+            if (!allowNegative) await assertStockAvailable(orderStockLines(order, warehouseId));
+
             for (const item of order.items) {
-                const stockItems = await StockItem.find({
-                    productId: item.productId,
-                    warehouseId,
-                });
-                const totalOpenStock = stockItems.reduce((sum, s) => sum + (s.quantities?.openStock || 0), 0);
-
-                if (!allowNegative) {
-                    if (stockItems.length === 0) {
-                        throw new Error(
-                            `No stock record found for "${item.productName}" in the selected warehouse. Please enter opening stock first.`
-                        );
-                    }
-
-                    if (totalOpenStock < item.orderedQuantity) {
-                        throw new Error(
-                            `Insufficient stock for "${item.productName}". Open stock: ${totalOpenStock}, ordered: ${item.orderedQuantity}`
-                        );
-                    }
-                }
-
                 await decreaseStock({
                     productId: item.productId,
                     warehouseId,
@@ -216,6 +213,7 @@ export const createSalesOrder = asyncHandler(async (req, res) => {
                     userId: req.user._id,
                     allowNegative,
                 });
+                deductedItems.push({ item, warehouseId });
 
                 item.dispatchedQuantity = item.orderedQuantity;
                 item.deliveredQuantity = item.orderedQuantity;
@@ -280,6 +278,7 @@ export const createSalesOrder = asyncHandler(async (req, res) => {
             });
 
             await invoice.save();
+            savedInvoice = invoice;
 
             // Issue materials to project if Go to Yard is checked
             if (order.isGoToYard && order.projectId) {
@@ -399,6 +398,19 @@ export const createSalesOrder = asyncHandler(async (req, res) => {
                 } catch (_) {}
             }
         } catch (error) {
+            // Undo what this checkout already did, so the cashier can try again
+            for (const { item, warehouseId: fromWarehouseId } of deductedItems) {
+                await increaseStock({
+                    productId: item.productId,
+                    warehouseId: fromWarehouseId,
+                    quantity: item.orderedQuantity,
+                    movementType: 'sale_return',
+                    sourceDocument: { type: 'sales_order', id: order._id, number: order.orderNumber },
+                    reason: 'POS checkout failed, stock restored',
+                    userId: req.user._id,
+                });
+            }
+            if (savedInvoice) await Invoice.deleteOne({ _id: savedInvoice._id });
             await SalesOrder.deleteOne({ _id: order._id });
             res.status(400);
             throw new Error(error.message || 'POS Checkout Failed');
@@ -463,9 +475,9 @@ export const getSalesOrders = asyncHandler(async (req, res) => {
 
     if (search) {
         filter.$or = [
-            { orderNumber: { $regex: search, $options: 'i' } },
-            { 'customerSnapshot.name': { $regex: search, $options: 'i' } },
-            { 'customerSnapshot.code': { $regex: search, $options: 'i' } },
+            { orderNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'customerSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
+            { 'customerSnapshot.code': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (customerId) filter.customerId = customerId;
@@ -475,7 +487,11 @@ export const getSalesOrders = asyncHandler(async (req, res) => {
     if (startDate || endDate) {
         filter.orderDate = {};
         if (startDate) filter.orderDate.$gte = new Date(startDate);
-        if (endDate) filter.orderDate.$lte = new Date(endDate);
+        if (endDate) {
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            filter.orderDate.$lte = end;
+        }
     }
 
     // Sales reps only see their own orders
@@ -631,28 +647,11 @@ export const changeSalesOrderStatus = asyncHandler(async (req, res) => {
 
             // ─── APPROVE: deduct stock immediately from warehouse ───────────────
             if (status === 'approved' && order.status !== 'approved') {
-                for (const item of order.items) {
-                    // Check that stock exists and is sufficient
-                    const stockItems = await StockItem.find({
-                        productId: item.productId,
-                        warehouseId,
-                    });
-                    const totalOpenStock = stockItems.reduce((sum, s) => sum + (s.quantities?.openStock || 0), 0);
+                // An order coming back from hold already had its stock deducted
+                const pendingItems = order.items.filter((item) => !(item.dispatchedQuantity > 0));
+                if (!allowNegative) await assertStockAvailable(orderStockLines(order, warehouseId, pendingItems));
 
-                    if (!allowNegative) {
-                        if (stockItems.length === 0) {
-                            throw new Error(
-                                `No stock record found for "${item.productName}" in the selected warehouse. Please enter opening stock first.`
-                            );
-                        }
-
-                        if (totalOpenStock < item.orderedQuantity) {
-                            throw new Error(
-                                `Insufficient stock for "${item.productName}". Open stock: ${totalOpenStock}, ordered: ${item.orderedQuantity}`
-                            );
-                        }
-                    }
-
+                for (const item of pendingItems) {
                     // Directly deduct onHand — stock leaves warehouse on approval
                     await decreaseStock({
                         productId: item.productId,
@@ -700,12 +699,12 @@ export const changeSalesOrderStatus = asyncHandler(async (req, res) => {
             // ─── CANCELLED: restore stock only if order was already approved ─────
             if (status === 'cancelled' && ['approved', 'dispatched', 'on_hold'].includes(order.status)) {
                 for (const item of order.items) {
+                    if (!(item.dispatchedQuantity > 0)) continue; // never deducted
                     try {
                         await increaseStock({
                             productId: item.productId,
                             warehouseId,
-                            quantity: item.orderedQuantity,
-                            costPerUnit: 0,
+                            quantity: item.dispatchedQuantity,
                             movementType: 'sale_return',
                             sourceDocument: {
                                 type: 'sales_order',

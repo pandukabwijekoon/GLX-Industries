@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import Brand from '../models/Brand.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createBrand = asyncHandler(async (req, res) => {
     let { name, code } = req.body;
@@ -10,7 +11,7 @@ export const createBrand = asyncHandler(async (req, res) => {
     }
 
     const existing = await Brand.findOne({
-        name: { $regex: new RegExp(`^${name}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(name)}$`, 'i') },
     });
     if (existing) {
         if (existing.deletedAt) {
@@ -35,7 +36,7 @@ export const getBrands = asyncHandler(async (req, res) => {
     const { search, isActive } = req.query;
     const filter = {};
 
-    if (search) filter.name = { $regex: search, $options: 'i' };
+    if (search) filter.name = { $regex: escapeRegex(search), $options: 'i' };
     if (isActive !== undefined && isActive !== '' && isActive !== null) {
         filter.isActive = isActive === 'true' || isActive === true;
     }

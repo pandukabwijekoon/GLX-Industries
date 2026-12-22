@@ -6,6 +6,9 @@ import Product from '../models/Product.js';
 import Warehouse from '../models/Warehouse.js';
 import { getIO } from './socketService.js';
 
+/** Shown to the user as a normal message (HTTP 400), not as a server failure */
+const stockError = (message) => Object.assign(new Error(message), { statusCode: 400 });
+
 export const checkAndAlertLowStock = async (productId) => {
     try {
         const product = await Product.findById(productId);
@@ -38,7 +41,7 @@ export const checkAndAlertLowStock = async (productId) => {
  * @param {ObjectId|String} params.productId
  * @param {ObjectId|String} params.warehouseId
  * @param {Number} params.quantity
- * @param {Number} params.costPerUnit
+ * @param {Number} [params.costPerUnit] - leave out when goods come back into stock: the current average cost is kept
  * @param {String} params.movementType
  * @param {String} [params.batchNumber]
  * @param {Object} [params.sourceDocument] - { type, id, number }
@@ -47,15 +50,15 @@ export const checkAndAlertLowStock = async (productId) => {
  * @param {ObjectId} params.userId
  */
 export const increaseStock = async ({
-    productId, warehouseId, quantity, costPerUnit = 0,
+    productId, warehouseId, quantity, costPerUnit,
     movementType, batchNumber = null,
     sourceDocument, reason, notes, userId,
     openQuantity, // new parameter
 }) => {
-    if (!quantity || quantity <= 0) throw new Error('Quantity must be greater than 0');
+    if (!quantity || quantity <= 0) throw stockError('Quantity must be greater than 0');
 
     const product = await Product.findById(productId);
-    if (!product) throw new Error(`Product ${productId} not found`);
+    if (!product) throw stockError(`Product ${productId} not found`);
 
     if (product.status !== 'active') {
         product.status = 'active';
@@ -63,7 +66,7 @@ export const increaseStock = async ({
     }
 
     const warehouse = await Warehouse.findById(warehouseId);
-    if (!warehouse) throw new Error(`Warehouse ${warehouseId} not found`);
+    if (!warehouse) throw stockError(`Warehouse ${warehouseId} not found`);
 
     // Find or create stock item
     let stockItem = await StockItem.findOne({
@@ -71,6 +74,10 @@ export const increaseStock = async ({
     });
 
     const balanceBefore = stockItem?.quantities?.onHand || 0;
+
+    if (costPerUnit === undefined || costPerUnit === null) {
+        costPerUnit = stockItem?.costPerUnit || product.costs?.averageCost || product.costs?.lastPurchaseCost || 0;
+    }
 
     let openQtyToAdd = quantity;
     let balanceQtyToAdd = 0;
@@ -107,9 +114,11 @@ export const increaseStock = async ({
         });
     } else {
         // Weighted average cost
-        const oldValue = (stockItem.quantities.onHand || 0) * stockItem.costPerUnit;
+        // Negative stock has no value to average in
+        const oldQty = Math.max(0, stockItem.quantities.onHand || 0);
+        const oldValue = oldQty * (stockItem.costPerUnit || 0);
         const newValue = quantity * costPerUnit;
-        const totalQty = (stockItem.quantities.onHand || 0) + quantity;
+        const totalQty = oldQty + quantity;
         stockItem.costPerUnit = totalQty > 0 ? +((oldValue + newValue) / totalQty).toFixed(2) : costPerUnit;
 
         stockItem.quantities.openStock = (stockItem.quantities.openStock || 0) + openQtyToAdd;
@@ -147,11 +156,9 @@ export const increaseStock = async ({
     await movement.save();
 
     // Update product's last purchase cost & average cost
-    if (movementType === 'purchase_receipt' || movementType === 'opening_stock' || movementType === 'production_receipt') {
-        const updateDoc = {
-            'costs.lastPurchaseCost': costPerUnit,
-            'costs.averageCost': stockItem.costPerUnit
-        };
+    if (['purchase_receipt', 'opening_stock', 'production_receipt', 'production_output'].includes(movementType) && costPerUnit > 0) {
+        const updateDoc = { 'costs.averageCost': await getAverageCost(productId, stockItem.costPerUnit) };
+        if (movementType !== 'production_output') updateDoc['costs.lastPurchaseCost'] = costPerUnit;
         if (!product.basePrice || product.basePrice === 0) {
             updateDoc.basePrice = costPerUnit;
         }
@@ -164,6 +171,47 @@ export const increaseStock = async ({
     return { stockItem, movement };
 };
 
+/** Average cost over every batch and warehouse that still holds stock */
+const getAverageCost = async (productId, fallback) => {
+    const items = await StockItem.find({ productId, 'quantities.onHand': { $gt: 0 } });
+    const qty = items.reduce((s, i) => s + i.quantities.onHand, 0);
+    const value = items.reduce((s, i) => s + i.quantities.onHand * (i.costPerUnit || 0), 0);
+    return qty > 0 ? +(value / qty).toFixed(2) : fallback;
+};
+
+/**
+ * Check every line of a document before any stock moves, so a short line cannot leave
+ * the earlier lines deducted. The same product on two lines is added together.
+ *
+ * @param {Array} lines - [{ productId, warehouseId, quantity, batchNumber, name }]
+ */
+export const assertStockAvailable = async (lines) => {
+    const needed = new Map();
+    for (const line of lines) {
+        const quantity = Number(line.quantity);
+        if (!(quantity > 0)) throw stockError(`Quantity for "${line.name || 'item'}" must be greater than 0`);
+        const key = `${line.productId}|${line.warehouseId}|${line.batchNumber || ''}`;
+        const entry = needed.get(key);
+        if (entry) entry.quantity += quantity;
+        else needed.set(key, { ...line, quantity });
+    }
+
+    for (const line of needed.values()) {
+        const filter = { productId: line.productId, warehouseId: line.warehouseId };
+        if (line.batchNumber) filter.batchNumber = line.batchNumber;
+        const items = await StockItem.find(filter);
+        const open = +items.reduce((s, i) => s + Math.max(0, i.quantities?.openStock || 0), 0).toFixed(4);
+        if (open + 1e-6 < line.quantity) {
+            const balance = items.reduce((s, i) => s + Math.max(0, i.quantities?.balanceStock || 0), 0);
+            const name = line.name || items[0]?.productName || 'product';
+            throw stockError(
+                `Insufficient stock for "${name}". Open stock: ${open}, needed: ${line.quantity}`
+                + (balance > 0 ? ` (${balance} more in balance stock, release it first)` : '')
+            );
+        }
+    }
+};
+
 /**
  * Decrease stock (sales dispatch, adjustments out, transfers out, damage).
  * Uses stock item's current cost for cost tracking.
@@ -174,10 +222,10 @@ export const decreaseStock = async ({
     sourceDocument, reason, notes, userId,
     allowNegative = false,
 }) => {
-    if (!quantity || quantity <= 0) throw new Error('Quantity must be greater than 0');
+    if (!quantity || quantity <= 0) throw stockError('Quantity must be greater than 0');
 
     const product = await Product.findById(productId);
-    if (!product) throw new Error(`Product ${productId} not found`);
+    if (!product) throw stockError(`Product ${productId} not found`);
 
     // Case 1: Specific batch number requested
     if (batchNumber) {
@@ -198,7 +246,7 @@ export const decreaseStock = async ({
                     quantities: { onHand: 0, reserved: 0, available: 0, openStock: 0, balanceStock: 0 },
                 });
             } else {
-                throw new Error(`No stock found for batch ${batchNumber} in the selected warehouse`);
+                throw stockError(`No stock found for batch ${batchNumber} in the selected warehouse`);
             }
         }
 
@@ -206,7 +254,7 @@ export const decreaseStock = async ({
         const openStockAvailable = stockItem.quantities.openStock || 0;
 
         if (!allowNegative && openStockAvailable < quantity) {
-            throw new Error(
+            throw stockError(
                 `Insufficient open stock in batch ${batchNumber}. Open stock: ${openStockAvailable}, requested: ${quantity}`
             );
         }
@@ -260,7 +308,7 @@ export const decreaseStock = async ({
     const totalAvailable = stockItems.reduce((sum, item) => sum + Math.max(0, item.quantities?.openStock || 0), 0);
 
     if (!allowNegative && totalAvailable < quantity) {
-        throw new Error(
+        throw stockError(
             `Insufficient open stock. Total open stock across all batches: ${totalAvailable}, requested: ${quantity}`
         );
     }
@@ -384,7 +432,7 @@ export const reverseManufacturedStock = async ({
     const stockItem = await StockItem.findOne({ productId, warehouseId, batchNumber: null });
     const available = getReversibleQuantity(stockItem);
     if (available < quantity) {
-        throw new Error(`Only ${available} left in stock, cannot take back ${quantity}`);
+        throw stockError(`Only ${available} left in stock, cannot take back ${quantity}`);
     }
 
     const balanceBefore = stockItem.quantities.onHand;
@@ -443,11 +491,11 @@ export const reserveStock = async ({
         stockItem = await StockItem.findOne({ productId, warehouseId });
     }
 
-    if (!stockItem) throw new Error(`No stock found for product in selected warehouse`);
+    if (!stockItem) throw stockError(`No stock found for product in selected warehouse`);
 
     const available = stockItem.quantities.onHand - stockItem.quantities.reserved;
     if (available < quantity) {
-        throw new Error(
+        throw stockError(
             `Insufficient available stock. Available: ${available}, requested: ${quantity}`
         );
     }

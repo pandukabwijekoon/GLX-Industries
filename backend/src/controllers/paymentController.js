@@ -10,6 +10,17 @@ import { updateCustomerBalance } from './invoiceController.js';
 import { enrichPaymentWithDocumentDetails } from '../utils/paymentEnrichment.js';
 import { buildDocumentFileName, getDocumentPartyName, pdfContentDisposition } from '../utils/pdfFileName.js';
 import { createAuditLog } from '../utils/auditLogger.js';
+import { adjustSupplierBalance } from '../services/supplierLedgerService.js';
+import { escapeRegex } from '../utils/regex.js';
+
+/** What a payment is split over can never be more than the payment itself */
+const checkAllocations = (allocations, amount) => {
+    if (allocations.some((a) => !(Number(a.amount) >= 0))) throw new Error('Allocated amounts cannot be negative');
+    const total = +allocations.reduce((s, a) => s + Number(a.amount || 0), 0).toFixed(2);
+    if (total > Number(amount) + 0.01) {
+        throw new Error(`Allocated amount (${total}) is more than the payment amount (${amount})`);
+    }
+};
 
 /**
  * POST /api/payments
@@ -31,6 +42,11 @@ export const createPayment = asyncHandler(async (req, res) => {
     const isChequePending = method === 'cheque' && chequeStatus !== 'cleared';
 
     try {
+        if (!(Number(amount) > 0)) throw new Error('Amount must be greater than zero');
+        checkAllocations(allocations, amount);
+        const bankAccount = bankAccountId ? await BankAccount.findById(bankAccountId) : null;
+        if (bankAccountId && !bankAccount) throw new Error('Company bank account not found');
+
         let partyName = req.body.partyName || '';
         let customerPhone = req.body.customerPhone || rest.customerPhone || '';
         let vehicleNo = req.body.vehicleNo || rest.vehicleNo || '';
@@ -107,20 +123,6 @@ export const createPayment = asyncHandler(async (req, res) => {
             }
         }
 
-        // Update bank account balance if bankAccountId is provided and not a pending cheque
-        if (bankAccountId && !isChequePending) {
-            const bankAccount = await BankAccount.findById(bankAccountId);
-            if (!bankAccount) throw new Error('Company bank account not found');
-            
-            const payAmount = Number(amount || 0);
-            if (direction === 'received') {
-                bankAccount.balance = +(bankAccount.balance + payAmount).toFixed(2);
-            } else if (direction === 'paid') {
-                bankAccount.balance = +(bankAccount.balance - payAmount).toFixed(2);
-            }
-            await bankAccount.save();
-        }
-
         payment = new Payment({
             direction,
             customerId: direction === 'received' ? customerId : undefined,
@@ -139,6 +141,19 @@ export const createPayment = asyncHandler(async (req, res) => {
         });
 
         await payment.save();
+
+        // Update bank account balance if bankAccountId is provided and not a pending cheque
+        if (bankAccount && !isChequePending) {
+            const payAmount = Number(amount || 0);
+            if (direction === 'received') {
+                bankAccount.balance = +(bankAccount.balance + payAmount).toFixed(2);
+            } else if (direction === 'paid') {
+                bankAccount.balance = +(bankAccount.balance - payAmount).toFixed(2);
+            }
+            await bankAccount.save();
+        }
+
+        if (direction === 'paid') await adjustSupplierBalance(supplierId, -Number(amount));
 
         // Apply allocations to invoices/bills/quotations
         for (const alloc of allocations) {
@@ -448,7 +463,7 @@ export const getPayments = asyncHandler(async (req, res) => {
         if (endDate) filter.paymentDate.$lte = new Date(endDate);
     }
     if (search) {
-        const searchRegex = new RegExp(search, 'i');
+        const searchRegex = new RegExp(escapeRegex(search), 'i');
         filter.$or = [
             { paymentNumber: searchRegex },
             { partyName: searchRegex },
@@ -563,13 +578,9 @@ export const createVoucher = asyncHandler(async (req, res) => {
             resolvedPartyName = `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.employeeCode || 'Employee';
         }
 
-        // Update bank account if provided
-        if (bankAccountId) {
-            const bankAccount = await BankAccount.findById(bankAccountId);
-            if (!bankAccount) throw new Error('Selected bank account not found');
-            bankAccount.balance = +(bankAccount.balance - numAmount).toFixed(2);
-            await bankAccount.save();
-        }
+        checkAllocations(allocations, numAmount);
+        const bankAccount = bankAccountId ? await BankAccount.findById(bankAccountId) : null;
+        if (bankAccountId && !bankAccount) throw new Error('Selected bank account not found');
 
         // Create Voucher payment doc
         voucher = new Payment({
@@ -598,6 +609,12 @@ export const createVoucher = asyncHandler(async (req, res) => {
         });
 
         await voucher.save();
+
+        if (bankAccount) {
+            bankAccount.balance = +(bankAccount.balance - numAmount).toFixed(2);
+            await bankAccount.save();
+        }
+        if (voucherType === 'supplier_payment') await adjustSupplierBalance(supplierId, -numAmount);
 
         // If voucher is labor_advance or salary_advance, auto-create SalaryAdvance record for payroll deduction
         if ((voucherType === 'labor_advance' || voucherType === 'salary_advance') && employeeId) {
@@ -675,7 +692,7 @@ export const searchLinkableDocuments = asyncHandler(async (req, res) => {
 
     // Customer documents (Invoices, Quotations, Estimates)
     if (customerId || type === 'customer') {
-        const queryFilter = {};
+        const queryFilter = { status: { $ne: 'cancelled' } };
         if (customerId) queryFilter.customerId = customerId;
 
         // Invoices
@@ -723,31 +740,33 @@ export const searchLinkableDocuments = asyncHandler(async (req, res) => {
 
     // Supplier documents (Bills & GRNs)
     if (supplierId || type === 'supplier') {
-        const queryFilter = {};
+        const queryFilter = { status: { $ne: 'cancelled' } };
         if (supplierId) queryFilter.supplierId = supplierId;
 
         const billList = await Bill.find(queryFilter)
-            .select('_id billNumber totalAmount amountPaid status createdAt')
+            .select('_id billNumber grandTotal amountPaid status createdAt')
             .sort({ createdAt: -1 })
             .limit(30);
 
         billList.forEach(b => {
-            const balanceDue = +(b.totalAmount - (b.amountPaid || 0)).toFixed(2);
+            const balanceDue = +((b.grandTotal || 0) - (b.amountPaid || 0)).toFixed(2);
             documents.push({
                 documentType: 'bill',
                 documentId: b._id,
                 documentNumber: b.billNumber,
-                totalAmount: b.totalAmount,
+                totalAmount: b.grandTotal || 0,
                 amountPaid: b.amountPaid || 0,
                 balanceDue: balanceDue > 0 ? balanceDue : 0,
                 status: b.status,
-                label: `Supplier Bill: ${b.billNumber} (Total: LKR ${b.totalAmount.toLocaleString()})`,
+                label: `Supplier Bill: ${b.billNumber} (Total: LKR ${(b.grandTotal || 0).toLocaleString()})`,
             });
         });
 
         const GoodsReceiptNote = (await import('../models/GoodsReceiptNote.js')).default;
-        const grnList = await GoodsReceiptNote.find(queryFilter)
-            .select('_id grnNumber totalAmount status createdAt')
+        // A GRN that has a bill is paid through the bill
+        const billedGrnIds = await Bill.distinct('grnIds', queryFilter);
+        const grnList = await GoodsReceiptNote.find({ ...queryFilter, _id: { $nin: billedGrnIds } })
+            .select('_id grnNumber totalPayableLKR paidAmountLKR balanceDueLKR status createdAt')
             .sort({ createdAt: -1 })
             .limit(30);
 
@@ -756,9 +775,9 @@ export const searchLinkableDocuments = asyncHandler(async (req, res) => {
                 documentType: 'grn',
                 documentId: grn._id,
                 documentNumber: grn.grnNumber,
-                totalAmount: grn.totalAmount || 0,
-                amountPaid: 0,
-                balanceDue: grn.totalAmount || 0,
+                totalAmount: grn.totalPayableLKR || 0,
+                amountPaid: grn.paidAmountLKR || 0,
+                balanceDue: grn.balanceDueLKR || 0,
                 status: grn.status,
                 label: `GRN: ${grn.grnNumber}`,
             });
@@ -981,6 +1000,8 @@ const updateVoucher = async (req, res, payment) => {
         await newBank.save();
         touchedBanks.add(String(newBank._id));
     }
+
+    if (payment.supplierId) await adjustSupplierBalance(payment.supplierId, -delta);
 
     // ── Linked documents ──
     if (allocToChange && delta !== 0) {
@@ -1366,6 +1387,7 @@ export const cancelPayment = asyncHandler(async (req, res) => {
                     _id: { $ne: payment._id }
                 }).sort({ paymentDate: -1 });
                 inv.lastPaymentDate = lastPay ? lastPay.paymentDate : null;
+                if (inv.advanceAmount > inv.amountPaid) inv.advanceAmount = inv.amountPaid;
 
                 await inv.save();
 
@@ -1453,6 +1475,10 @@ export const cancelPayment = asyncHandler(async (req, res) => {
     // 3. Update customer balance (receipts and customer refund vouchers)
     if (payment.customerId && (payment.direction === 'received' || isRefundVoucher)) {
         await updateCustomerBalance(payment.customerId);
+    }
+
+    if (payment.direction === 'paid' && payment.supplierId) {
+        await adjustSupplierBalance(payment.supplierId, Number(payment.amount || 0));
     }
 
     // 3b. Stop the salary advance so it is not deducted from salary

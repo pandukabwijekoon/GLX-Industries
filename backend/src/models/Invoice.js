@@ -289,13 +289,16 @@ invoiceSchema.pre('save', async function () {
         + (this.shippingCost || 0) + (this.otherCharges || 0)
     ).toFixed(2));
 
-    if (this.advanceAmount > 0 && (!this.amountPaid || this.amountPaid === 0)) {
+    // Only for a new invoice: later, a cancelled advance receipt must be able to bring this back to 0
+    if (this.isNew && this.advanceAmount > 0 && !this.amountPaid) {
         this.amountPaid = Number(this.advanceAmount) || 0;
     }
     this.balanceDue = Math.max(0, +(this.grandTotal - (this.amountPaid || 0)).toFixed(2));
 
     // Auto payment status
-    if (this.amountPaid >= this.grandTotal && this.grandTotal > 0) {
+    if (this.status === 'cancelled') {
+        this.paymentStatus = 'cancelled';
+    } else if (this.amountPaid >= this.grandTotal && this.grandTotal > 0) {
         this.paymentStatus = 'paid';
         if (!this.fullyPaidAt) this.fullyPaidAt = new Date();
     } else if (this.amountPaid > 0) {

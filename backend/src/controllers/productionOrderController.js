@@ -3,10 +3,10 @@ import mongoose from 'mongoose';
 import ProductionOrder from '../models/ProductionOrder.js';
 import BillOfMaterials from '../models/BillOfMaterials.js';
 import Product from '../models/Product.js';
-import StockItem from '../models/StockItem.js';
 import {
-    increaseStock, decreaseStock,
+    assertStockAvailable, increaseStock, decreaseStock,
 } from '../services/stockService.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * POST /api/production-orders
@@ -114,9 +114,9 @@ export const getProductionOrders = asyncHandler(async (req, res) => {
     if (search) {
         andClauses.push({
             $or: [
-                { productionNumber: { $regex: search, $options: 'i' } },
-                { finishedProductName: { $regex: search, $options: 'i' } },
-                { bomCode: { $regex: search, $options: 'i' } },
+                { productionNumber: { $regex: escapeRegex(search), $options: 'i' } },
+                { finishedProductName: { $regex: escapeRegex(search), $options: 'i' } },
+                { bomCode: { $regex: escapeRegex(search), $options: 'i' } },
             ]
         });
     }
@@ -217,18 +217,12 @@ export const startProductionOrder = asyncHandler(async (req, res) => {
     }
 
     // Check material availability at source warehouse
-    for (const c of po.consumption) {
-        const stockItem = await StockItem.findOne({
-            productId: c.productId,
-            warehouseId: c.warehouseId || po.sourceWarehouseId,
-            batchNumber: null,
-        });
-        const available = stockItem ? (stockItem.quantities.onHand - stockItem.quantities.reserved) : 0;
-        if (available < c.plannedQuantity) {
-            res.status(400);
-            throw new Error(`Insufficient ${c.productName}: need ${c.plannedQuantity}, available ${available}`);
-        }
-    }
+    await assertStockAvailable(po.consumption.map((c) => ({
+        productId: c.productId,
+        warehouseId: c.warehouseId || po.sourceWarehouseId,
+        quantity: c.plannedQuantity,
+        name: c.productName,
+    })));
 
     po.status = 'in_progress';
     po.actualStartDate = new Date();
@@ -250,8 +244,9 @@ export const startProductionOrder = asyncHandler(async (req, res) => {
 export const completeProductionOrder = asyncHandler(async (req, res) => {
     const {
         actualConsumption = [], actualLabor = [], output = [],
-        overheadCost = 0, notes,
+        notes,
     } = req.body;
+    const overheadCost = Number(req.body.overheadCost) || 0;
 
     const po = await ProductionOrder.findById(req.params.id);
     if (!po) { res.status(404); throw new Error('Production order not found'); }
@@ -259,8 +254,22 @@ export const completeProductionOrder = asyncHandler(async (req, res) => {
         res.status(400); throw new Error(`Cannot complete order with status '${po.status}'`);
     }
 
+    if (!output.some((o) => Number(o.actualQuantity) > 0 || Number(o.damagedQuantity) > 0 || Number(o.rejectedQuantity) > 0)) {
+        res.status(400); throw new Error('Enter the quantity that was produced');
+    }
+
     // 1. Update consumption with actuals and decrease raw material stock
     const consumptionMap = new Map(actualConsumption.map((ac) => [ac.consumptionItemId, ac]));
+
+    // Check every material first, so a short one does not leave the others consumed
+    await assertStockAvailable(po.consumption
+        .map((c) => ({
+            productId: c.productId,
+            warehouseId: c.warehouseId || po.sourceWarehouseId,
+            quantity: Number((consumptionMap.get(c._id.toString()) || { actualQuantity: c.plannedQuantity }).actualQuantity) || 0,
+            name: c.productName,
+        }))
+        .filter((line) => line.quantity > 0));
 
     for (const c of po.consumption) {
         const actual = consumptionMap.get(c._id.toString()) || { actualQuantity: c.plannedQuantity };
@@ -319,7 +328,7 @@ export const completeProductionOrder = asyncHandler(async (req, res) => {
     // 3. Calculate total actual cost BEFORE creating output
     const actualMaterialCost = po.consumption.reduce((s, c) => s + (c.actualCost || 0), 0);
     const actualLaborCost = po.labor.reduce((s, l) => s + (l.actualCost || 0), 0);
-    const totalActualCost = actualMaterialCost + actualLaborCost + (overheadCost || 0);
+    const totalActualCost = actualMaterialCost + actualLaborCost + overheadCost;
 
     // 4. Update output with actuals and increase finished goods stock
     let totalProduced = 0;

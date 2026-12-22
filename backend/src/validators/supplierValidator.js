@@ -24,6 +24,8 @@ export const createSupplierSchema = z.object({
     displayName: z.string().min(1, 'Display name required').max(100),
     firstName: z.string().optional(),
     lastName: z.string().optional(),
+    supplierSource: z.enum(['own_farm', 'external_farmer', 'import']).optional(),
+    supplierShortCode: z.string().max(12).optional(),
     category: z.enum(['raw_material', 'packaging', 'services', 'equipment', 'finished_goods', 'multiple']).optional(),
     tags: z.array(z.string()).optional(),
     businessRegistrationNumber: z.string().optional(),

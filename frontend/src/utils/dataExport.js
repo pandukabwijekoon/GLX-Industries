@@ -546,7 +546,7 @@ export const printDocumentAsPDF = async (docData, documentType = 'invoice') => {
     doc.text('ALUMINIUM, STEEL & FREEZER BOX MANUFACTURE', pageWidth / 2, 19, { align: 'center' });
     doc.text('ITALANKA ABRASIVES (PVT) LTD', pageWidth / 2, 23, { align: 'center' });
     doc.setFontSize(7.5); doc.setTextColor(0);
-    doc.text(`ABRASIVI LOMBARDA SRLS  |  Via Caravaggio 31, 20851 Lissone (MB), Italy  |  Tel.: ${ITALY_PHONE}  |  info@italankaabrasives.com`, pageWidth / 2, 27, { align: 'center' });
+    doc.text(`ABRASIVI LOMBARDA SRLS  |  Via Caravaggio 31, 20851 Lissone (MB), Italy  |  Tel.: +39 331 999 1293  |  info@italankaabrasives.com`, pageWidth / 2, 27, { align: 'center' });
 
     // Divider
     doc.setDrawColor(180); doc.setLineWidth(0.4);

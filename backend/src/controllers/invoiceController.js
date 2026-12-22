@@ -4,9 +4,18 @@ import Invoice from '../models/Invoice.js';
 import Customer from '../models/Customer.js';
 import SalesOrder from '../models/SalesOrder.js';
 import Warehouse from '../models/Warehouse.js';
-import { decreaseStock } from '../services/stockService.js';
+import Payment from '../models/Payment.js';
+import BankAccount from '../models/BankAccount.js';
+import { decreaseStock, increaseStock } from '../services/stockService.js';
 import { getNextSequence } from '../models/Counter.js';
 import { createAuditLog } from '../utils/auditLogger.js';
+import { escapeRegex } from '../utils/regex.js';
+
+const getDefaultWarehouseId = async () => {
+    const wh = await Warehouse.findOne({ isDefault: true, isActive: true, deletedAt: null })
+        || await Warehouse.findOne({ deletedAt: null });
+    return wh?._id;
+};
 
 export const deductStockForInvoice = async (invoice, userId) => {
     if (invoice.invoiceType === 'proforma') return; // Proforma NEVER impacts stock
@@ -14,8 +23,7 @@ export const deductStockForInvoice = async (invoice, userId) => {
 
     let whId = invoice.warehouseId;
     if (!whId) {
-        const wh = await Warehouse.findOne({ deletedAt: null });
-        whId = wh?._id;
+        whId = await getDefaultWarehouseId();
     }
     if (!whId) return;
 
@@ -57,12 +65,9 @@ export const restockStockForInvoice = async (invoice, userId) => {
 
     let whId = invoice.warehouseId;
     if (!whId) {
-        const wh = await Warehouse.findOne({ deletedAt: null });
-        whId = wh?._id;
+        whId = await getDefaultWarehouseId();
     }
     if (!whId) return;
-
-    const { increaseStock } = await import('../services/stockService.js');
 
     for (const item of invoice.items) {
         const prodId = item.productId || item.product;
@@ -75,7 +80,6 @@ export const restockStockForInvoice = async (invoice, userId) => {
                 productId: prodId,
                 warehouseId: whId,
                 quantity: qty,
-                costPerUnit: Number(item.unitPrice || 0),
                 movementType: 'cancellation_restock',
                 sourceDocument: {
                     type: 'invoice',
@@ -96,6 +100,107 @@ export const restockStockForInvoice = async (invoice, userId) => {
     await invoice.save();
 };
 
+/** Quantity of each stocked product on an invoice */
+const getInvoiceQuantities = (invoice) => {
+    const quantities = new Map();
+    for (const item of invoice.items) {
+        const qty = Number(item.quantity) || 0;
+        if (!item.productId || qty <= 0) continue;
+        const key = String(item.productId);
+        quantities.set(key, (quantities.get(key) || 0) + qty);
+    }
+    return quantities;
+};
+
+/** After an edit, move only the difference in quantities */
+const adjustStockForInvoiceEdit = async (invoice, before, userId) => {
+    const after = getInvoiceQuantities(invoice);
+    for (const productId of new Set([...before.keys(), ...after.keys()])) {
+        const diff = +((after.get(productId) || 0) - (before.get(productId) || 0)).toFixed(4);
+        if (!diff) continue;
+
+        const move = {
+            productId,
+            warehouseId: invoice.warehouseId,
+            quantity: Math.abs(diff),
+            sourceDocument: { type: 'invoice', id: invoice._id, number: invoice.invoiceNumber },
+            reason: `Invoice ${invoice.invoiceNumber} edited`,
+            userId,
+        };
+        try {
+            if (diff > 0) await decreaseStock({ ...move, movementType: 'sale_dispatch', allowNegative: true });
+            else await increaseStock({ ...move, movementType: 'cancellation_restock' });
+        } catch (err) {
+            console.warn(`[Invoice Edit Stock] Failed for ${productId}:`, err.message);
+        }
+    }
+};
+
+/** An invoice changed to proforma gives its goods back */
+const adjustStockAfterTypeChange = async (invoice, before, userId) => {
+    if (!invoice.stockDeducted) return;
+    await adjustStockForInvoiceEdit({ ...invoice.toObject(), items: [] }, before, userId);
+    invoice.stockDeducted = false;
+    await invoice.save();
+};
+
+/** Point the live payments of one document at another (conversion and revert) */
+export const movePaymentAllocations = async (fromId, { type, id, number }, note) => {
+    const payments = await Payment.find({ 'allocations.documentId': fromId, status: { $ne: 'cancelled' } });
+    for (const payment of payments) {
+        payment.allocations.forEach((a) => {
+            if (String(a.documentId) !== String(fromId)) return;
+            a.documentType = type;
+            a.documentId = id;
+            a.documentNumber = number;
+        });
+        payment.notes = payment.notes ? `${payment.notes} | ${note}` : note;
+        await payment.save();
+    }
+    return payments;
+};
+
+/** Record the money received as an advance on an invoice (receipt + bank balance) */
+const recordInvoiceAdvance = async (invoice, amount, body, user) => {
+    const method = body.paymentMethod || 'cash';
+    const bankAccountId = method !== 'cash' && body.bankAccountId ? body.bankAccountId : undefined;
+    const isChequePending = method === 'cheque' && body.chequeStatus !== 'cleared';
+
+    await Payment.create({
+        direction: 'received',
+        customerId: invoice.customerId || undefined,
+        bankAccountId,
+        amount,
+        method,
+        chequeNumber: method === 'cheque' ? body.chequeNumber : undefined,
+        chequeDate: method === 'cheque' && body.chequeDate ? new Date(body.chequeDate) : undefined,
+        chequeStatus: method === 'cheque' ? (body.chequeStatus || 'pending') : undefined,
+        bankName: method === 'cheque' ? body.bankName : undefined,
+        transactionReference: body.paymentReference || undefined,
+        paymentDate: new Date(),
+        partyName: invoice.vehicleOwner || invoice.customerSnapshot?.name || 'Customer',
+        customerPhone: body.recipientPhone || invoice.customerPhone || invoice.whatsappNum || invoice.customerSnapshot?.mobile || invoice.customerSnapshot?.phone || '',
+        vehicleNo: invoice.vehicleNo || '',
+        allocations: [{
+            documentType: 'invoice',
+            documentId: invoice._id,
+            documentNumber: invoice.invoiceNumber,
+            amount,
+        }],
+        notes: `Advance payment for Invoice ${invoice.invoiceNumber}`,
+        receivedBy: user._id,
+        createdBy: user._id,
+    });
+
+    if (bankAccountId && !isChequePending) {
+        const bankAccount = await BankAccount.findById(bankAccountId);
+        if (bankAccount) {
+            bankAccount.balance = +(bankAccount.balance + amount).toFixed(2);
+            await bankAccount.save();
+        }
+    }
+};
+
 /**
  * Helper: recalculate customer credit balance
  */
@@ -104,6 +209,7 @@ const updateCustomerBalance = async (customerId) => {
         {
             $match: {
                 customerId: new mongoose.Types.ObjectId(customerId),
+                invoiceType: { $ne: 'proforma' }, // a proforma is not a debt
                 paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue'] },
                 deletedAt: null,
             },
@@ -114,7 +220,7 @@ const updateCustomerBalance = async (customerId) => {
                 totalBalance: { $sum: '$balanceDue' },
                 overdueAmount: {
                     $sum: {
-                        $cond: [{ $in: ['$paymentStatus', ['overdue']] }, '$balanceDue', 0],
+                        $cond: [{ $or: [{ $eq: ['$paymentStatus', 'overdue'] }, { $gt: ['$daysPastDue', 0] }] }, '$balanceDue', 0],
                     },
                 },
             },
@@ -228,57 +334,24 @@ export const createInvoice = asyncHandler(async (req, res) => {
     });
 
     await invoice.save();
-    await deductStockForInvoice(invoice, req.user._id);
-    if (customer?._id) {
-        await updateCustomerBalance(customer._id);
+
+    const advAmount = Number(invoice.advanceAmount || 0);
+    if (advAmount > invoice.grandTotal + 0.01) {
+        await Invoice.deleteOne({ _id: invoice._id });
+        res.status(400);
+        throw new Error(`Advance (${advAmount}) is more than the invoice total (${invoice.grandTotal})`);
     }
 
-    // If an advance payment was recorded on invoice creation
-    const advAmount = Number(invoice.advanceAmount || req.body.advanceAmount || 0);
+    await deductStockForInvoice(invoice, req.user._id);
+
+    // The invoice's paid amount and status were set from the advance when it was saved
     if (advAmount > 0) {
-        invoice.amountPaid = advAmount;
-        invoice.balanceDue = Math.max(0, +(invoice.grandTotal - advAmount).toFixed(2));
-        if (invoice.balanceDue === 0 && invoice.grandTotal > 0) {
-            invoice.paymentStatus = 'paid';
-            invoice.fullyPaidAt = new Date();
-        } else {
-            invoice.paymentStatus = 'partially_paid';
-        }
         invoice.lastPaymentDate = new Date();
         await invoice.save();
-
-        const Payment = (await import('../models/Payment.js')).default;
-        const advPayment = new Payment({
-            direction: 'received',
-            customerId: invoice.customerId || undefined,
-            amount: advAmount,
-            method: req.body.paymentMethod || 'cash',
-            paymentDate: new Date(),
-            partyName: invoice.vehicleOwner || invoice.customerSnapshot?.name || 'Customer',
-            customerPhone: req.body.recipientPhone || invoice.customerPhone || invoice.whatsappNum || invoice.customerSnapshot?.mobile || invoice.customerSnapshot?.phone || '',
-            vehicleNo: invoice.vehicleNo || '',
-            allocations: [{
-                documentType: 'invoice',
-                documentId: invoice._id,
-                documentNumber: invoice.invoiceNumber,
-                amount: advAmount,
-                docTotal: invoice.grandTotal,
-                balanceDue: invoice.balanceDue
-            }],
-            notes: `Advance payment for Invoice ${invoice.invoiceNumber}`,
-            receivedBy: req.user._id,
-            createdBy: req.user._id
-        });
-        await advPayment.save();
-
-        if (req.body.bankAccountId && req.body.paymentMethod !== 'cash') {
-            const BankAccount = (await import('../models/BankAccount.js')).default;
-            const bankAccount = await BankAccount.findById(req.body.bankAccountId);
-            if (bankAccount) {
-                bankAccount.balance = +(bankAccount.balance + advAmount).toFixed(2);
-                await bankAccount.save();
-            }
-        }
+        await recordInvoiceAdvance(invoice, advAmount, req.body, req.user);
+    }
+    if (customer?._id) {
+        await updateCustomerBalance(customer._id);
     }
 
     const populated = await Invoice.findById(invoice._id)
@@ -371,6 +444,9 @@ export const createFromSalesOrder = asyncHandler(async (req, res) => {
         items: invoiceItems,
         notes,
         status: 'approved',
+        // Approving a sales order already took the goods out of stock
+        warehouseId: orders[0].sourceWarehouseId,
+        stockDeducted: orders.every((o) => o.items.some((i) => i.dispatchedQuantity > 0)),
         createdBy: req.user._id,
     });
 
@@ -411,11 +487,11 @@ export const getInvoices = asyncHandler(async (req, res) => {
     if (search) {
         andConditions.push({
             $or: [
-                { invoiceNumber: { $regex: search, $options: 'i' } },
-                { 'customerSnapshot.name': { $regex: search, $options: 'i' } },
-                { 'customerSnapshot.code': { $regex: search, $options: 'i' } },
-                { vehicleNo: { $regex: search, $options: 'i' } },
-                { vehicleOwner: { $regex: search, $options: 'i' } },
+                { invoiceNumber: { $regex: escapeRegex(search), $options: 'i' } },
+                { 'customerSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
+                { 'customerSnapshot.code': { $regex: escapeRegex(search), $options: 'i' } },
+                { vehicleNo: { $regex: escapeRegex(search), $options: 'i' } },
+                { vehicleOwner: { $regex: escapeRegex(search), $options: 'i' } },
             ]
         });
     }
@@ -426,10 +502,12 @@ export const getInvoices = asyncHandler(async (req, res) => {
             filter.invoiceType = { $in: ['commercial', 'standard'] };
             filter.invoiceNumber = { $regex: /^(JA\/INV|INV)/i };
         } else if (invoiceType === 'proforma') {
-            filter.$or = [
-                { invoiceType: 'proforma' },
-                { invoiceNumber: { $regex: /^(JA\/PI|PI-|JA\/QT|JA\/EST)/i } }
-            ];
+            andConditions.push({
+                $or: [
+                    { invoiceType: 'proforma' },
+                    { invoiceNumber: { $regex: /^(JA\/PI|PI-|JA\/QT|JA\/EST)/i } }
+                ]
+            });
         } else {
             filter.invoiceType = invoiceType;
         }
@@ -441,7 +519,7 @@ export const getInvoices = asyncHandler(async (req, res) => {
     }
     if (status) {
         if (status === 'converted') {
-            filter.$or = [{ status: 'converted' }, { convertedAs: { $ne: null } }];
+            andConditions.push({ $or: [{ status: 'converted' }, { convertedAs: { $ne: null } }] });
         } else {
             filter.status = status;
         }
@@ -527,6 +605,7 @@ export const getInvoiceById = asyncHandler(async (req, res) => {
 export const getAgingSummary = asyncHandler(async (req, res) => {
     const { customerId } = req.query;
     const match = {
+        invoiceType: { $ne: 'proforma' },
         paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] },
         deletedAt: null,
     };
@@ -636,6 +715,11 @@ export const updateInvoice = asyncHandler(async (req, res) => {
         discountPercent, shippingCost, otherCharges,
     } = req.body;
 
+    const previousCustomerId = invoice.customerId;
+    const previousType = invoice.invoiceType;
+    const previousAdvance = Number(invoice.advanceAmount || 0);
+    const previousQuantities = getInvoiceQuantities(invoice);
+
     // Handle customer update if provided
     if (customerId) {
         const customer = await Customer.findById(customerId);
@@ -720,10 +804,31 @@ export const updateInvoice = asyncHandler(async (req, res) => {
 
     invoice.updatedBy = req.user._id;
 
+    // An advance typed in while editing is new money, but only when nothing was paid before
+    const newAdvance = Number(invoice.advanceAmount || 0);
+    const isNewAdvance = newAdvance > 0 && newAdvance !== previousAdvance && !invoice.amountPaid;
+    if (isNewAdvance) {
+        invoice.amountPaid = newAdvance;
+        invoice.lastPaymentDate = new Date();
+    }
+
     await invoice.save();
+
+    if (isNewAdvance) await recordInvoiceAdvance(invoice, newAdvance, req.body, req.user);
+
+    if (invoice.invoiceType === 'proforma') {
+        if (previousType !== 'proforma') await adjustStockAfterTypeChange(invoice, previousQuantities, req.user._id);
+    } else if (invoice.stockDeducted) {
+        await adjustStockForInvoiceEdit(invoice, previousQuantities, req.user._id);
+    } else if (previousType === 'proforma') {
+        await deductStockForInvoice(invoice, req.user._id);
+    }
 
     if (invoice.customerId) {
         await updateCustomerBalance(invoice.customerId);
+    }
+    if (previousCustomerId && String(previousCustomerId) !== String(invoice.customerId)) {
+        await updateCustomerBalance(previousCustomerId);
     }
 
     createAuditLog({
@@ -758,8 +863,13 @@ export const deleteInvoice = asyncHandler(async (req, res) => {
     if (invoice.status !== 'draft') {
         res.status(400); throw new Error('Only draft invoices can be deleted');
     }
+    if (invoice.amountPaid > 0) {
+        res.status(400); throw new Error('This invoice has payments. Cancel the payment first.');
+    }
+    await restockStockForInvoice(invoice, req.user._id);
     invoice.deletedAt = new Date();
     await invoice.save();
+    if (invoice.customerId) await updateCustomerBalance(invoice.customerId);
     res.json({ success: true, message: 'Draft invoice deleted' });
 });
 
@@ -790,6 +900,18 @@ export const convertProformaToCommercial = asyncHandler(async (req, res) => {
                 success: true,
                 message: `Proforma Invoice already converted to Commercial Invoice (${existingCommercial.invoiceNumber}).`,
                 data: existingCommercial
+            });
+        }
+    }
+
+    // A proforma made from a commercial invoice: that invoice already holds the sale and the stock movement
+    if (invoice.sourceDocumentType === 'invoice' && invoice.convertedFromInvoice) {
+        const original = await Invoice.findById(invoice.convertedFromInvoice);
+        if (original && original.status !== 'cancelled' && original.invoiceType !== 'proforma') {
+            return res.json({
+                success: true,
+                message: `This proforma was made from Commercial Invoice ${original.invoiceNumber}. Use that invoice.`,
+                data: original
             });
         }
     }
@@ -910,22 +1032,29 @@ export const convertProformaToCommercial = asyncHandler(async (req, res) => {
     invoice.convertedBy = req.user._id;
     await invoice.save();
 
+    await movePaymentAllocations(
+        invoice._id,
+        { type: 'invoice', id: commercialInvoice._id, number: commercialInvoice.invoiceNumber },
+        `Transferred from ${invoice.invoiceNumber} to ${commercialInvoice.invoiceNumber}`
+    );
+    if (commercialInvoice.customerId) await updateCustomerBalance(commercialInvoice.customerId);
+
     createAuditLog({
         action: 'convert',
         module: 'invoices',
-        targetId: invoice._id,
-        targetModel: 'Invoice',
-        userId: req.user._id,
-        notes: `Converted Proforma Invoice ${invoice.invoiceNumber} to Commercial Invoice ${commercialInvoice.invoiceNumber}`,
+        documentId: invoice._id,
+        documentCode: invoice.invoiceNumber,
+        description: `Converted Proforma Invoice ${invoice.invoiceNumber} to Commercial Invoice ${commercialInvoice.invoiceNumber}`,
+        req,
     });
 
     createAuditLog({
         action: 'create',
         module: 'invoices',
-        targetId: commercialInvoice._id,
-        targetModel: 'Invoice',
-        userId: req.user._id,
-        notes: `Created Commercial Invoice ${commercialInvoice.invoiceNumber} from Proforma Invoice ${invoice.invoiceNumber}`,
+        documentId: commercialInvoice._id,
+        documentCode: commercialInvoice.invoiceNumber,
+        description: `Created Commercial Invoice ${commercialInvoice.invoiceNumber} from Proforma Invoice ${invoice.invoiceNumber}`,
+        req,
     });
 
     res.json({
@@ -1077,19 +1206,19 @@ export const convertInvoiceToProforma = asyncHandler(async (req, res) => {
     createAuditLog({
         action: 'convert',
         module: 'invoices',
-        targetId: invoice._id,
-        targetModel: 'Invoice',
-        userId: req.user._id,
-        notes: `Converted Invoice ${invoice.invoiceNumber} to Proforma Invoice ${proformaInvoice.invoiceNumber}`,
+        documentId: invoice._id,
+        documentCode: invoice.invoiceNumber,
+        description: `Converted Invoice ${invoice.invoiceNumber} to Proforma Invoice ${proformaInvoice.invoiceNumber}`,
+        req,
     });
 
     createAuditLog({
         action: 'create',
         module: 'invoices',
-        targetId: proformaInvoice._id,
-        targetModel: 'Invoice',
-        userId: req.user._id,
-        notes: `Created Proforma Invoice ${proformaInvoice.invoiceNumber} from Invoice ${invoice.invoiceNumber}`,
+        documentId: proformaInvoice._id,
+        documentCode: proformaInvoice.invoiceNumber,
+        description: `Created Proforma Invoice ${proformaInvoice.invoiceNumber} from Invoice ${invoice.invoiceNumber}`,
+        req,
     });
 
     res.json({
@@ -1184,15 +1313,7 @@ export const convertInvoiceToProject = asyncHandler(async (req, res) => {
             createdBy: req.user._id
         });
         await advanceInvoice.save();
-
-        if (req.body.bankAccountId && req.body.paymentMethod !== 'cash') {
-            const BankAccount = mongoose.model('BankAccount');
-            const bankAccount = await BankAccount.findById(req.body.bankAccountId);
-            if (bankAccount) {
-                bankAccount.balance = +(bankAccount.balance + advanceAmount).toFixed(2);
-                await bankAccount.save();
-            }
-        }
+        await recordInvoiceAdvance(advanceInvoice, advanceAmount, req.body, req.user);
     }
 
     await Invoice.updateOne(
@@ -1252,7 +1373,7 @@ export const revertInvoiceConversion = asyncHandler(async (req, res) => {
 
     let quotation = null;
 
-    if (invoice.sourceDocumentId && invoice.sourceDocumentType === 'quotation') {
+    if (invoice.sourceDocumentId && ['quotation', 'estimate'].includes(invoice.sourceDocumentType)) {
         quotation = await Quotation.findById(invoice.sourceDocumentId);
         if (quotation) {
             quotation.status = 'draft';
@@ -1267,12 +1388,15 @@ export const revertInvoiceConversion = asyncHandler(async (req, res) => {
             status: 'draft',
             customerName: invoice.customerSnapshot?.name || invoice.vehicleOwner || 'Customer',
             customerPhone: invoice.customerSnapshot?.contactName || '',
-            customerEmail: invoice.customerSnapshot?.code || '',
+            customerId: invoice.customerId,
+            customerEmail: invoice.customerEmail || '',
             vehicleNo: invoice.vehicleNo || '',
             vehicleModel: invoice.vehicleModel || '',
             insuranceCompany: invoice.insuranceCompany || '',
             jobCaption: invoice.jobCaption || '',
             items: (invoice.items || []).map(i => ({
+                product: i.productId,
+                discount: i.quantity ? +((i.discountAmount || 0) / i.quantity).toFixed(2) : 0,
                 productName: i.productName,
                 description: i.description,
                 quantity: i.quantity,
@@ -1281,6 +1405,7 @@ export const revertInvoiceConversion = asyncHandler(async (req, res) => {
             })),
             totalAmount: invoice.subtotal || invoice.grandTotal,
             grandTotal: invoice.grandTotal,
+            advanceAmount: invoice.amountPaid || 0,
             notes: invoice.notes,
             createdBy: req.user._id
         });
@@ -1292,6 +1417,13 @@ export const revertInvoiceConversion = asyncHandler(async (req, res) => {
     invoice.status = 'cancelled';
     invoice.cancellationReason = `Reverted to Quotation Draft by Admin (${req.user?.firstName || 'Admin'})`;
     await invoice.save();
+
+    await movePaymentAllocations(
+        invoice._id,
+        { type: quotation.documentType || 'quotation', id: quotation._id, number: quotation.quoteNumber },
+        `Transferred back from ${invoice.invoiceNumber} to ${quotation.quoteNumber}`
+    );
+    if (invoice.customerId) await updateCustomerBalance(invoice.customerId);
 
     res.json({
         success: true,

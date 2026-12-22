@@ -7,6 +7,7 @@ import excelService from '../services/excelService.js';
 import fs from 'fs-extra';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { escapeRegex } from '../utils/regex.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,9 +20,9 @@ export const getPettyCash = asyncHandler(async (req, res) => {
   const filter = { deletedAt: null };
   if (search) {
     filter.$or = [
-      { item: { $regex: search, $options: 'i' } },
-      { supplier: { $regex: search, $options: 'i' } },
-      { refNo: { $regex: search, $options: 'i' } },
+      { item: { $regex: escapeRegex(search), $options: 'i' } },
+      { supplier: { $regex: escapeRegex(search), $options: 'i' } },
+      { refNo: { $regex: escapeRegex(search), $options: 'i' } },
     ];
   }
   const [data, total] = await Promise.all([
@@ -67,8 +68,8 @@ export const getProduction = asyncHandler(async (req, res) => {
   const filter = { deletedAt: null };
   if (search) {
     filter.$or = [
-      { batchNo: { $regex: search, $options: 'i' } },
-      { product: { $regex: search, $options: 'i' } },
+      { batchNo: { $regex: escapeRegex(search), $options: 'i' } },
+      { product: { $regex: escapeRegex(search), $options: 'i' } },
     ];
   }
   const [data, total] = await Promise.all([

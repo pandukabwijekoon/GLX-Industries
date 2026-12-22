@@ -2,6 +2,8 @@ import asyncHandler from 'express-async-handler';
 import Bill from '../models/Bill.js';
 import Supplier from '../models/Supplier.js';
 import GoodsReceiptNote from '../models/GoodsReceiptNote.js';
+import { adjustSupplierBalance } from '../services/supplierLedgerService.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createBill = asyncHandler(async (req, res) => {
     const { supplierId, items, dueDate, ...rest } = req.body;
@@ -36,6 +38,7 @@ export const createBill = asyncHandler(async (req, res) => {
     });
 
     await bill.save();
+    await adjustSupplierBalance(supplier._id, bill.balanceDue);
 
     const populated = await Bill.findById(bill._id).populate('supplierId', 'displayName supplierCode');
     res.status(201).json({ success: true, data: populated });
@@ -53,6 +56,18 @@ export const createFromGrn = asyncHandler(async (req, res) => {
         .populate('purchaseOrderId');
 
     if (grns.length === 0) { res.status(400); throw new Error('No GRNs found'); }
+
+    const unapproved = grns.find((grn) => ['draft', 'pending_approval', 'rejected', 'cancelled'].includes(grn.status));
+    if (unapproved) {
+        res.status(400);
+        throw new Error(`${unapproved.grnNumber} is not approved yet, so there is nothing to bill`);
+    }
+
+    const alreadyBilled = await Bill.findOne({ grnIds: { $in: grnIds }, status: { $ne: 'cancelled' } });
+    if (alreadyBilled) {
+        res.status(400);
+        throw new Error(`${alreadyBilled.grnNumbers.join(', ')} already has bill ${alreadyBilled.billNumber}`);
+    }
 
     // Check all GRNs have a valid supplier and belong to the same supplier
     const validGrns = grns.filter(g => g.supplierId);
@@ -72,6 +87,8 @@ export const createFromGrn = asyncHandler(async (req, res) => {
     grns.forEach((grn) => {
         grn.items.forEach((gi) => {
             if (gi.acceptedQuantity <= 0) return;
+            const poLine = gi.poLineItemId ? grn.purchaseOrderId?.items?.id(gi.poLineItemId) : null;
+            const taxRate = poLine?.taxable ? (poLine.taxRate || 0) : 0;
             billItems.push({
                 productId: gi.productId,
                 productCode: gi.productCode,
@@ -79,8 +96,8 @@ export const createFromGrn = asyncHandler(async (req, res) => {
                 quantity: gi.acceptedQuantity,
                 unitOfMeasure: gi.unitOfMeasure,
                 unitPrice: gi.unitPrice,
-                taxRate: 18, // default; adjust as needed
-                taxable: true,
+                taxRate,
+                taxable: taxRate > 0,
                 grnLineItemId: gi._id,
             });
         });
@@ -117,6 +134,7 @@ export const createFromGrn = asyncHandler(async (req, res) => {
     });
 
     await bill.save();
+    await adjustSupplierBalance(supplier._id, bill.balanceDue);
 
     const populated = await Bill.findById(bill._id).populate('supplierId', 'displayName supplierCode');
     res.status(201).json({ success: true, data: populated });
@@ -133,9 +151,9 @@ export const getBills = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { billNumber: { $regex: search, $options: 'i' } },
-            { supplierInvoiceNumber: { $regex: search, $options: 'i' } },
-            { 'supplierSnapshot.name': { $regex: search, $options: 'i' } },
+            { billNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { supplierInvoiceNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'supplierSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (supplierId) filter.supplierId = supplierId;
@@ -217,8 +235,20 @@ export const changeBillStatus = asyncHandler(async (req, res) => {
     const bill = await Bill.findById(req.params.id);
     if (!bill) { res.status(404); throw new Error('Bill not found'); }
 
+    if (!['draft', 'approved', 'disputed', 'cancelled'].includes(status)) {
+        res.status(400); throw new Error(`Invalid bill status '${status}'`);
+    }
+    if (bill.status === 'cancelled') {
+        res.status(400); throw new Error('A cancelled bill cannot be changed');
+    }
+    if (status === 'cancelled' && bill.amountPaid > 0) {
+        res.status(400); throw new Error('This bill has payments. Cancel the payment first.');
+    }
+
     bill.status = status;
+    if (status === 'approved' && bill.paymentStatus === 'disputed') bill.paymentStatus = 'unpaid';
     if (status === 'cancelled') {
+        await adjustSupplierBalance(bill.supplierId, -bill.balanceDue);
         bill.cancelledBy = req.user._id;
         bill.cancelledAt = new Date();
         bill.cancellationReason = reason;

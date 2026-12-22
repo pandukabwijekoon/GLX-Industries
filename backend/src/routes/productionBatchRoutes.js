@@ -4,7 +4,8 @@ import {
     createProductionBatch,
     startProductionBatch,
     completeProductionBatch,
-    updateProductionBatchStatus
+    updateProductionBatchStatus,
+    deleteProductionBatch
 } from '../controllers/productionBatchController.js';
 import { protect, authorize } from '../middleware/authMiddleware.js';
 
@@ -16,6 +17,7 @@ router.route('/')
     .get(getProductionBatches)
     .post(authorize('admin', 'manager', 'production_staff'), createProductionBatch);
 
+router.delete('/:id', authorize('admin', 'manager', 'production_staff'), deleteProductionBatch);
 router.put('/:id/start', authorize('admin', 'manager', 'production_staff'), startProductionBatch);
 router.put('/:id/complete', authorize('admin', 'manager', 'production_staff'), completeProductionBatch);
 router.put('/:id/status', authorize('admin', 'manager', 'production_staff'), updateProductionBatchStatus);

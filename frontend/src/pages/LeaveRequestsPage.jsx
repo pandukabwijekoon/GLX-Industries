@@ -288,8 +288,8 @@ export default function LeaveRequestsPage() {
         { key: 'status', label: 'Approval Status', render: (r) => <Badge variant={advanceStatusVariant[r.status]}>{r.status}</Badge> },
         {
             key: 'deduction', label: 'Payment Status', render: (r) => (
-                <Badge variant={r.isDeducted ? 'success' : 'warning'}>
-                    {r.isDeducted ? 'Paid & Deducted' : 'Pending Payment'}
+                <Badge variant={r.isDeducted ? 'success' : r.paymentId ? 'info' : 'warning'}>
+                    {r.isDeducted ? 'Paid & Deducted' : r.paymentId ? 'Paid' : 'Pending Payment'}
                 </Badge>
             )
         },
@@ -304,7 +304,7 @@ export default function LeaveRequestsPage() {
                                 className="p-1.5 hover:bg-red-50 text-red-600 rounded" title="Decline Advance"><XCircle size={16} /></button>
                         </>
                     )}
-                    {r.status === 'approved' && !r.isDeducted && canApprove && (
+                    {r.status === 'approved' && !r.isDeducted && !r.paymentId && canApprove && (
                         <button onClick={() => setPaymentModal({ advance: r })}
                             className="p-1.5 hover:bg-blue-50 text-blue-600 rounded" title="Pay Advance"><CreditCard size={16} /></button>
                     )}

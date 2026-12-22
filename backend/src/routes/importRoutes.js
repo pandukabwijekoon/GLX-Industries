@@ -1,5 +1,6 @@
 import express from 'express';
 import multer from 'multer';
+import os from 'os';
 import path from 'path';
 import { protect } from '../middleware/authMiddleware.js';
 import { 
@@ -14,7 +15,7 @@ const router = express.Router();
 // Multer Config
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, 'uploads/imports/');
+        cb(null, os.tmpdir()); // only read once during the import; Vercel can write nowhere else
     },
     filename: function (req, file, cb) {
         cb(null, `${file.fieldname}-${Date.now()}${path.extname(file.originalname)}`);

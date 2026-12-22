@@ -3,7 +3,27 @@ import mongoose from 'mongoose';
 import DamageRecord from '../models/DamageRecord.js';
 import Product from '../models/Product.js';
 import RepairOrder from '../models/RepairOrder.js';
-import { decreaseStock } from '../services/stockService.js';
+import { assertStockAvailable, decreaseStock, increaseStock } from '../services/stockService.js';
+import { escapeRegex } from '../utils/regex.js';
+
+const damageStockMove = (damage, userId) => ({
+    productId: damage.productId,
+    warehouseId: damage.warehouseId,
+    quantity: damage.quantity,
+    movementType: 'damage',
+    sourceDocument: { type: 'damage_record', id: damage._id, number: damage.damageNumber },
+    userId,
+});
+
+const takeDamagedStock = async (damage, userId) => {
+    const { movement } = await decreaseStock({
+        ...damageStockMove(damage, userId),
+        reason: damage.description || 'Damage recorded',
+    });
+    damage.stockMovementId = movement._id;
+};
+
+const giveBackDamagedStock = (damage, reason, userId) => increaseStock({ ...damageStockMove(damage, userId), reason });
 
 /**
  * POST /api/damages
@@ -18,6 +38,12 @@ export const createDamage = asyncHandler(async (req, res) => {
 
     const product = await Product.findById(productId);
     if (!product) { res.status(404); throw new Error('Product not found'); }
+
+    if (!(Number(quantity) > 0)) { res.status(400); throw new Error('Quantity must be greater than 0'); }
+    // Checked first, so a damage record is not left behind when there is not enough stock
+    if (adjustStock) {
+        await assertStockAvailable([{ productId: product._id, warehouseId, quantity, name: product.name }]);
+    }
 
     const damage = new DamageRecord({
         productId: product._id,
@@ -35,20 +61,7 @@ export const createDamage = asyncHandler(async (req, res) => {
     await damage.save();
 
     if (adjustStock) {
-        const result = await decreaseStock({
-            productId: product._id,
-            warehouseId,
-            quantity,
-            movementType: 'damage',
-            sourceDocument: {
-                type: 'damage_record',
-                id: damage._id,
-                number: damage.damageNumber,
-            },
-            reason: description || 'Damage recorded',
-            userId: req.user._id,
-        });
-        damage.stockMovementId = result.movement._id;
+        await takeDamagedStock(damage, req.user._id);
         damage.stockAdjusted = true;
         await damage.save();
     }
@@ -83,9 +96,9 @@ export const getDamages = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { damageNumber: { $regex: search, $options: 'i' } },
-            { productName: { $regex: search, $options: 'i' } },
-            { productCode: { $regex: search, $options: 'i' } },
+            { damageNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { productName: { $regex: escapeRegex(search), $options: 'i' } },
+            { productCode: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (productId) filter.productId = productId;
@@ -128,6 +141,70 @@ export const getDamageById = asyncHandler(async (req, res) => {
         .populate('approvedBy', 'firstName lastName');
     if (!d) { res.status(404); throw new Error('Damage record not found'); }
     res.json({ success: true, data: d });
+});
+
+/**
+ * PUT /api/damages/:id
+ * If the damage already took stock out, the stock is corrected to the new product / warehouse / quantity
+ */
+export const updateDamage = asyncHandler(async (req, res) => {
+    const damage = await DamageRecord.findById(req.params.id);
+    if (!damage) { res.status(404); throw new Error('Damage record not found'); }
+    if (damage.writtenOff) { res.status(400); throw new Error('A written off damage cannot be edited'); }
+
+    const { productId, quantity, warehouseId, source, description, disposition, costPerUnit } = req.body;
+    if (quantity !== undefined && !(Number(quantity) > 0)) {
+        res.status(400); throw new Error('Quantity must be greater than 0');
+    }
+
+    const previous = damage.toObject();
+    if (productId && String(productId) !== String(damage.productId)) {
+        const product = await Product.findById(productId);
+        if (!product) { res.status(404); throw new Error('Product not found'); }
+        damage.productId = product._id;
+        damage.productCode = product.productCode;
+        damage.productName = product.name;
+        damage.unitOfMeasure = product.unitOfMeasure;
+    }
+    if (quantity !== undefined) damage.quantity = Number(quantity);
+    if (warehouseId) damage.warehouseId = warehouseId;
+    if (source) damage.source = source;
+    if (description !== undefined) damage.description = description;
+    if (disposition) damage.disposition = disposition;
+    if (costPerUnit !== undefined) damage.costPerUnit = Number(costPerUnit) || 0;
+
+    const stockChanged = ['productId', 'warehouseId', 'quantity']
+        .some((key) => String(previous[key]) !== String(damage[key]));
+    if (damage.stockAdjusted && stockChanged) {
+        await giveBackDamagedStock(previous, `Damage ${damage.damageNumber} edited`, req.user._id);
+        try {
+            await takeDamagedStock(damage, req.user._id);
+        } catch (err) {
+            await takeDamagedStock(previous, req.user._id);
+            throw err;
+        }
+    }
+    await damage.save();
+
+    res.json({ success: true, data: damage });
+});
+
+/**
+ * DELETE /api/damages/:id (soft) - puts the stock back if the damage took it out
+ */
+export const deleteDamage = asyncHandler(async (req, res) => {
+    const damage = await DamageRecord.findById(req.params.id);
+    if (!damage) { res.status(404); throw new Error('Damage record not found'); }
+    if (damage.writtenOff) { res.status(400); throw new Error('A written off damage cannot be deleted'); }
+
+    if (damage.stockAdjusted) {
+        await giveBackDamagedStock(damage, `Damage ${damage.damageNumber} deleted`, req.user._id);
+        damage.stockAdjusted = false;
+    }
+    damage.deletedAt = new Date();
+    await damage.save();
+
+    res.json({ success: true, message: 'Damage record deleted' });
 });
 
 /**

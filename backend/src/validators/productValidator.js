@@ -39,6 +39,7 @@ export const createProductSchema = z.object({
     sku: z.string().max(50).optional(),
     barcode: z.string().max(50).optional(),
     name: z.string().min(1).max(200),
+    sinhalaName: z.string().max(200).optional(),
     productType: z.enum(['finished_good', 'raw_material', 'semi_finished', 'packaging', 'service', 'consumable']).optional(),
     canBeManufactured: z.boolean().optional(),
     canBePurchased: z.boolean().optional(),
@@ -51,6 +52,10 @@ export const createProductSchema = z.object({
     type: z.enum(['manufactured', 'trading', 'service', 'bundle']).optional(),
     unitOfMeasure: z.string().optional(),
     basePrice: z.number(),
+    minPrice: z.number().min(0).optional(),
+    // Only used on create: opening stock and the warehouse it goes to
+    initialQuantity: z.number().min(0).optional(),
+    warehouseId: objectId.optional(),
     mrp: z.number().min(0).optional(),
     tierPricing: z.array(z.object({
         tierName: z.string(),

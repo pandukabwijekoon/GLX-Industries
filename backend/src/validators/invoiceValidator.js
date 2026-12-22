@@ -11,6 +11,7 @@ const invoiceLineSchema = z.object({
     unitOfMeasure: z.string().optional(),
     unitPrice: z.coerce.number(), // allows negative unit prices for trade-in / exchange items
     discountPercent: z.coerce.number().min(0).max(100).optional(),
+    discount: z.coerce.number().min(0).optional(),
     discountAmount: z.coerce.number().min(0).optional(),
     taxRate: z.coerce.number().min(0).optional(),
     taxable: z.boolean().optional(),

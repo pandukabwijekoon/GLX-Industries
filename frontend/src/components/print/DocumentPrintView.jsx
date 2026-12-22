@@ -63,9 +63,7 @@ const fmtPrintTs = (d = new Date()) => {
 export const DOCUMENT_FONT_FAMILY = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 /* ─── component ───────────────────────────────────────────────────── */
-const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLanguage = false, hideToolbar = false, hideLetterheadHeader = false }, ref) => {
-    if (!doc) return null;
-
+const DocumentPrintViewContent = forwardRef(({ document: doc, companyInfo, useSinhalaLanguage = false, hideToolbar = false, hideLetterheadHeader = false }, ref) => {
     const { user: currentUser } = useAuthStore();
     const globalLanguage = useLocaleStore((s) => s.language);
     const { currencySymbol } = useCurrency();
@@ -1461,5 +1459,10 @@ const DocumentPrintView = forwardRef(({ document: doc, companyInfo, useSinhalaLa
     );
 });
 
-DocumentPrintView.displayName = 'DocumentPrintView';
+DocumentPrintViewContent.displayName = 'DocumentPrintView';
+// Nothing to print until the document is loaded
+const DocumentPrintView = forwardRef((props, ref) => (
+    props.document ? <DocumentPrintViewContent {...props} ref={ref} /> : null
+));
+
 export default DocumentPrintView;

@@ -5,6 +5,7 @@ import SalaryAdvance from '../models/SalaryAdvance.js';
 import Settings from '../models/Settings.js';
 import SalaryPayment from '../models/SalaryPayment.js';
 import { formatHoursHM, minutesToHours, payForHours, roundHoursToMinute } from '../utils/timeFormat.js';
+import { afterCheckIn, parseClockTime } from '../utils/businessTime.js';
 
 // Helper: Format Date to YYYY-MM-DD
 const formatDateStr = (d) => {
@@ -284,19 +285,13 @@ export const saveDailyManualAttendance = asyncHandler(async (req, res) => {
         const reason = (isEmpActive && deduction !== 0) ? (row.reason || '') : (isEmpActive ? '' : 'INACTIVE_LOCKED');
 
         // Construct checkInTime & checkOutTime timestamps for integration
-        const [inH, inM] = inTimeStr.split(':').map(Number);
-        const [outH, outM] = outTimeStr.split(':').map(Number);
-        const checkIn = new Date(dateObj);
-        checkIn.setHours(inH || 8, inM || 0, 0, 0);
-        const checkOut = new Date(dateObj);
-        checkOut.setHours(outH || 17, outM || 0, 0, 0);
-        if (outH < inH) {
-            checkOut.setDate(checkOut.getDate() + 1); // overnight
-        }
+        const checkIn = parseClockTime(inTimeStr, date);
+        const checkOut = afterCheckIn(checkIn, parseClockTime(outTimeStr, date));
 
         bulkOperations.push({
             updateOne: {
-                filter: { employeeId: row.employeeId, dateString: date },
+                // The day may already be marked on the Attendance page, without a dateString
+                filter: { employeeId: row.employeeId, $or: [{ dateString: date }, { date: dateObj }] },
                 update: {
                     $set: {
                         employeeId: row.employeeId,
@@ -305,8 +300,8 @@ export const saveDailyManualAttendance = asyncHandler(async (req, res) => {
                         isTicked: isTicked,
                         manualInTime: inTimeStr,
                         manualOutTime: outTimeStr,
-                        checkInTime: checkIn,
-                        checkOutTime: checkOut,
+                        checkInTime: isTicked ? checkIn : null,
+                        checkOutTime: isTicked ? checkOut : null,
                         totalWorkedMinutes: Math.round(hours * 60),
                         payableHours: hours,
                         hourlyRateApplied: hourlyRate,
@@ -325,8 +320,8 @@ export const saveDailyManualAttendance = asyncHandler(async (req, res) => {
             }
         });
 
-        // Sync Advance if entered
-        if (advance > 0) {
+        // Sync Advance if entered. 0 removes the one that was typed here before.
+        if (isEmpActive) {
             advancesToUpsert.push({
                 employeeId: row.employeeId,
                 date: dateObj,
@@ -338,32 +333,6 @@ export const saveDailyManualAttendance = asyncHandler(async (req, res) => {
 
     if (bulkOperations.length > 0) {
         await Attendance.bulkWrite(bulkOperations);
-    }
-
-    // Sync advances to SalaryAdvance collection
-    for (const row of rows) {
-        const advanceAmount = Number(row.advance) || 0;
-        if (advanceAmount > 0 && row.date) {
-            const dayStart = new Date(row.date + 'T00:00:00.000Z');
-            const dayEnd = new Date(row.date + 'T23:59:59.999Z');
-            const existingAdv = await SalaryAdvance.findOne({
-                employeeId: employee._id,
-                date: { $gte: dayStart, $lte: dayEnd }
-            });
-            if (existingAdv) {
-                existingAdv.amount = advanceAmount;
-                await existingAdv.save();
-            } else {
-                await SalaryAdvance.create({
-                    employeeId: employee._id,
-                    amount: advanceAmount,
-                    date: dayStart,
-                    reason: `Advance entered in Manual Payment Sheet (${row.date})`,
-                    status: 'approved',
-                    approvedBy: req.user?._id
-                });
-            }
-        }
     }
 
     // Advance record sync
@@ -379,10 +348,13 @@ export const saveDailyManualAttendance = asyncHandler(async (req, res) => {
             reason: { $regex: /Daily Advance entered in Manual Attendance/i }
         });
 
-        if (existingAdv) {
+        if (existingAdv?.isDeducted) continue;
+        if (existingAdv && adv.amount > 0) {
             existingAdv.amount = adv.amount;
             await existingAdv.save();
-        } else {
+        } else if (existingAdv) {
+            await existingAdv.deleteOne();
+        } else if (adv.amount > 0) {
             await SalaryAdvance.create({
                 employeeId: adv.employeeId,
                 amount: adv.amount,
@@ -816,7 +788,7 @@ export const saveDetailedEmployeePaymentRecordSheet = asyncHandler(async (req, r
 
         bulkOperations.push({
             updateOne: {
-                filter: { employeeId, dateString: row.date },
+                filter: { employeeId, $or: [{ dateString: row.date }, { date: dateObj }] },
                 update: {
                     $set: {
                         employeeId,
@@ -849,6 +821,16 @@ export const saveDetailedEmployeePaymentRecordSheet = asyncHandler(async (req, r
     // Sync non-zero advances to SalaryAdvance collection
     for (const row of rows) {
         const advanceAmount = Number(row.advance) || 0;
+        if (advanceAmount === 0 && row.date) {
+            // Cleared on the sheet: remove the advance that was typed on a sheet for that day
+            await SalaryAdvance.deleteMany({
+                employeeId: employee._id,
+                isDeducted: { $ne: true },
+                paymentId: null,
+                date: { $gte: new Date(`${row.date}T00:00:00.000Z`), $lte: new Date(`${row.date}T23:59:59.999Z`) },
+                reason: { $regex: /entered in Manual (Attendance|Payment Sheet)/i },
+            });
+        }
         if (advanceAmount > 0 && row.date) {
             const [y, m, d] = row.date.split('-').map(Number);
             const dayStart = new Date(Date.UTC(y, m - 1, d, 0, 0, 0));
@@ -863,7 +845,9 @@ export const saveDetailedEmployeePaymentRecordSheet = asyncHandler(async (req, r
                 ]
             });
 
-            if (existingAdv) {
+            if (existingAdv?.isDeducted) {
+                // already recovered from a salary
+            } else if (existingAdv) {
                 existingAdv.amount = advanceAmount;
                 await existingAdv.save();
             } else {
@@ -1590,13 +1574,16 @@ export const payEmployeeSalary = asyncHandler(async (req, res) => {
     if (advanceIds.length > 0) {
         await SalaryAdvance.updateMany(
             { _id: { $in: advanceIds } },
-            {
+            [{
                 $set: {
                     isDeducted: true,
                     deductedSalaryPaymentId: salaryPayment._id,
-                    status: 'approved'
+                    status: 'approved',
+                    amountPaid: '$amount',
+                    remainingBalance: 0
                 }
-            }
+            }],
+            { updatePipeline: true }
         );
     }
 
@@ -1641,7 +1628,11 @@ export const undoSalaryPayment = asyncHandler(async (req, res) => {
     if (payment.advanceIds && payment.advanceIds.length > 0) {
         await SalaryAdvance.updateMany(
             { _id: { $in: payment.advanceIds } },
-            { $set: { isDeducted: false, deductedSalaryPaymentId: null } }
+            [
+                { $set: { isDeducted: false, deductedSalaryPaymentId: null, amountPaid: { $sum: '$repayments.amount' } } },
+                { $set: { remainingBalance: { $max: [0, { $subtract: ['$amount', '$amountPaid'] }] } } }
+            ],
+            { updatePipeline: true }
         );
     }
     payment.deletedAt = new Date();

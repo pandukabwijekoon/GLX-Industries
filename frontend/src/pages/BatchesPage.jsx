@@ -155,6 +155,11 @@ const BatchesPage = () => {
         );
     };
 
+    const measuredBatches = batches.filter(b => b.status === 'completed' && b.efficiencyPercentage > 0);
+    const averageEfficiency = measuredBatches.length
+        ? `${(measuredBatches.reduce((sum, b) => sum + b.efficiencyPercentage, 0) / measuredBatches.length).toFixed(1)}%`
+        : '—';
+
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center text-gray-900">
@@ -174,7 +179,7 @@ const BatchesPage = () => {
                     { label: 'Active Batches', value: batches.filter(b => b.status === 'in_progress').length, color: 'blue', icon: Clock },
                     { label: 'Pending QC', value: batches.filter(b => b.status === 'qc_pending').length, color: 'yellow', icon: AlertCircle },
                     { label: 'Total Batches', value: batches.length, color: 'green', icon: CheckCircle2 },
-                    { label: 'Efficiency', value: '94.2%', color: 'purple', icon: Layers },
+                    { label: 'Efficiency', value: averageEfficiency, color: 'purple', icon: Layers },
                 ].map((stat, i) => (
                     <div key={i} className="bg-white dark:bg-[#111F33] p-5 rounded-xl border border-gray-200 dark:border-slate-800 shadow-sm">
                         <div className="flex justify-between items-start mb-2">
@@ -375,7 +380,7 @@ const BatchesPage = () => {
                 )}
             </div>
 
-            <Modal isOpen={isModalOpen} onClose={() => setIsOpen(false)} title="Create New Production Batch" size="lg">
+            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create New Production Batch" size="lg">
                 <div className="p-6 space-y-4 overflow-y-auto max-h-[85vh]">
                     <DynamicForm
                         schema={productionSchema}

@@ -133,8 +133,15 @@ export const addAssetPayment = asyncHandler(async (req, res) => {
         throw new Error('Fixed Asset not found');
     }
 
+    const value = Number(amount);
+    const paid = asset.payments.reduce((sum, payment) => sum + (payment.amount || 0), 0);
+    if (!(value > 0) || value > asset.purchaseCost - paid + 0.01) {
+        res.status(400);
+        throw new Error(`Enter an amount up to the unpaid balance (${(asset.purchaseCost - paid).toFixed(2)})`);
+    }
+
     asset.payments.push({
-        amount: Number(amount) || 0,
+        amount: value,
         date: date ? new Date(date) : new Date(),
         reference,
         notes

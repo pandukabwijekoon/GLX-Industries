@@ -222,7 +222,8 @@ export default function InvoiceFormPage({ defaultDocType }) {
                             quantity: it.quantity || 1,
                             unitOfMeasure: it.unitOfMeasure || 'pcs',
                             unitPrice: it.unitPrice || 0,
-                            discount: it.discount || 0,
+                            // Older invoices only stored the line's total discount, not the per-unit one
+                            discount: it.discount || (it.discountAmount ? +(it.discountAmount / (it.quantity || 1)).toFixed(2) : 0),
                             taxRate: it.taxRate || 0,
                             taxable: it.taxable !== false,
                         })));
@@ -1926,7 +1927,7 @@ export default function InvoiceFormPage({ defaultDocType }) {
                 </div>
 
                 {/* Inline Invoice / Quote Date & Expiry / Type Controls */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     {/* Vehicle & Photo details button (placed to the LEFT side of Date, highly visible) */}
                     <button
                         type="button"

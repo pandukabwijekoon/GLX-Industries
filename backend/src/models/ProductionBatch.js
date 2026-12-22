@@ -120,12 +120,13 @@ const productionBatchSchema = new mongoose.Schema({
 // ── Pre-save Hook: Auto-generate Julian Batch Code & Compute Totals ─────────
 productionBatchSchema.pre('save', async function() {
   // 1. Staff totals
-  this.staff_total      = (this.staff_day      || 0) + (this.staff_night      || 0);
+  // A form without day / night columns sends only the total
+  this.staff_total      = (this.staff_day      || 0) + (this.staff_night      || 0) || this.staff_total || 0;
   this.otherStaff_total = (this.otherStaff_day || 0) + (this.otherStaff_night || 0);
 
   // 2. Weight totals
-  this.inputWeight_total  = (this.inputWeight_day  || 0) + (this.inputWeight_night  || 0);
-  this.outputWeight_total = (this.outputWeight_day || 0) + (this.outputWeight_night || 0);
+  this.inputWeight_total  = (this.inputWeight_day  || 0) + (this.inputWeight_night  || 0) || this.inputWeight_total || 0;
+  this.outputWeight_total = (this.outputWeight_day || 0) + (this.outputWeight_night || 0) || this.outputWeight_total || 0;
 
   // 3. Efficiency %
   if (this.inputWeight_total > 0) {
@@ -175,7 +176,13 @@ productionBatchSchema.pre('save', async function() {
 
   // 4. Generate Julian Batch Code (new documents only)
   if (this.isNew && !this.batchNo) {
-    this.batchNo = generateBatchCode(this.date, this.supplierShortCode);
+    // Second and later batches of the same supplier on one day get -2, -3 ...
+    const code = generateBatchCode(this.date, this.supplierShortCode);
+    let candidate = code;
+    for (let n = 2; await this.constructor.exists({ batchNo: candidate }).setOptions({ includeDeleted: true }); n++) {
+      candidate = `${code}-${n}`;
+    }
+    this.batchNo = candidate;
   }
 });
 

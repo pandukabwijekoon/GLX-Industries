@@ -18,6 +18,8 @@ export default function KeyboardShortcutBar() {
     const isDark = themeMode === THEME_MODES.DARK;
 
     if (!isShortcutsBarVisible) return null;
+    // On the POS screen the floating bar would cover the payment and checkout buttons
+    if (location.pathname === '/pos') return null;
 
     const isHub = location.pathname === '/' || location.pathname === '/hub';
 

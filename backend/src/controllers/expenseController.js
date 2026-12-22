@@ -1,5 +1,19 @@
 import Expense from '../models/Expense.js';
-import { decreaseStock } from '../services/stockService.js';
+import mongoose from 'mongoose';
+import StockMovement from '../models/StockMovement.js';
+import { assertStockAvailable, decreaseStock, increaseStock } from '../services/stockService.js';
+import { escapeRegex } from '../utils/regex.js';
+
+const updateProjectTotals = async (projectIds) => {
+  const { recalculateProjectFinancials } = await import('./projectController.js');
+  for (const id of new Set(projectIds.filter(Boolean).map(String))) {
+    try {
+      await recalculateProjectFinancials(id);
+    } catch (err) {
+      console.error('[Expense Project Update] Failed:', err.message);
+    }
+  }
+};
 
 /**
  * @desc    Get all expenses with pagination & filters
@@ -33,11 +47,11 @@ export const getExpenses = async (req, res) => {
     }
     if (search) {
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { expenseNumber: { $regex: search, $options: 'i' } },
-        { payeeName: { $regex: search, $options: 'i' } },
-        { referenceNo: { $regex: search, $options: 'i' } },
-        { chequeNumber: { $regex: search, $options: 'i' } },
+        { title: { $regex: escapeRegex(search), $options: 'i' } },
+        { expenseNumber: { $regex: escapeRegex(search), $options: 'i' } },
+        { payeeName: { $regex: escapeRegex(search), $options: 'i' } },
+        { referenceNo: { $regex: escapeRegex(search), $options: 'i' } },
+        { chequeNumber: { $regex: escapeRegex(search), $options: 'i' } },
       ];
     }
 
@@ -45,15 +59,18 @@ export const getExpenses = async (req, res) => {
     const total = await Expense.countDocuments(query);
     const expenses = await Expense.find(query)
       .populate('createdBy', 'firstName lastName')
-      .populate('supplierId', 'name companyName')
+      .populate('supplierId', 'displayName companyName')
       .populate('bankAccountId', 'bankName accountNumber accountName')
       .sort({ date: -1 })
       .skip(skip)
       .limit(parseInt(limit));
 
     // Calculate aggregated totals
+    // aggregate() does not convert ids or hide deleted records the way find() does
+    const totalMatch = { ...query, deletedAt: null };
+    if (projectId) totalMatch.projectId = new mongoose.Types.ObjectId(projectId);
     const totalAmountResult = await Expense.aggregate([
-      { $match: query },
+      { $match: totalMatch },
       { $group: { _id: null, total: { $sum: '$amount' } } },
     ]);
     const totalAmount = totalAmountResult.length > 0 ? totalAmountResult[0].total : 0;
@@ -85,7 +102,7 @@ export const getExpenseById = async (req, res) => {
   try {
     const expense = await Expense.findById(req.params.id)
       .populate('createdBy', 'firstName lastName')
-      .populate('supplierId', 'name companyName')
+      .populate('supplierId', 'displayName companyName')
       .populate('bankAccountId', 'bankName accountNumber accountName');
 
     if (!expense) {
@@ -125,6 +142,10 @@ export const createExpense = async (req, res) => {
       expenseData.amount = totalAmount;
     }
 
+    if (req.body.isStockConsumption && Array.isArray(req.body.items)) {
+      await assertStockAvailable(req.body.items);
+    }
+
     const expense = await Expense.create(expenseData);
 
     if (req.body.isStockConsumption && Array.isArray(req.body.items) && req.body.items.length > 0) {
@@ -151,14 +172,7 @@ export const createExpense = async (req, res) => {
       }
     }
 
-    if (expense.projectId) {
-      try {
-        const { recalculateProjectFinancials } = await import('./projectController.js');
-        await recalculateProjectFinancials(expense.projectId);
-      } catch (err) {
-        console.error('[Expense Project Update] Failed:', err.message);
-      }
-    }
+    await updateProjectTotals([expense.projectId]);
 
     res.status(201).json({
       success: true,
@@ -198,19 +212,13 @@ export const updateExpense = async (req, res) => {
       updateData.chequeDate = null;
     }
 
+    const previousProjectId = expense.projectId;
     expense = await Expense.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true,
     });
 
-    if (expense.projectId) {
-      try {
-        const { recalculateProjectFinancials } = await import('./projectController.js');
-        await recalculateProjectFinancials(expense.projectId);
-      } catch (err) {
-        console.error('[Expense Update Project Update] Failed:', err.message);
-      }
-    }
+    await updateProjectTotals([previousProjectId, expense.projectId]);
 
     res.json({
       success: true,
@@ -239,14 +247,23 @@ export const deleteExpense = async (req, res) => {
     expense.updatedBy = req.user?._id;
     await expense.save();
 
-    if (expense.projectId) {
-      try {
-        const { recalculateProjectFinancials } = await import('./projectController.js');
-        await recalculateProjectFinancials(expense.projectId);
-      } catch (err) {
-        console.error('[Expense Delete Project Update] Failed:', err.message);
-      }
+    // A stock consumption expense took goods out: put them back
+    const movements = await StockMovement.find({ 'sourceDocument.id': expense._id, movementType: 'expense', direction: 'out' });
+    for (const movement of movements) {
+      await increaseStock({
+        productId: movement.productId,
+        warehouseId: movement.warehouseId,
+        batchNumber: movement.batchNumber || null,
+        quantity: movement.quantity,
+        costPerUnit: movement.costPerUnit,
+        movementType: 'expense_reversal',
+        sourceDocument: { type: 'Expense', id: expense._id, number: expense.expenseNumber },
+        reason: `Expense ${expense.expenseNumber} deleted`,
+        userId: req.user?._id,
+      });
     }
+
+    await updateProjectTotals([expense.projectId]);
 
     res.json({ success: true, message: 'Expense deleted successfully' });
   } catch (error) {
@@ -262,7 +279,7 @@ export const deleteExpense = async (req, res) => {
 export const getExpenseSummary = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
-    const match = {};
+    const match = { deletedAt: null };
 
     if (startDate || endDate) {
       match.date = {};

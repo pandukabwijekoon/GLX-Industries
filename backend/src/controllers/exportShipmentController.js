@@ -16,9 +16,10 @@ export const createExportShipment = asyncHandler(async (req, res) => {
     });
 
     // Update status of linked batches to 'exported' if applicable
-    if (shipment.batches?.length > 0) {
+    const batchIds = (shipment.items || []).map((item) => item.batch).filter(Boolean);
+    if (batchIds.length > 0) {
         await ProductionBatch.updateMany(
-            { _id: { $in: shipment.batches.map(b => b.batchId) } },
+            { _id: { $in: batchIds } },
             { status: 'completed' } // Or specific 'exported' status if defined
         );
     }
@@ -28,7 +29,7 @@ export const createExportShipment = asyncHandler(async (req, res) => {
         module: 'logistics',
         documentId: shipment._id,
         documentCode: shipment.bookingReference,
-        description: `Created export shipment for ${shipment.destinationCountry}`,
+        description: `Created export shipment ${shipment.shipmentCode}`,
         req
     });
 
@@ -88,7 +89,7 @@ export const updateExportShipment = asyncHandler(async (req, res) => {
         module: 'logistics',
         documentId: shipment._id,
         documentCode: shipment.bookingReference,
-        description: `Updated status of shipment to ${shipment.destinationCountry} to ${shipment.status}`,
+        description: `Updated status of shipment ${shipment.shipmentCode} to ${shipment.status}`,
         changes: req.body,
         previousData: oldData,
         req
@@ -105,7 +106,8 @@ export const updateExportShipment = asyncHandler(async (req, res) => {
 export const getShipmentById = asyncHandler(async (req, res) => {
     const shipment = await ExportShipment.findById(req.params.id)
         .populate('customer', 'displayName companyName primaryContact')
-        .populate('batches.batchId', 'batchCode product');
+        .populate('items.batch', 'batchNo')
+        .populate('items.product', 'name productCode');
 
     if (!shipment) {
         res.status(404);
@@ -135,7 +137,7 @@ export const deleteShipment = asyncHandler(async (req, res) => {
         module: 'logistics',
         documentId: shipment._id,
         documentCode: shipment.bookingReference,
-        description: `Deleted shipment to ${shipment.destinationCountry}`,
+        description: `Deleted shipment ${shipment.shipmentCode}`,
         req
     });
 

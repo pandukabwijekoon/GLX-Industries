@@ -5,11 +5,12 @@ import StockMovement from '../models/StockMovement.js';
 import StockReservation from '../models/StockReservation.js';
 import PettyCash from '../models/PettyCash.js';
 import { syncPettyCashToPnL } from './pettyCashController.js';
-import {
+import { assertStockAvailable,
     increaseStock, decreaseStock,
 } from '../services/stockService.js';
 import { getIO } from '../services/socketService.js';
 import { generateJulianBatchCode } from '../utils/julianDate.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * GET /api/stock
@@ -28,8 +29,8 @@ export const getStockItems = asyncHandler(async (req, res) => {
     if (warehouseId) filter.warehouseId = warehouseId;
     if (search) {
         filter.$or = [
-            { productCode: { $regex: search, $options: 'i' } },
-            { productName: { $regex: search, $options: 'i' } },
+            { productCode: { $regex: escapeRegex(search), $options: 'i' } },
+            { productName: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
 
@@ -153,7 +154,7 @@ export const getStockMovements = asyncHandler(async (req, res) => {
 
     if (search && search.trim()) {
         const s = search.trim();
-        const searchRegex = { $regex: s, $options: 'i' };
+        const searchRegex = { $regex: escapeRegex(s), $options: 'i' };
         const searchConditions = [
             { movementNumber: searchRegex },
             { productName: searchRegex },
@@ -257,6 +258,13 @@ export const transferStock = asyncHandler(async (req, res) => {
     if (!items?.length) { res.status(400); throw new Error('At least one item is required'); }
 
     const movements = [];
+    await assertStockAvailable(items
+        .filter((item) => item.productId && item.quantity)
+        .map((item) => ({
+            productId: item.productId,
+            warehouseId: fromWarehouseId,
+            quantity: Number(item.quantity) * (Number(item.conversionMultiplier) || 1),
+        })));
 
     for (const item of items) {
         if (!item.productId || !item.quantity) continue;
@@ -309,6 +317,9 @@ export const adjustStock = asyncHandler(async (req, res) => {
     if (!items?.length) { res.status(400); throw new Error('At least one item is required'); }
 
     const results = [];
+    await assertStockAvailable(items
+        .filter((item) => item.productId && Number(item.adjustmentQuantity) < 0)
+        .map((item) => ({ productId: item.productId, warehouseId, quantity: -Number(item.adjustmentQuantity) })));
 
     for (const item of items) {
         const qty = Number(item.adjustmentQuantity);
@@ -321,7 +332,7 @@ export const adjustStock = asyncHandler(async (req, res) => {
                 productId: item.productId,
                 warehouseId,
                 quantity: absQty,
-                costPerUnit: Number(item.costPerUnit) || 0,
+                costPerUnit: Number(item.costPerUnit) || undefined,
                 movementType: 'adjustment_in',
                 sourceDocument: { type: 'stock_adjustment', number: 'ADJ' },
                 reason: item.reason || reason || 'Stock adjustment',
@@ -551,6 +562,14 @@ export const convertStockBom = asyncHandler(async (req, res) => {
 
     let productionBatch = null;
     let totalMaterialCost = 0;
+
+    if (!warehouse.settings?.allowNegativeStock) {
+        await assertStockAvailable(bom.components
+            .filter((comp) => comp.productId)
+            .map((comp) => ({
+                productId: comp.productId, warehouseId, quantity: comp.quantity * multiplier, name: comp.productName,
+            })));
+    }
 
     // 1. Decrease stock for all components in the BOM
     for (const comp of bom.components) {
@@ -933,6 +952,11 @@ export const recordInternalConsumption = asyncHandler(async (req, res) => {
     let totalQuantityUsed = 0;
     const movements = [];
     const itemDetails = [];
+    await assertStockAvailable(items
+        .filter((item) => item.productId && Number(item.quantity) > 0)
+        .map((item) => ({
+            productId: item.productId, warehouseId, quantity: item.quantity, batchNumber: item.batchNumber,
+        })));
 
     for (const item of items) {
         const { productId, quantity, costPerUnit, batchNumber } = item;

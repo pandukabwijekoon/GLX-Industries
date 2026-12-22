@@ -215,7 +215,10 @@ const cleanRequestQuery = (obj) => {
 
 app.use((req, res, next) => {
     if (req.query) {
-        cleanRequestQuery(req.query);
+        // Express 5 parses req.query again on every read, so keep the cleaned copy on the request
+        const query = req.query;
+        cleanRequestQuery(query);
+        Object.defineProperty(req, 'query', { value: query, writable: true, configurable: true, enumerable: true });
     }
     next();
 });

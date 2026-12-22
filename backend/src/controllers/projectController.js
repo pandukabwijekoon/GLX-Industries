@@ -7,6 +7,7 @@ import Expense from '../models/Expense.js';
 import Warehouse from '../models/Warehouse.js';
 import { increaseStock, decreaseStock } from '../services/stockService.js';
 import { createAuditLog } from '../utils/auditLogger.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * Recalculate dynamic financials for a project
@@ -96,7 +97,7 @@ export const getProjects = asyncHandler(async (req, res) => {
 
     let projectIds = [];
     if (search) {
-        const searchRegex = new RegExp(search, 'i');
+        const searchRegex = new RegExp(escapeRegex(search), 'i');
         // Search by projectNumber, name, yard
         const matchQuery = {
             $or: [
@@ -216,6 +217,10 @@ export const updateProject = asyncHandler(async (req, res) => {
         throw new Error('Project not found');
     }
 
+    if (status === 'delivered' && project.status !== 'delivered') {
+        project.deliveryDate = new Date();
+    }
+
     project.name = name !== undefined ? name : project.name;
     project.yard = yard !== undefined ? yard : project.yard;
     project.details = details !== undefined ? details : project.details;
@@ -224,10 +229,6 @@ export const updateProject = asyncHandler(async (req, res) => {
     project.progress = progress !== undefined ? Number(progress) : project.progress;
     project.status = status !== undefined ? status : project.status;
     project.updatedBy = req.user._id;
-
-    if (status === 'delivered' && project.status !== 'delivered') {
-        project.deliveryDate = new Date();
-    }
 
     await project.save();
     await recalculateProjectFinancials(project._id);
@@ -396,7 +397,6 @@ export const returnMaterialFromProject = asyncHandler(async (req, res) => {
                 productId: item.product,
                 warehouseId: targetWarehouseId,
                 quantity: Number(qty),
-                costPerUnit: item.buyingPrice || 0,
                 movementType: 'yard_return',
                 sourceDocument: {
                     type: 'Project',

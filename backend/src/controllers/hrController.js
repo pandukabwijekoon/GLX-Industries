@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import asyncHandler from 'express-async-handler';
 import User from '../models/User.js';
 import Department from '../models/Department.js';
@@ -12,6 +13,8 @@ import LeaveStructure from '../models/LeaveStructure.js';
 import AttendancePolicy from '../models/AttendancePolicy.js';
 import SalaryAdvance from '../models/SalaryAdvance.js';
 import { formatHoursHM, formatMinutesHM, hoursToMinutes, minutesToHours, payForHours, payForMinutes } from '../utils/timeFormat.js';
+import { escapeRegex } from '../utils/regex.js';
+import { afterCheckIn, businessTime, formatClockTime, parseClockTime } from '../utils/businessTime.js';
 
 // ============================================================
 // DEPARTMENTS
@@ -162,7 +165,7 @@ export const createEmployee = asyncHandler(async (req, res) => {
     if (req.body.departmentId && typeof req.body.departmentId === 'string' && !mongoose.Types.ObjectId.isValid(req.body.departmentId)) {
         const deptName = req.body.departmentId.trim();
         if (deptName) {
-            let dept = await Department.findOne({ name: { $regex: new RegExp('^' + deptName + '$', 'i') } });
+            let dept = await Department.findOne({ name: { $regex: new RegExp('^' + escapeRegex(deptName) + '$', 'i') } });
             if (!dept) {
                 const code = deptName.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, '') + '-' + Math.floor(100 + Math.random() * 900);
                 dept = await Department.create({ name: deptName, code });
@@ -175,7 +178,7 @@ export const createEmployee = asyncHandler(async (req, res) => {
     if (req.body.designationId && typeof req.body.designationId === 'string' && !mongoose.Types.ObjectId.isValid(req.body.designationId)) {
         const desName = req.body.designationId.trim();
         if (desName) {
-            let des = await Designation.findOne({ name: { $regex: new RegExp('^' + desName + '$', 'i') } });
+            let des = await Designation.findOne({ name: { $regex: new RegExp('^' + escapeRegex(desName) + '$', 'i') } });
             if (!des) {
                 const code = desName.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, '') + '-' + Math.floor(100 + Math.random() * 900);
                 des = await Designation.create({ name: desName, code, departmentId: req.body.departmentId || undefined });
@@ -244,11 +247,11 @@ export const getEmployees = asyncHandler(async (req, res) => {
     } else {
         if (search) {
             filter.$or = [
-                { firstName: { $regex: search, $options: 'i' } },
-                { lastName: { $regex: search, $options: 'i' } },
-                { employeeCode: { $regex: search, $options: 'i' } },
-                { email: { $regex: search, $options: 'i' } },
-                { phone: { $regex: search, $options: 'i' } },
+                { firstName: { $regex: escapeRegex(search), $options: 'i' } },
+                { lastName: { $regex: escapeRegex(search), $options: 'i' } },
+                { employeeCode: { $regex: escapeRegex(search), $options: 'i' } },
+                { email: { $regex: escapeRegex(search), $options: 'i' } },
+                { phone: { $regex: escapeRegex(search), $options: 'i' } },
             ];
         }
         if (departmentId) filter.departmentId = departmentId;
@@ -352,7 +355,7 @@ export const updateEmployee = asyncHandler(async (req, res) => {
     if (req.body.departmentId && typeof req.body.departmentId === 'string' && !mongoose.Types.ObjectId.isValid(req.body.departmentId)) {
         const deptName = req.body.departmentId.trim();
         if (deptName) {
-            let dept = await Department.findOne({ name: { $regex: new RegExp('^' + deptName + '$', 'i') } });
+            let dept = await Department.findOne({ name: { $regex: new RegExp('^' + escapeRegex(deptName) + '$', 'i') } });
             if (!dept) {
                 const code = deptName.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, '') + '-' + Math.floor(100 + Math.random() * 900);
                 dept = await Department.create({ name: deptName, code });
@@ -365,7 +368,7 @@ export const updateEmployee = asyncHandler(async (req, res) => {
     if (req.body.designationId && typeof req.body.designationId === 'string' && !mongoose.Types.ObjectId.isValid(req.body.designationId)) {
         const desName = req.body.designationId.trim();
         if (desName) {
-            let des = await Designation.findOne({ name: { $regex: new RegExp('^' + desName + '$', 'i') } });
+            let des = await Designation.findOne({ name: { $regex: new RegExp('^' + escapeRegex(desName) + '$', 'i') } });
             if (!des) {
                 const code = desName.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, '') + '-' + Math.floor(100 + Math.random() * 900);
                 des = await Designation.create({ name: desName, code, departmentId: req.body.departmentId || undefined });
@@ -441,6 +444,8 @@ export const markAttendance = asyncHandler(async (req, res) => {
     if (!emp) { res.status(404); throw new Error('Employee not found'); }
 
     const attendanceDate = new Date(date);
+    if (isNaN(attendanceDate.getTime())) { res.status(400); throw new Error('A valid date is required'); }
+    const dateStr = attendanceDate.toISOString().slice(0, 10);
     attendanceDate.setHours(0, 0, 0, 0);
 
     // Try to find existing record
@@ -449,12 +454,10 @@ export const markAttendance = asyncHandler(async (req, res) => {
     if (att) {
         // Update
         if (checkInTime !== undefined) {
-            const checkIn = (checkInTime && checkInTime !== "") ? new Date(checkInTime) : null;
-            att.checkInTime = (checkIn && !isNaN(checkIn.getTime())) ? checkIn : null;
+            att.checkInTime = parseClockTime(checkInTime, dateStr);
         }
         if (checkOutTime !== undefined) {
-            const checkOut = (checkOutTime && checkOutTime !== "") ? new Date(checkOutTime) : null;
-            att.checkOutTime = (checkOut && !isNaN(checkOut.getTime())) ? checkOut : null;
+            att.checkOutTime = parseClockTime(checkOutTime, dateStr);
         }
         if (status) att.status = status;
         if (shiftId) att.shiftId = shiftId;
@@ -462,15 +465,13 @@ export const markAttendance = asyncHandler(async (req, res) => {
         if (lateMinutes !== undefined) att.lateMinutes = lateMinutes;
         if (overtimeMinutes !== undefined) att.overtimeMinutes = overtimeMinutes;
     } else {
-        const checkIn = (checkInTime && checkInTime !== "") ? new Date(checkInTime) : null;
-        const checkOut = (checkOutTime && checkOutTime !== "") ? new Date(checkOutTime) : null;
         att = new Attendance({
             employeeId: emp._id,
             employeeCode: emp.employeeCode,
             employeeName: emp.fullName,
             date: attendanceDate,
-            checkInTime: (checkIn && !isNaN(checkIn.getTime())) ? checkIn : null,
-            checkOutTime: (checkOut && !isNaN(checkOut.getTime())) ? checkOut : null,
+            checkInTime: parseClockTime(checkInTime, dateStr),
+            checkOutTime: parseClockTime(checkOutTime, dateStr),
             status: status || 'present',
             shiftId,
             lateMinutes: lateMinutes || 0,
@@ -480,6 +481,9 @@ export const markAttendance = asyncHandler(async (req, res) => {
         });
     }
 
+    att.dateString = dateStr;
+    att.checkOutTime = afterCheckIn(att.checkInTime, att.checkOutTime);
+
     // Calculate worked minutes, earned salary, and late penalty with work-back waiver
     if (att.checkInTime && att.checkOutTime) {
         const diff = (new Date(att.checkOutTime) - new Date(att.checkInTime)) / 60000;
@@ -488,8 +492,7 @@ export const markAttendance = asyncHandler(async (req, res) => {
         att.earnedSalary = payForMinutes(att.totalWorkedMinutes, rate);
 
         // Shift start timestamp (default 08:00 AM)
-        const shiftStart = new Date(att.date);
-        shiftStart.setHours(8, 0, 0, 0);
+        const shiftStart = businessTime(dateStr, '08:00');
         const expectedShiftMins = 480; // 8 hours
 
         const checkInMs = new Date(att.checkInTime).getTime();
@@ -624,6 +627,7 @@ export const bulkMarkAttendance = asyncHandler(async (req, res) => {
                 markedBy: req.user._id,
             });
         }
+        att.dateString = dateStr;
         att.status = r.status || 'present';
 
         // Check if marked absent or on leave
@@ -638,18 +642,8 @@ export const bulkMarkAttendance = asyncHandler(async (req, res) => {
             att.latePenaltyAmount = 0;
             att.waivedLatePenalty = false;
         } else {
-            // Helper to parse time whether given as "HH:mm" or full ISO/Date
-            const parseTime = (val) => {
-                if (!val || val === '') return null;
-                if (typeof val === 'string' && val.length === 5 && val.includes(':')) {
-                    return new Date(`${dateStr}T${val}:00`);
-                }
-                const d = new Date(val);
-                return !isNaN(d.getTime()) ? d : null;
-            };
-
-            const checkIn = parseTime(r.checkInTime);
-            const checkOut = parseTime(r.checkOutTime);
+            const checkIn = parseClockTime(r.checkInTime, dateStr);
+            const checkOut = afterCheckIn(checkIn, parseClockTime(r.checkOutTime, dateStr));
 
             att.checkInTime = checkIn;
             att.checkOutTime = checkOut;
@@ -703,6 +697,10 @@ export const createLeaveRequest = asyncHandler(async (req, res) => {
 
     const from = new Date(fromDate);
     const to = new Date(toDate);
+    if (isNaN(from.getTime()) || isNaN(to.getTime()) || to < from) {
+        res.status(400);
+        throw new Error('The leave end date must be on or after the start date');
+    }
     const days = rest.isHalfDay ? 0.5 : (Math.floor((to - from) / (1000 * 60 * 60 * 24)) + 1);
 
     // Check balance (warn but don't block — admin can override)
@@ -887,7 +885,7 @@ export const cancelLeaveRequest = asyncHandler(async (req, res) => {
                 
                 if (attendance) {
                     // If the attendance was specifically created for this leave, delete it
-                    if (attendance.status === 'leave' && attendance.leaveId && attendance.leaveId.toString() === leave._id.toString()) {
+                    if (!attendance.checkInTime) {
                         await Attendance.findByIdAndDelete(attendance._id);
                     } else {
                         // If attendance existed before and was updated, revert the leave-related changes
@@ -1119,8 +1117,8 @@ export const importFingerprintAttendance = asyncHandler(async (req, res) => {
     for (let i = 0; i < records.length; i++) {
         const row = records[i];
         try {
-            const empCode = (row.employeeCode || row.empCode || row.employeeId || row.code || '').trim();
-            const empName = (row.employeeName || row.name || '').trim();
+            const empCode = String(row.employeeCode || row.empCode || row.employeeId || row.code || '').trim();
+            const empName = String(row.employeeName || row.name || '').trim();
             const rawDate = row.date || row.punchDate;
 
             if (!empCode && !empName) {
@@ -1133,16 +1131,16 @@ export const importFingerprintAttendance = asyncHandler(async (req, res) => {
             if (empCode) {
                 emp = await Employee.findOne({
                     $or: [
-                        { employeeCode: { $regex: `^${empCode}$`, $options: 'i' } },
-                        { nationalIdNumber: { $regex: `^${empCode}$`, $options: 'i' } }
+                        { employeeCode: { $regex: `^${escapeRegex(empCode)}$`, $options: 'i' } },
+                        { nationalIdNumber: { $regex: `^${escapeRegex(empCode)}$`, $options: 'i' } }
                     ]
                 });
             }
             if (!emp && empName) {
                 emp = await Employee.findOne({
                     $or: [
-                        { fullName: { $regex: empName, $options: 'i' } },
-                        { firstName: { $regex: empName, $options: 'i' } }
+                        { fullName: { $regex: escapeRegex(empName), $options: 'i' } },
+                        { firstName: { $regex: escapeRegex(empName), $options: 'i' } }
                     ]
                 });
             }
@@ -1158,41 +1156,19 @@ export const importFingerprintAttendance = asyncHandler(async (req, res) => {
                 errors.push(`Row ${i + 1}: Invalid date '${rawDate}'`);
                 continue;
             }
+            const dateStr = attDate.toISOString().slice(0, 10);
             attDate.setHours(0, 0, 0, 0);
 
             // Parse CheckIn / CheckOut
-            let checkIn = null;
-            let checkOut = null;
-
-            if (row.checkIn) {
-                if (typeof row.checkIn === 'string' && row.checkIn.includes(':')) {
-                    const [h, m] = row.checkIn.split(':').map(Number);
-                    checkIn = new Date(attDate);
-                    checkIn.setHours(h, m, 0, 0);
-                } else {
-                    checkIn = new Date(row.checkIn);
-                }
-            }
-
-            if (row.checkOut) {
-                if (typeof row.checkOut === 'string' && row.checkOut.includes(':')) {
-                    const [h, m] = row.checkOut.split(':').map(Number);
-                    checkOut = new Date(attDate);
-                    checkOut.setHours(h, m, 0, 0);
-                } else {
-                    checkOut = new Date(row.checkOut);
-                }
-            }
+            const checkIn = parseClockTime(row.checkIn, dateStr);
+            const checkOut = afterCheckIn(checkIn, parseClockTime(row.checkOut, dateStr));
 
             // Resolve Attendance Policy
             const policy = await resolveEmployeePolicy(emp._id, emp.employeeCategory);
 
             // Calculate shift timestamps
-            const [sh, sm] = (policy.shiftStartTime || '09:00').split(':').map(Number);
-            const [eh, em] = (policy.shiftEndTime || '17:00').split(':').map(Number);
-
-            const shiftStart = new Date(attDate); shiftStart.setHours(sh, sm, 0, 0);
-            const shiftEnd = new Date(attDate); shiftEnd.setHours(eh, em, 0, 0);
+            const shiftStart = businessTime(dateStr, policy.shiftStartTime || '09:00');
+            const shiftEnd = afterCheckIn(shiftStart, businessTime(dateStr, policy.shiftEndTime || '17:00'));
 
             let totalWorkedMinutes = 0;
             let overtimeMinutes = 0;
@@ -1241,6 +1217,7 @@ export const importFingerprintAttendance = asyncHandler(async (req, res) => {
                     employeeCode: emp.employeeCode,
                     employeeName: emp.fullName,
                     date: attDate,
+                    dateString: dateStr,
                     checkInTime: checkIn,
                     checkOutTime: checkOut,
                     totalWorkedMinutes,
@@ -1317,6 +1294,11 @@ export const createSalaryAdvance = asyncHandler(async (req, res) => {
         if (calcAmount > 0) finalAmount = calcAmount;
     }
 
+    if (!(finalAmount > 0)) {
+        res.status(400);
+        throw new Error('Advance amount must be greater than zero');
+    }
+
     const numInstallments = Math.max(1, Number(numberOfInstallments) || 1);
     const installmentAmt = Number((finalAmount / numInstallments).toFixed(2));
 
@@ -1369,7 +1351,23 @@ export const deleteSalaryAdvance = asyncHandler(async (req, res) => {
         res.status(404);
         throw new Error('Salary advance not found');
     }
+    if (advance.isDeducted) {
+        res.status(400);
+        throw new Error('This advance is already deducted from a salary, so it cannot be deleted');
+    }
+    if (advance.paymentId) {
+        res.status(400);
+        throw new Error('This advance is already paid. Cancel its payment voucher first');
+    }
     await advance.deleteOne();
+
+    // Take it off that day's attendance sheet as well
+    const dateString = advance.date.toISOString().slice(0, 10);
+    const attendance = await Attendance.findOne({ employeeId: advance.employeeId, dateString, dailyAdvance: { $gt: 0 } });
+    if (attendance) {
+        attendance.dailyAdvance = Math.max(0, attendance.dailyAdvance - advance.amount);
+        await attendance.save();
+    }
     res.json({ success: true, message: 'Salary advance deleted successfully' });
 });
 
@@ -1851,9 +1849,9 @@ export const paySalaryAdvance = asyncHandler(async (req, res) => {
         throw new Error('Only approved advances can be paid');
     }
 
-    if (advance.isDeducted) {
+    if (advance.paymentId || advance.isDeducted) {
         res.status(400);
-        throw new Error('This advance has already been paid and deducted');
+        throw new Error('This advance has already been paid');
     }
 
     const emp = await Employee.findById(advance.employeeId);
@@ -1869,13 +1867,10 @@ export const paySalaryAdvance = asyncHandler(async (req, res) => {
     // Clean up bankAccountId - convert empty string to undefined
     const cleanBankAccountId = bankAccountId && bankAccountId.trim() !== '' ? bankAccountId : undefined;
 
-    // Update bank account balance if provided
-    if (cleanBankAccountId) {
-        const bankAccount = await BankAccount.findById(cleanBankAccountId);
-        if (!bankAccount) throw new Error('Bank account not found');
-
-        bankAccount.balance = +(bankAccount.balance - Number(advance.amount)).toFixed(2);
-        await bankAccount.save();
+    const bankAccount = cleanBankAccountId ? await BankAccount.findById(cleanBankAccountId) : null;
+    if (cleanBankAccountId && !bankAccount) {
+        res.status(404);
+        throw new Error('Bank account not found');
     }
 
     // Create payment voucher
@@ -1894,8 +1889,12 @@ export const paySalaryAdvance = asyncHandler(async (req, res) => {
         createdBy: req.user._id,
     });
 
-    // Update advance record
-    advance.isDeducted = true;
+    if (bankAccount) {
+        bankAccount.balance = +(bankAccount.balance - Number(advance.amount)).toFixed(2);
+        await bankAccount.save();
+    }
+
+    // Handing over the money is not the deduction: the next salary still has to recover it (isDeducted)
     advance.paymentId = payment._id;
     advance.paidAt = new Date();
     await advance.save();
@@ -2225,8 +2224,8 @@ export const getEmployeePaymentSheet = asyncHandler(async (req, res) => {
                 const inDate = new Date(log.checkInTime);
                 const outDate = new Date(log.checkOutTime);
                 
-                inStr = inDate.toTimeString().split(' ')[0]; // HH:MM:SS
-                outStr = outDate.toTimeString().split(' ')[0]; // HH:MM:SS
+                inStr = log.manualInTime || formatClockTime(inDate); // HH:MM:SS
+                outStr = log.manualOutTime || formatClockTime(outDate); // HH:MM:SS
                 
                 const diffMs = outDate - inDate;
                 const totalSec = Math.max(0, Math.floor(diffMs / 1000));
@@ -2371,8 +2370,8 @@ export const getPublicPayslip = asyncHandler(async (req, res) => {
                 const inDate = new Date(log.checkInTime);
                 const outDate = new Date(log.checkOutTime);
                 
-                inStr = inDate.toTimeString().split(' ')[0]; // HH:MM:SS
-                outStr = outDate.toTimeString().split(' ')[0]; // HH:MM:SS
+                inStr = log.manualInTime || formatClockTime(inDate); // HH:MM:SS
+                outStr = log.manualOutTime || formatClockTime(outDate); // HH:MM:SS
                 
                 const diffMs = outDate - inDate;
                 const totalSec = Math.max(0, Math.floor(diffMs / 1000));

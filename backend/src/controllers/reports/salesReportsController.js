@@ -2,6 +2,7 @@ import asyncHandler from 'express-async-handler';
 import SalesOrder from '../../models/SalesOrder.js';
 import Invoice from '../../models/Invoice.js';
 import Payment from '../../models/Payment.js';
+import { CASH_PAYMENT, SALES_INVOICE } from '../../utils/reportFilters.js';
 
 /**
  * GET /api/reports/sales/summary?startDate=&endDate=
@@ -51,7 +52,7 @@ export const getSalesSummary = asyncHandler(async (req, res) => {
     // Invoice & payment info
     const [invoicesAgg, paymentsAgg] = await Promise.all([
         Invoice.aggregate([
-            { $match: { deletedAt: null, invoiceDate: { $gte: start, $lte: end } } },
+            { $match: { ...SALES_INVOICE, invoiceDate: { $gte: start, $lte: end } } },
             {
                 $group: {
                     _id: null,
@@ -65,7 +66,7 @@ export const getSalesSummary = asyncHandler(async (req, res) => {
         Payment.aggregate([
             {
                 $match: {
-                    deletedAt: null,
+                    ...CASH_PAYMENT,
                     direction: 'received',
                     paymentDate: { $gte: start, $lte: end },
                 },
@@ -186,7 +187,7 @@ export const getSalesByCustomer = asyncHandler(async (req, res) => {
     const paymentsPerCustomer = await Invoice.aggregate([
         {
             $match: {
-                deletedAt: null,
+                ...SALES_INVOICE,
                 customerId: { $in: customerIds },
                 invoiceDate: { $gte: start, $lte: end },
             },

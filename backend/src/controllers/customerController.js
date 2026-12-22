@@ -2,6 +2,8 @@ import asyncHandler from 'express-async-handler';
 import Customer from '../models/Customer.js';
 import backupEmitter, { BACKUP_EVENTS } from '../utils/backupEventEmitter.js';
 import { createAuditLog } from '../utils/auditLogger.js';
+import { updateCustomerBalance } from './invoiceController.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createCustomer = asyncHandler(async (req, res) => {
     // Clean up empty string ID fields
@@ -57,15 +59,15 @@ export const getCustomers = asyncHandler(async (req, res) => {
 
     if (search) {
         filter.$or = [
-            { displayName: { $regex: search, $options: 'i' } },
-            { companyName: { $regex: search, $options: 'i' } },
-            { customerCode: { $regex: search, $options: 'i' } },
-            { 'primaryContact.phone': { $regex: search, $options: 'i' } },
-            { 'primaryContact.email': { $regex: search, $options: 'i' } },
-            { whatsappNumber: { $regex: search, $options: 'i' } },
-            { idNumber: { $regex: search, $options: 'i' } },
-            { taxRegistrationNumber: { $regex: search, $options: 'i' } },
-            { businessRegistrationNumber: { $regex: search, $options: 'i' } },
+            { displayName: { $regex: escapeRegex(search), $options: 'i' } },
+            { companyName: { $regex: escapeRegex(search), $options: 'i' } },
+            { customerCode: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'primaryContact.phone': { $regex: escapeRegex(search), $options: 'i' } },
+            { 'primaryContact.email': { $regex: escapeRegex(search), $options: 'i' } },
+            { whatsappNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { idNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { taxRegistrationNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { businessRegistrationNumber: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (status) filter.status = status;
@@ -120,6 +122,8 @@ export const updateCustomer = asyncHandler(async (req, res) => {
         .populate('introducer', 'firstName lastName callingName employeeCode designation');
 
     if (!customer) { res.status(404); throw new Error('Customer not found'); }
+    // The credit limit may have changed
+    await updateCustomerBalance(customer._id);
     res.json({ success: true, data: customer });
 
     createAuditLog({

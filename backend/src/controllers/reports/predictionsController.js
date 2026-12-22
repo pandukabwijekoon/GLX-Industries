@@ -30,7 +30,7 @@ export const getPredictionsDashboard = asyncHandler(async (req, res) => {
     const invoices = await Invoice.find({
         deletedAt: null,
         invoiceType: { $ne: 'proforma' },
-        paymentStatus: 'paid',
+        status: { $nin: ['cancelled', 'draft'] },
         invoiceDate: { $gte: sixMonthsAgo }
     }).sort({ invoiceDate: 1 });
 
@@ -141,6 +141,7 @@ export const getPredictionsDashboard = asyncHandler(async (req, res) => {
                 $match: {
                     deletedAt: null,
                     invoiceType: { $ne: 'proforma' },
+                    status: { $nin: ['cancelled', 'draft'] },
                     invoiceDate: { $gte: thirtyDaysAgo }
                 }
             },
@@ -205,6 +206,7 @@ export const getPredictionsDashboard = asyncHandler(async (req, res) => {
     const pettyCashExpenses = await PettyCash.find({
         deletedAt: null,
         transactionType: 'expense',
+        status: { $ne: 'rejected' },
         date: { $gte: sixtyDaysAgo }
     }).sort({ date: 1 });
 

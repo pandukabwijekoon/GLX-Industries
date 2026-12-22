@@ -42,8 +42,14 @@ export const getProductionBatches = asyncHandler(async (req, res) => {
  * @access  Private
  */
 export const createProductionBatch = asyncHandler(async (req, res) => {
+    const data = { ...req.body };
+    // The form sends '' for a dropdown that was left empty
+    ['batchNo', 'templateId', 'supplierId', 'warehouseId', 'productId', 'machineId'].forEach((key) => {
+        if (!data[key]) delete data[key];
+    });
+
     const batch = await ProductionBatch.create({
-        ...req.body,
+        ...data,
         status: 'planned',
         createdBy: req.user._id
     });
@@ -52,8 +58,8 @@ export const createProductionBatch = asyncHandler(async (req, res) => {
         action: 'create',
         module: 'manufacturing',
         documentId: batch._id,
-        documentCode: batch.batchNumber,
-        description: `Planned new production batch: ${batch.batchNumber}`,
+        documentCode: batch.batchNo,
+        description: `Planned new production batch: ${batch.batchNo}`,
         req
     });
 
@@ -92,8 +98,8 @@ export const startProductionBatch = asyncHandler(async (req, res) => {
         action: 'update',
         module: 'manufacturing',
         documentId: batch._id,
-        documentCode: batch.batchNumber,
-        description: `Started production batch: ${batch.batchNumber}`,
+        documentCode: batch.batchNo,
+        description: `Started production batch: ${batch.batchNo}`,
         req
     });
 
@@ -138,7 +144,7 @@ export const completeProductionBatch = asyncHandler(async (req, res) => {
         recipient: batch.createdBy,
         type: 'notification:batch_completed',
         title: 'Production Complete',
-        message: `Batch ${batch.batchNumber} has been successfully completed.`,
+        message: `Batch ${batch.batchNo} has been successfully completed.`,
         link: `/manufacturing/batches/${batch._id}`
     });
 
@@ -146,8 +152,8 @@ export const completeProductionBatch = asyncHandler(async (req, res) => {
         action: 'update',
         module: 'manufacturing',
         documentId: batch._id,
-        documentCode: batch.batchNumber,
-        description: `Completed production batch: ${batch.batchNumber}`,
+        documentCode: batch.batchNo,
+        description: `Completed production batch: ${batch.batchNo}`,
         req
     });
 
@@ -179,18 +185,16 @@ export const updateProductionBatchStatus = asyncHandler(async (req, res) => {
     if (status === 'in_progress') {
         batch.plannedStartDate = new Date();
         batch.processingStage = 'washing_cutting';
-        batch.stageTimestamps = { ...batch.stageTimestamps, washing_cutting: new Date() };
+        batch.set('stageTimestamps.washing_cutting', new Date());
     } else if (status === 'qc_pending') {
         batch.processingStage = 'packing';
-        batch.stageTimestamps = { ...batch.stageTimestamps, packing: new Date() };
+        batch.set('stageTimestamps.packing', new Date());
     } else if (status === 'completed' || status === 'qc_passed') {
         batch.plannedEndDate = new Date();
         batch.processingStage = 'completed';
-        batch.stageTimestamps = { ...batch.stageTimestamps, completed: new Date() };
+        batch.set('stageTimestamps.completed', new Date());
     } else if (status === 'cancelled') {
         batch.plannedEndDate = new Date();
-        batch.processingStage = 'cancelled';
-        batch.stageTimestamps = { ...batch.stageTimestamps, cancelled: new Date() };
     }
 
     await batch.save();
@@ -199,8 +203,8 @@ export const updateProductionBatchStatus = asyncHandler(async (req, res) => {
         action: 'update',
         module: 'manufacturing',
         documentId: batch._id,
-        documentCode: batch.batchNo || batch.batchNumber,
-        description: `Updated production batch status to ${status} for batch: ${batch.batchNo || batch.batchNumber}`,
+        documentCode: batch.batchNo,
+        description: `Updated production batch status to ${status} for batch: ${batch.batchNo}`,
         req
     });
 
@@ -212,3 +216,39 @@ export const updateProductionBatchStatus = asyncHandler(async (req, res) => {
     res.json({ success: true, data: batch });
 });
 
+/**
+ * @desc    Cancel a planned production batch (soft delete)
+ * @route   DELETE /api/production-batches/:id
+ * @access  Private
+ */
+export const deleteProductionBatch = asyncHandler(async (req, res) => {
+    const batch = await ProductionBatch.findById(req.params.id);
+    if (!batch) {
+        res.status(404);
+        throw new Error('Batch not found');
+    }
+    if (batch.status !== 'planned') {
+        res.status(400);
+        throw new Error('Only planned batches can be cancelled');
+    }
+
+    batch.status = 'cancelled';
+    batch.deletedAt = new Date();
+    batch.updatedBy = req.user._id;
+    await batch.save();
+
+    createAuditLog({
+        action: 'delete',
+        module: 'manufacturing',
+        documentId: batch._id,
+        documentCode: batch.batchNo,
+        description: `Cancelled production batch: ${batch.batchNo}`,
+        req
+    });
+
+    excelService.deleteExcelRow('production', batch.toObject()).catch(err => {
+        console.error('Excel Sync Failed (Delete):', err);
+    });
+
+    res.json({ success: true, message: 'Batch cancelled' });
+});

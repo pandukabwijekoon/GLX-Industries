@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import VehicleModel from '../models/VehicleModel.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createVehicleModel = asyncHandler(async (req, res) => {
     const { name, description } = req.body;
@@ -11,7 +12,7 @@ export const createVehicleModel = asyncHandler(async (req, res) => {
     const trimmedName = name.trim();
     // Check if already exists (case-insensitive)
     const existing = await VehicleModel.findOne({
-        name: { $regex: new RegExp(`^${trimmedName}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(trimmedName)}$`, 'i') },
     }).setOptions({ includeDeleted: true });
     if (existing) {
         if (existing.deletedAt) {
@@ -36,7 +37,7 @@ export const getVehicleModels = asyncHandler(async (req, res) => {
     const filter = { deletedAt: null };
 
     if (search) {
-        filter.name = { $regex: search, $options: 'i' };
+        filter.name = { $regex: escapeRegex(search), $options: 'i' };
     }
     if (isActive !== undefined && isActive !== '' && isActive !== null) {
         filter.isActive = isActive === 'true' || isActive === true;

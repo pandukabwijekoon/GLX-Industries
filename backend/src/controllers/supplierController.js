@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import Supplier from '../models/Supplier.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createSupplier = asyncHandler(async (req, res) => {
     const payload = { ...req.body, createdBy: req.user._id };
@@ -18,10 +19,10 @@ export const getSuppliers = asyncHandler(async (req, res) => {
 
     if (search) {
         filter.$or = [
-            { displayName: { $regex: search, $options: 'i' } },
-            { companyName: { $regex: search, $options: 'i' } },
-            { supplierCode: { $regex: search, $options: 'i' } },
-            { 'primaryContact.phone': { $regex: search, $options: 'i' } },
+            { displayName: { $regex: escapeRegex(search), $options: 'i' } },
+            { companyName: { $regex: escapeRegex(search), $options: 'i' } },
+            { supplierCode: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'primaryContact.phone': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (category) filter.category = category;

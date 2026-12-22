@@ -18,25 +18,28 @@ export const recordQCResult = asyncHandler(async (req, res) => {
         throw new Error('Batch not found');
     }
 
+    const passed = ['pass', 'approved'].includes(overallResult);
     const qcResult = await QCResult.create({
-        batchId,
-        testDate: new Date(),
-        performedBy: req.user._id,
-        results,
-        overallResult,
-        remarks
+        batch: batch._id,
+        parameterResults: Array.isArray(results) ? results : [],
+        overallResult: passed ? 'approved' : 'rejected',
+        inspectedAt: new Date(),
+        notes: remarks,
+        createdBy: req.user._id,
     });
 
     // Update batch status based on QC result
-    batch.status = overallResult === 'pass' ? 'qc_passed' : 'qc_failed';
+    batch.status = passed ? 'qc_passed' : 'qc_failed';
+    batch.qcStatus = passed ? 'approved' : 'rejected';
+    batch.qcResultId = qcResult._id;
     await batch.save();
 
     // Create notification for production team
     createNotification({
         recipient: batch.createdBy,
-        type: overallResult === 'pass' ? 'notification:qc_passed' : 'notification:qc_failed',
-        title: `QC ${overallResult === 'pass' ? 'Passed' : 'Failed'}`,
-        message: `Batch ${batch.batchNumber} has ${overallResult === 'pass' ? 'passed' : 'failed'} quality control checks.`,
+        type: passed ? 'notification:qc_passed' : 'notification:qc_failed',
+        title: `QC ${passed ? 'Passed' : 'Failed'}`,
+        message: `Batch ${batch.batchNo} has ${passed ? 'passed' : 'failed'} quality control checks.`,
         link: `/manufacturing/batches/${batch._id}`
     });
 
@@ -44,7 +47,8 @@ export const recordQCResult = asyncHandler(async (req, res) => {
         action: 'create',
         module: 'manufacturing',
         documentId: qcResult._id,
-        description: `Recorded QC result for batch: ${batch.batchNumber} (${overallResult})`,
+        documentCode: batch.batchNo,
+        description: `Recorded QC result for batch: ${batch.batchNo} (${qcResult.overallResult})`,
         req
     });
 
@@ -57,9 +61,9 @@ export const recordQCResult = asyncHandler(async (req, res) => {
  * @access  Private
  */
 export const getQCResultsByBatch = asyncHandler(async (req, res) => {
-    const results = await QCResult.find({ batchId: req.params.batchId })
-        .populate('performedBy', 'firstName lastName')
-        .sort({ testDate: -1 });
+    const results = await QCResult.find({ batch: req.params.batchId })
+        .populate('createdBy', 'firstName lastName')
+        .sort({ inspectedAt: -1 });
     
     res.json({ success: true, data: results });
 });

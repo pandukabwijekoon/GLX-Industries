@@ -9,6 +9,7 @@ import BankAccount from '../models/BankAccount.js';
 import { increaseStock } from '../services/stockService.js';
 import { generateJulianBatchCode } from '../utils/julianDate.js';
 import { getIO } from '../services/socketService.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * Create a GRN — saves in 'pending_approval' queue state and does NOT update active stock immediately.
@@ -175,15 +176,36 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
         po = await PurchaseOrder.findById(grn.purchaseOrderId);
     }
 
+    const isPaidNow = paymentType === 'paid';
+    const paidNow = isPaidNow ? +Number(paidAmountLKR || 0).toFixed(2) : 0;
+
     try {
         const approvalsMap = new Map(itemApprovals.map(i => [i._id.toString(), i]));
         let totalPayable = 0;
 
+        // Check everything before any stock or money moves
+        let expectedTotal = 0;
         for (const grnItem of grn.items) {
             const approval = approvalsMap.get(grnItem._id.toString());
             if (!approval) {
                 throw new Error(`QA inspection details missing for product: ${grnItem.productName}`);
             }
+            const accepted = Number(approval.acceptedQuantity) || 0;
+            const rejected = Number(approval.rejectedQuantity) || 0;
+            if (accepted < 0 || rejected < 0 || accepted + rejected > grnItem.receivedQuantity + 1e-6) {
+                throw new Error(`Accepted and rejected quantity for ${grnItem.productName} must add up to at most ${grnItem.receivedQuantity}`);
+            }
+            expectedTotal += accepted * grnItem.unitPrice;
+        }
+        if (paidNow < 0 || paidNow > expectedTotal + 0.01) {
+            throw new Error(`Paid amount (${paidNow}) cannot be more than the payable total (${expectedTotal.toFixed(2)})`);
+        }
+        if (paidNow > 0 && bankAccountId && paymentMethod !== 'cash' && !(await BankAccount.findById(bankAccountId))) {
+            throw new Error('Company bank/cash account not found');
+        }
+
+        for (const grnItem of grn.items) {
+            const approval = approvalsMap.get(grnItem._id.toString());
 
             const acceptedQty = Number(approval.acceptedQuantity) || 0;
             const rejectedQty = Number(approval.rejectedQuantity) || 0;
@@ -239,10 +261,10 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
         }
 
         // 4. Financial Splitting Calculations
-        const balanceDue = totalPayable - paidAmountLKR;
+        const balanceDue = totalPayable - paidNow;
 
         grn.totalPayableLKR = +totalPayable.toFixed(2);
-        grn.paidAmountLKR = +Number(paidAmountLKR).toFixed(2);
+        grn.paidAmountLKR = +paidNow.toFixed(2);
         grn.balanceDueLKR = +balanceDue.toFixed(2);
         grn.status = 'approved';
 
@@ -308,13 +330,13 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
 
             await bill.save();
 
-            if (paymentType === 'paid' && paidAmountLKR > 0 && paymentMethod) {
+            if (paidNow > 0 && paymentMethod) {
                 const isChequePending = paymentMethod === 'cheque' && chequeStatus !== 'cleared';
                 
                 if (bankAccountId && paymentMethod !== 'cash' && !isChequePending) {
                     const bankAccount = await BankAccount.findById(bankAccountId);
                     if (!bankAccount) throw new Error('Company bank/cash account not found');
-                    bankAccount.balance = +(bankAccount.balance - paidAmountLKR).toFixed(2);
+                    bankAccount.balance = +(bankAccount.balance - paidNow).toFixed(2);
                     await bankAccount.save();
                 }
 
@@ -322,7 +344,7 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
                     direction: 'paid',
                     supplierId: grn.supplierId || undefined,
                     bankAccountId: paymentMethod !== 'cash' ? (bankAccountId || undefined) : undefined,
-                    amount: paidAmountLKR,
+                    amount: paidNow,
                     method: paymentMethod,
                     chequeNumber: paymentMethod === 'cheque' ? chequeNumber : undefined,
                     chequeDate: paymentMethod === 'cheque' && chequeDate ? new Date(chequeDate) : undefined,
@@ -334,7 +356,7 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
                         documentType: 'bill',
                         documentId: bill._id,
                         documentNumber: bill.billNumber,
-                        amount: paidAmountLKR,
+                        amount: paidNow,
                     }],
                     receivedBy: req.user._id,
                     createdBy: req.user._id,
@@ -351,7 +373,7 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
                     allReceived = false;
                 }
             });
-            po.status = allReceived ? 'received' : 'partially_received';
+            po.status = allReceived ? 'fully_received' : 'partially_received';
             po.grns = [...(po.grns || []), grn._id];
             await po.save();
         }
@@ -379,7 +401,7 @@ export const approveGrnQA = asyncHandler(async (req, res) => {
                 message: `GRN ${grn.grnNumber} approved. Materials stocked.`,
             });
 
-            if (paymentType === 'paid' && paidAmountLKR > 0 && bankAccountId) {
+            if (paidNow > 0 && bankAccountId) {
                 io.emit('bank_balance_update', {
                     bankAccountId,
                 });
@@ -413,7 +435,7 @@ export const getGrns = asyncHandler(async (req, res) => {
     } = req.query;
 
     const filter = {};
-    if (search) filter.grnNumber = { $regex: search, $options: 'i' };
+    if (search) filter.grnNumber = { $regex: escapeRegex(search), $options: 'i' };
     if (purchaseOrderId) filter.purchaseOrderId = purchaseOrderId;
     if (supplierId) filter.supplierId = supplierId;
     if (warehouseId) filter.warehouseId = warehouseId;

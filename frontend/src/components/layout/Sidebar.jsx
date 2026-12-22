@@ -296,9 +296,9 @@ function ApprovalCategory({ category, hasPermission, hasAnyPermission, isAdmin, 
 // ── Regular menu group component ──────────────────────────────────────────────
 function MenuGroup({ group, searchQuery, onNavClick, isNarrow, themeMode }) {
     const visibleItems = group.items;
+    const isActive = useIsCategoryActive(visibleItems);
     if (visibleItems.length === 0) return null;
 
-    const isActive = useIsCategoryActive(visibleItems);
     const isDark = themeMode === THEME_MODES.DARK;
     const isSoft = themeMode === THEME_MODES.SOFT;
 

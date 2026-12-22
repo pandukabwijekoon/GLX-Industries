@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 import SupplierReturn from '../models/SupplierReturn.js';
 import Supplier from '../models/Supplier.js';
 import Product from '../models/Product.js';
-import { decreaseStock } from '../services/stockService.js';
+import { assertStockAvailable, decreaseStock } from '../services/stockService.js';
+import { adjustSupplierBalance } from '../services/supplierLedgerService.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createSupplierReturn = asyncHandler(async (req, res) => {
     const { supplierId, warehouseId, items, ...rest } = req.body;
@@ -56,8 +58,8 @@ export const getSupplierReturns = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { returnNumber: { $regex: search, $options: 'i' } },
-            { 'supplierSnapshot.name': { $regex: search, $options: 'i' } },
+            { returnNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'supplierSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (supplierId) filter.supplierId = supplierId;
@@ -113,6 +115,14 @@ export const sendSupplierReturn = asyncHandler(async (req, res) => {
         res.status(400); throw new Error(`Cannot send return with status '${sr.status}'`);
     }
 
+    try {
+        await assertStockAvailable(sr.items.map((item) => ({
+            productId: item.productId, warehouseId: sr.warehouseId, quantity: item.quantity, name: item.productName,
+        })));
+    } catch (err) {
+        res.status(400); throw err;
+    }
+
     for (const item of sr.items) {
         const result = await decreaseStock({
             productId: item.productId,
@@ -130,13 +140,7 @@ export const sendSupplierReturn = asyncHandler(async (req, res) => {
         item.stockMovementId = result.movement._id;
     }
 
-    // Deduct from supplier active accounts payable ledger
-    const supplier = await Supplier.findById(sr.supplierId);
-    if (supplier) {
-        supplier.balanceDueLKR = +(Math.max(0, (supplier.balanceDueLKR || 0) - sr.totalReturnValue)).toFixed(2);
-        await supplier.save();
-    }
-
+    // What we owe the supplier goes down when they confirm the credit (recordSupplierCredit)
     sr.status = 'sent';
     sr.approvedBy = req.user._id;
     await sr.save();
@@ -156,6 +160,10 @@ export const recordSupplierCredit = asyncHandler(async (req, res) => {
         res.status(400); throw new Error('Return must be sent first');
     }
 
+    if (!(Number(actualCreditReceived) >= 0)) {
+        res.status(400); throw new Error('Credit amount cannot be negative');
+    }
+
     sr.actualCreditReceived = actualCreditReceived;
     sr.creditReferenceNumber = creditReferenceNumber;
     sr.creditReceivedDate = creditReceivedDate ? new Date(creditReceivedDate) : new Date();
@@ -163,13 +171,7 @@ export const recordSupplierCredit = asyncHandler(async (req, res) => {
     await sr.save();
 
     // Update supplier balance when credit is actually received
-    if (actualCreditReceived > 0) {
-        const supplier = await Supplier.findById(sr.supplierId);
-        if (supplier) {
-            supplier.balanceDueLKR = +(Math.max(0, (supplier.balanceDueLKR || 0) - actualCreditReceived)).toFixed(2);
-            await supplier.save();
-        }
-    }
+    await adjustSupplierBalance(sr.supplierId, -Number(actualCreditReceived));
 
     res.json({ success: true, data: sr });
 });

@@ -4,11 +4,12 @@ import DailyPnL from '../models/DailyPnL.js';
 import { createAuditLog } from '../utils/auditLogger.js';
 import excelService from '../services/excelService.js';
 import { getIO } from '../services/socketService.js';
+import { escapeRegex } from '../utils/regex.js';
 
 const broadcastPettyCashBalance = async () => {
     try {
         const [summary] = await PettyCash.aggregate([
-            { $match: { deletedAt: null, poolId: 'MAIN' } },
+            { $match: { deletedAt: null, poolId: 'MAIN', status: { $ne: 'rejected' } } },
             {
                 $group: {
                     _id: null,
@@ -86,6 +87,8 @@ export const syncPettyCashToPnL = async (dateInput) => {
                 firewood += amt;
             } else if (cat === 'Packing material') {
                 packing += amt;
+            } else {
+                other += amt; // a category typed in by the user
             }
         }
 
@@ -178,10 +181,10 @@ export const getPettyCashEntries = asyncHandler(async (req, res) => {
     if (type) filter.transactionType = type;
     if (search) {
         filter.$or = [
-            { item: { $regex: search, $options: 'i' } },
-            { description: { $regex: search, $options: 'i' } },
-            { category: { $regex: search, $options: 'i' } },
-            { voucherNumber: { $regex: search, $options: 'i' } },
+            { item: { $regex: escapeRegex(search), $options: 'i' } },
+            { description: { $regex: escapeRegex(search), $options: 'i' } },
+            { category: { $regex: escapeRegex(search), $options: 'i' } },
+            { voucherNumber: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (startDate || endDate) {
@@ -224,7 +227,7 @@ export const updatePettyCashEntry = asyncHandler(async (req, res) => {
         throw new Error('Petty cash entry not found');
     }
 
-    const entry = await PettyCash.findOneAndUpdate({ _id: req.params.id, deletedAt: null }, { ...req.body, runValidators: true }, { new: true });
+    const entry = await PettyCash.findOneAndUpdate({ _id: req.params.id, deletedAt: null }, req.body, { new: true, runValidators: true });
     if (!entry) {
         res.status(404);
         throw new Error('Petty cash entry not found');
@@ -322,7 +325,7 @@ export const getPettyCashBalance = asyncHandler(async (req, res) => {
     const { poolId = 'MAIN' } = req.query;
 
     const [summary] = await PettyCash.aggregate([
-        { $match: { deletedAt: null, poolId } },
+        { $match: { deletedAt: null, poolId, status: { $ne: 'rejected' } } },
         { $sort:  { date: 1, createdAt: 1 } },
         {
             $group: {

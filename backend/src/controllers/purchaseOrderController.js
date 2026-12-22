@@ -3,6 +3,7 @@ import PurchaseOrder from '../models/PurchaseOrder.js';
 import Supplier from '../models/Supplier.js';
 import Product from '../models/Product.js';
 import Warehouse from '../models/Warehouse.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createPurchaseOrder = asyncHandler(async (req, res) => {
     const { supplierId, deliverTo, items, ...rest } = req.body;
@@ -83,8 +84,8 @@ export const getPurchaseOrders = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { poNumber: { $regex: search, $options: 'i' } },
-            { 'supplierSnapshot.name': { $regex: search, $options: 'i' } },
+            { poNumber: { $regex: escapeRegex(search), $options: 'i' } },
+            { 'supplierSnapshot.name': { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (supplierId) filter.supplierId = supplierId;
@@ -187,6 +188,7 @@ export const changePurchaseOrderStatus = asyncHandler(async (req, res) => {
         sent: ['cancelled'], // received via GRN, not status change
         partially_received: ['closed', 'cancelled'],
         fully_received: ['closed'],
+        received: ['closed'], // older GRNs saved this status
     };
 
     if (!allowed[po.status]?.includes(status)) {

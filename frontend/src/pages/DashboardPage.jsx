@@ -40,12 +40,13 @@ const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'
 
 export default function DashboardPage() {
     const { user } = useAuthStore();
+    return user?.role === 'employee' ? <EmployeeDashboard /> : <ManagementDashboard />;
+}
+
+function ManagementDashboard() {
+    const { user } = useAuthStore();
     const navigate = useNavigate();
     const qc = useQueryClient();
-
-    if (user?.role === 'employee') {
-        return <EmployeeDashboard />;
-    }
 
     const { data: kpisData, isLoading: kpisLoading } = useDashboardKpis();
     const { data: revenueData } = useRevenueChart(6);

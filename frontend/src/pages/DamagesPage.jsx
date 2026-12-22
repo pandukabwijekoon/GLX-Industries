@@ -96,8 +96,11 @@ export default function DamagesPage() {
         try {
             if (editingId) {
                 await updateMutation.mutateAsync({
-                    productId, quantity: +quantity, warehouseId, source, description,
-                    disposition, costPerUnit: +costPerUnit,
+                    id: editingId,
+                    data: {
+                        productId, quantity: +quantity, warehouseId, source, description,
+                        disposition, costPerUnit: +costPerUnit,
+                    },
                 });
                 toast.success('Damage updated');
             } else {
@@ -115,9 +118,9 @@ export default function DamagesPage() {
 
     const handleEdit = (damage) => {
         setEditingId(damage._id);
-        setProductId(damage.productId);
+        setProductId(damage.productId?._id || damage.productId || '');
         setQuantity(damage.quantity);
-        setWarehouseId(damage.warehouseId);
+        setWarehouseId(damage.warehouseId?._id || damage.warehouseId || '');
         setSource(damage.source);
         setDescription(damage.description || '');
         setDisposition(damage.disposition);

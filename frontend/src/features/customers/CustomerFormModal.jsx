@@ -87,20 +87,22 @@ export default function CustomerFormModal({ isOpen, onClose, customer = null }) 
 
     const onSubmit = async (data) => {
         const trimmedName = data.displayName.trim();
+        // When editing, an emptied field must be sent as '' so the old value is cleared
+        const emptyValue = isEdit ? '' : undefined;
         const payload = {
             displayName: trimmedName,
             companyName: isEdit ? (customer?.companyName || trimmedName) : trimmedName,
-            taxRegistrationNumber: data.taxRegistrationNumber?.trim() || undefined,
-            businessRegistrationNumber: data.businessRegistrationNumber?.trim() || undefined,
-            idNumber: data.idNumber?.trim() || undefined,
-            whatsappNumber: data.whatsappNumber?.trim() || undefined,
+            taxRegistrationNumber: data.taxRegistrationNumber?.trim() || emptyValue,
+            businessRegistrationNumber: data.businessRegistrationNumber?.trim() || emptyValue,
+            idNumber: data.idNumber?.trim() || emptyValue,
+            whatsappNumber: data.whatsappNumber?.trim() || emptyValue,
             assignedSalesRep: data.assignedSalesRep || (isEdit ? null : undefined),
             primaryContact: {
                 ...(customer?.primaryContact || {}),
                 name: trimmedName,
-                phone: data.phone?.trim() || undefined,
-                email: data.email?.trim() || undefined,
-                mobile: data.whatsappNumber?.trim() || undefined,
+                phone: data.phone?.trim() || emptyValue,
+                email: data.email?.trim() || emptyValue,
+                mobile: data.whatsappNumber?.trim() || emptyValue,
             },
             billingAddress: data.billingAddress?.trim() ? {
                 ...(customer?.billingAddress || {}),

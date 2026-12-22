@@ -7,13 +7,16 @@ export const notFound = (req, res, next) => {
 
 // Global error handler
 export const errorHandler = (err, req, res, next) => {
-    let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+    let statusCode = res.statusCode !== 200 ? res.statusCode : (err.statusCode || 500);
     let message = err.message;
 
     // Mongoose bad ObjectId
     if (err.name === 'CastError' && err.kind === 'ObjectId') {
         statusCode = 404;
         message = 'Resource not found';
+    } else if (err.name === 'CastError') {
+        statusCode = 400;
+        message = `Invalid value for ${err.path}`;
     }
 
     // Mongoose duplicate key
@@ -26,7 +29,9 @@ export const errorHandler = (err, req, res, next) => {
     // Mongoose validation error
     if (err.name === 'ValidationError') {
         statusCode = 400;
-        message = Object.values(err.errors).map(e => e.message).join(', ');
+        message = Object.values(err.errors)
+            .map(e => (e.name === 'CastError' ? `Invalid value for ${e.path}` : e.message))
+            .join(', ');
     }
 
     res.status(statusCode).json({

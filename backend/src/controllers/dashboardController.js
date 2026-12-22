@@ -16,6 +16,7 @@ import GoodsReceiptNote from '../models/GoodsReceiptNote.js';
 import PettyCash from '../models/PettyCash.js';
 import ProductionBatch from '../models/ProductionBatch.js';
 import MonthlyTarget from '../models/MonthlyTarget.js';
+import { OPEN_PAYMENT_STATUSES, RECEIVABLE_INVOICE, SALES_INVOICE } from '../utils/reportFilters.js';
 
 /**
  * GET /api/dashboard/kpis
@@ -34,11 +35,11 @@ export const getDashboardKpis = asyncHandler(async (req, res) => {
     // Revenue (invoiced amount this month vs last month)
     const [currentMonthInvoices, lastMonthInvoices] = await Promise.all([
         Invoice.aggregate([
-            { $match: { deletedAt: null, invoiceDate: { $gte: startOfMonth, $lt: tomorrow } } },
+            { $match: { ...SALES_INVOICE, invoiceDate: { $gte: startOfMonth, $lt: tomorrow } } },
             { $group: { _id: null, total: { $sum: '$grandTotal' }, count: { $sum: 1 } } },
         ]),
         Invoice.aggregate([
-            { $match: { deletedAt: null, invoiceDate: { $gte: startOfLastMonth, $lte: endOfLastMonth } } },
+            { $match: { ...SALES_INVOICE, invoiceDate: { $gte: startOfLastMonth, $lte: endOfLastMonth } } },
             { $group: { _id: null, total: { $sum: '$grandTotal' }, count: { $sum: 1 } } },
         ]),
     ]);
@@ -60,18 +61,18 @@ export const getDashboardKpis = asyncHandler(async (req, res) => {
     // Outstanding receivables (unpaid + overdue)
     const [arTotal, overdueAr] = await Promise.all([
         Invoice.aggregate([
-            { $match: { deletedAt: null, paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] } } },
+            { $match: { ...RECEIVABLE_INVOICE } },
             { $group: { _id: null, total: { $sum: '$balanceDue' } } },
         ]),
         Invoice.aggregate([
-            { $match: { deletedAt: null, paymentStatus: { $in: ['overdue', 'Overdue'] } } },
+            { $match: { ...RECEIVABLE_INVOICE, paymentStatus: { $in: ['overdue', 'Overdue'] } } },
             { $group: { _id: null, total: { $sum: '$balanceDue' }, count: { $sum: 1 } } },
         ]),
     ]);
 
     // Outstanding payables
     const apTotal = await Bill.aggregate([
-        { $match: { deletedAt: null, paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] } } },
+        { $match: { deletedAt: null, status: { $ne: 'cancelled' }, paymentStatus: { $in: OPEN_PAYMENT_STATUSES } } },
         { $group: { _id: null, total: { $sum: '$balanceDue' } } },
     ]);
 
@@ -181,7 +182,7 @@ export const getRevenueChart = asyncHandler(async (req, res) => {
     const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
 
     const data = await Invoice.aggregate([
-        { $match: { deletedAt: null, invoiceDate: { $gte: startDate } } },
+        { $match: { ...SALES_INVOICE, invoiceDate: { $gte: startDate } } },
         {
             $group: {
                 _id: {
@@ -265,7 +266,7 @@ export const getTopCustomers = asyncHandler(async (req, res) => {
     else startDate = new Date(now.getFullYear(), now.getMonth(), 1);
 
     const data = await Invoice.aggregate([
-        { $match: { deletedAt: null, invoiceDate: { $gte: startDate } } },
+        { $match: { ...SALES_INVOICE, invoiceDate: { $gte: startDate } } },
         {
             $group: {
                 _id: '$customerId',
@@ -363,7 +364,7 @@ export const getDepartmentDashboardMetrics = asyncHandler(async (req, res) => {
     const totalBankBalance = bankAccounts.reduce((sum, acc) => sum + (acc.balance || 0), 0);
 
     const [pettySummary] = await PettyCash.aggregate([
-        { $match: { deletedAt: null, poolId: 'MAIN' } },
+        { $match: { deletedAt: null, poolId: 'MAIN', status: { $ne: 'rejected' } } },
         {
             $group: {
                 _id: null,
@@ -380,11 +381,11 @@ export const getDepartmentDashboardMetrics = asyncHandler(async (req, res) => {
 
     const [arTotal, apTotal] = await Promise.all([
         Invoice.aggregate([
-            { $match: { deletedAt: null, paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] } } },
+            { $match: { ...RECEIVABLE_INVOICE } },
             { $group: { _id: null, total: { $sum: '$balanceDue' } } }
         ]),
         Bill.aggregate([
-            { $match: { deletedAt: null, paymentStatus: { $in: ['unpaid', 'partially_paid', 'overdue', 'Unpaid', 'Partially Paid', 'Overdue', 'partially paid'] } } },
+            { $match: { deletedAt: null, status: { $ne: 'cancelled' }, paymentStatus: { $in: OPEN_PAYMENT_STATUSES } } },
             { $group: { _id: null, total: { $sum: '$balanceDue' } } }
         ])
     ]);
@@ -439,7 +440,8 @@ export const getDepartmentDashboardMetrics = asyncHandler(async (req, res) => {
     });
 
     const activePayrolls = await Payroll.find({
-        month: new Date().toISOString().slice(0, 7),
+        periodYear: today.getFullYear(),
+        periodMonth: today.getMonth() + 1,
         deletedAt: null
     });
     let totalEpfEmployer = 0;
@@ -448,10 +450,10 @@ export const getDepartmentDashboardMetrics = asyncHandler(async (req, res) => {
     let totalNetSalary = 0;
 
     activePayrolls.forEach(p => {
-        totalEpfEmployer += p.epfEmployer || 0;
-        totalEpfEmployee += p.epfEmployee || 0;
-        totalEtf += p.etf || 0;
-        totalNetSalary += p.netSalary || 0;
+        totalEpfEmployer += p.totalEpfEmployer || 0;
+        totalEpfEmployee += p.totalEpfEmployee || 0;
+        totalEtf += p.totalEtf || 0;
+        totalNetSalary += p.totalNetPay || 0;
     });
 
     res.json({

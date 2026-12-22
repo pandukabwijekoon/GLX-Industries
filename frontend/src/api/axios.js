@@ -71,6 +71,15 @@ const getForbiddenMessage = (response) => {
     return `The hosting server blocked the ERP's request (403${mitigation ? ` ${mitigation}` : ''}). This is not a user permission problem.`;
 };
 
+// Pages such as the invoice form also load staff names for optional dropdowns. A role
+// without access to those lists can still use the page, so it gets no popup for them.
+const isOptionalListRefusal = (error) => {
+    const { method, url } = error.config || {};
+    return method === 'get'
+        && /^\/(hr\/employees|users)(\?|$)/.test(String(url || ''))
+        && Boolean(error.response?.data?.message);
+};
+
 // Handle API error responses globally
 api.interceptors.response.use(
     (response) => response,
@@ -95,7 +104,7 @@ api.interceptors.response.use(
             if (window.location.pathname !== '/login') {
                 window.location.href = '/login';
             }
-        } else if (status === 403) {
+        } else if (status === 403 && !isOptionalListRefusal(error)) {
             import('react-hot-toast').then(({ default: toast }) => {
                 // Same id = one popup, even when many requests are refused together
                 const text = getForbiddenMessage(error.response);

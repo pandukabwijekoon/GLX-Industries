@@ -32,6 +32,7 @@ const handleImport = async (req, type, Model, mapper, sheetPattern = null) => {
 
     const successes = [];
     const errors = [];
+    let failedInserts = 0;
 
     for (let i = 0; i < mappedData.length; i++) {
       const row = mappedData[i];
@@ -48,17 +49,19 @@ const handleImport = async (req, type, Model, mapper, sheetPattern = null) => {
       await Model.insertMany(successes, { ordered: false }).catch(err => {
         // Log but don't fail - some rows may be duplicates
         const bulkErrors = err?.writeErrors || [];
+        if (bulkErrors.length === 0) throw err;
+        failedInserts = bulkErrors.length;
         bulkErrors.forEach(e => {
           errors.push({ row: e.index + 1, message: e.errmsg || 'Insert failed' });
         });
       });
     }
 
-    history.successCount = successes.length - (errors.length || 0);
+    history.successCount = successes.length - failedInserts;
     history.errorCount = errors.length;
     history.errors = errors;
     history.status = errors.length > 0
-      ? (successes.length > 0 ? 'completed_with_errors' : 'failed')
+      ? (history.successCount > 0 ? 'completed_with_errors' : 'failed')
       : 'completed';
     history.completedAt = new Date();
     await history.save();
@@ -96,6 +99,7 @@ export const importPettyCash = asyncHandler(async (req, res) => {
     const allSuccesses = [];
     const allErrors = [];
     let totalRows = 0;
+    let failedInserts = 0;
 
     for (const { sheetName, rows } of allSheets) {
       try {
@@ -115,14 +119,19 @@ export const importPettyCash = asyncHandler(async (req, res) => {
     }
 
     if (allSuccesses.length > 0) {
-      await PettyCash.insertMany(allSuccesses, { ordered: false }).catch(() => {});
+      await PettyCash.insertMany(allSuccesses, { ordered: false }).catch((err) => {
+        const failed = err?.writeErrors || [];
+        if (failed.length === 0) throw err;
+        failedInserts = failed.length;
+        failed.forEach((e) => allErrors.push({ row: e.index + 1, message: e.errmsg || 'Insert failed' }));
+      });
     }
 
     history.totalRows = totalRows;
-    history.successCount = allSuccesses.length;
+    history.successCount = allSuccesses.length - failedInserts;
     history.errorCount = allErrors.length;
     history.errors = allErrors;
-    history.status = allSuccesses.length > 0 ? 'completed' : 'failed';
+    history.status = history.successCount > 0 ? 'completed' : 'failed';
     history.completedAt = new Date();
     await history.save();
 
@@ -165,8 +174,7 @@ export const importPnL = asyncHandler(async (req, res) => {
         (rows) => rows.slice(1).map(row => ({
             date: row[0],
             totalRevenue: Number(row[1] || 0),
-            totalCogs: Number(row[2] || 0),
-            grossProfit: Number(row[3] || 0),
+            totalExpenses: Number(row[1] || 0) - Number(row[6] || 0),
             netProfit: Number(row[6] || 0)
         })).filter(r => r.date),
         'BE'

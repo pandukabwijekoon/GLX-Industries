@@ -58,6 +58,7 @@ export default function ProductFormModal({
         reset,
         setValue,
         watch,
+        getValues,
         formState: { errors },
     } = useForm({
         resolver: zodResolver(productFormSchema),
@@ -156,7 +157,18 @@ export default function ProductFormModal({
                 barcode: '',
             });
         }
-    }, [isOpen, product, reset, forceProductType, categoriesData]);
+        // Categories are left out on purpose: a category refetch (for example after creating
+        // one from this form) must not wipe what the user has already typed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen, product, reset, forceProductType]);
+
+    // Pre-select the raw material category once the category list has loaded
+    useEffect(() => {
+        if (!isOpen || product || getValues('categoryId')) return;
+        if ((forceProductType || defaultProductType) !== 'raw_material') return;
+        const rawCat = categoriesData?.data?.find(c => c.code === 'RAW' || c.name === 'Raw Material');
+        if (rawCat) setValue('categoryId', rawCat._id);
+    }, [isOpen, product, forceProductType, defaultProductType, categoriesData, getValues, setValue]);
 
     const selectedCategoryId = watch('categoryId');
     const watchedProductCode = watch('productCode') || '';
@@ -289,6 +301,14 @@ export default function ProductFormModal({
 
         try {
             if (isEdit) {
+                // These have no field in this form, so keep the product's own values
+                delete payload.tax;
+                delete payload.packaging;
+                delete payload.salesConfig;
+                delete payload.initialQuantity;
+                payload.stockLevels.maximumLevel = product.stockLevels?.maximumLevel || 0;
+                // The average cost comes from stock receipts; only touch costs when the cost was edited
+                if (payload.costs.standardCost === (product.costs?.standardCost || 0)) delete payload.costs;
                 const res = await updateProduct.mutateAsync({ id: product._id, data: payload });
                 onSuccess?.(res?.data || res || product);
             } else {

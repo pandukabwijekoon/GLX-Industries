@@ -1,6 +1,7 @@
 import asyncHandler from 'express-async-handler';
 import BankAccount from '../models/BankAccount.js';
 import Payment from '../models/Payment.js';
+import { getNextSequence } from '../models/Counter.js';
 import { createAuditLog } from '../utils/auditLogger.js';
 
 
@@ -234,17 +235,18 @@ export const getBankAccountLedger = asyncHandler(async (req, res) => {
     .populate('supplierId', 'displayName supplierCode')
     .sort({ paymentDate: 1, createdAt: 1 });
 
-    // Build the ledger entries with running balance
-    let currentBalance = 0; // Starts from 0, or we can consider initial balance as starting point
+    // A cheque moves money only when it clears. Cheque vouchers without a status took it at once.
+    const isPending = (p) => p.method === 'cheque' && p.chequeStatus !== 'cleared'
+        && !(p.direction === 'paid' && !p.chequeStatus);
+    const effectOf = (p) => (isPending(p) ? 0 : (p.direction === 'received' ? 1 : -1) * (p.amount || 0));
+
+    // Build the ledger entries with running balance, starting from what was in the account before them
+    const opening = (account.balance || 0) - payments.reduce((sum, p) => sum + effectOf(p), 0);
+    let currentBalance = +opening.toFixed(2);
     const ledger = payments.map((p) => {
         const isDeposit = p.direction === 'received';
         const amount = p.amount || 0;
-
-        if (isDeposit) {
-            currentBalance = +(currentBalance + amount).toFixed(2);
-        } else {
-            currentBalance = +(currentBalance - amount).toFixed(2);
-        }
+        currentBalance = +(currentBalance + effectOf(p)).toFixed(2);
 
         return {
             _id: p._id,
@@ -253,11 +255,14 @@ export const getBankAccountLedger = asyncHandler(async (req, res) => {
             partyName: p.partyName,
             method: p.method,
             type: isDeposit ? 'deposit' : 'withdrawal',
+            isTransfer: p.voucherCategory === 'bank_transfer',
             amount: amount,
             runningBalance: currentBalance,
             chequeNumber: p.chequeNumber,
             chequeStatus: p.chequeStatus,
             transactionReference: p.transactionReference,
+            referenceNo: p.transactionReference || p.chequeNumber || p.paymentNumber,
+            description: [p.partyName, p.notes].filter(Boolean).join(' - '),
         };
     });
 
@@ -271,4 +276,79 @@ export const getBankAccountLedger = asyncHandler(async (req, res) => {
         },
         ledger: ledger.reverse(), // Reverse to show latest first in view
     });
+});
+
+/**
+ * @desc    Record a manual deposit, withdrawal or transfer between two company accounts
+ * @route   POST /api/finance/bank-accounts/:id/ledger
+ * @access  Private (payments.manage)
+ */
+export const createBankTransaction = asyncHandler(async (req, res) => {
+    const { type, toAccountId, referenceNo, description, date } = req.body;
+    const amount = +Number(req.body.amount).toFixed(2);
+
+    if (!['deposit', 'withdrawal', 'transfer'].includes(type)) {
+        res.status(400);
+        throw new Error('Transaction type must be deposit, withdrawal or transfer');
+    }
+    if (!(amount > 0)) {
+        res.status(400);
+        throw new Error('Amount must be greater than zero');
+    }
+
+    const account = await BankAccount.findById(req.params.id);
+    if (!account) {
+        res.status(404);
+        throw new Error('Bank account not found');
+    }
+
+    let toAccount = null;
+    if (type === 'transfer') {
+        toAccount = toAccountId && String(toAccountId) !== String(account._id)
+            ? await BankAccount.findById(toAccountId)
+            : null;
+        if (!toAccount) {
+            res.status(400);
+            throw new Error('Select a different account to transfer to');
+        }
+    }
+
+    const post = async (target, direction, partyName) => {
+        const seq = await getNextSequence('bank_transaction');
+        const entry = await Payment.create({
+            paymentNumber: `BTX-${seq}`,
+            direction,
+            voucherCategory: type === 'transfer' ? 'bank_transfer' : 'bank_transaction',
+            bankAccountId: target._id,
+            amount,
+            method: 'bank_transfer',
+            paymentDate: date ? new Date(date) : new Date(),
+            partyName,
+            transactionReference: referenceNo || undefined,
+            notes: description || undefined,
+            createdBy: req.user._id,
+        });
+        target.balance = +((target.balance || 0) + (direction === 'received' ? amount : -amount)).toFixed(2);
+        await target.save();
+        return entry;
+    };
+
+    const entries = [];
+    if (type === 'deposit') entries.push(await post(account, 'received', 'Bank deposit'));
+    if (type === 'withdrawal') entries.push(await post(account, 'paid', 'Bank withdrawal'));
+    if (type === 'transfer') {
+        entries.push(await post(account, 'paid', `Transfer to ${toAccount.bankName} (${toAccount.accountNumber})`));
+        entries.push(await post(toAccount, 'received', `Transfer from ${account.bankName} (${account.accountNumber})`));
+    }
+
+    createAuditLog({
+        action: 'create',
+        module: 'finance',
+        documentId: account._id,
+        documentCode: entries[0].paymentNumber,
+        description: `Bank ${type} of ${amount} on ${account.bankName} - ${account.accountNumber}`,
+        req,
+    });
+
+    res.status(201).json({ success: true, data: entries });
 });

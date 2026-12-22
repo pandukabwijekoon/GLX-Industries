@@ -10,8 +10,8 @@ export const getGatePasses = async (req, res) => {
         if (status) filter.status = status;
 
         const passes = await GatePass.find(filter)
-            .populate('approvedBy', 'name')
-            .populate('createdBy', 'name')
+            .populate('approvedBy', 'firstName lastName')
+            .populate('createdBy', 'firstName lastName')
             .populate('invoiceId', 'invoiceNumber')
             .sort({ createdAt: -1 })
             .limit(limit * 1)
@@ -29,7 +29,7 @@ export const getGatePasses = async (req, res) => {
 export const getGatePassById = async (req, res) => {
     try {
         const gp = await GatePass.findById(req.params.id)
-            .populate('approvedBy', 'name')
+            .populate('approvedBy', 'firstName lastName')
             .populate('invoiceId', 'invoiceNumber grandTotal');
         if (!gp) return res.status(404).json({ success: false, message: 'Gate pass not found' });
         res.json({ success: true, data: gp });
@@ -106,7 +106,7 @@ export const approveGatePass = async (req, res) => {
                 grossWeightKg:  gp.grossWeightKg,
                 sealNumber:     gp.sealNumber,
                 containerNo:    gp.containerNo,
-                approvedBy:     req.user.name || req.user.email,
+                approvedBy:     `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email,
                 approvedAt:     gp.approvedAt,
             });
         } catch (socketErr) {
@@ -125,6 +125,10 @@ export const rejectGatePass = async (req, res) => {
     try {
         const gp = await GatePass.findById(req.params.id);
         if (!gp) return res.status(404).json({ success: false, message: 'Gate pass not found' });
+
+        if (gp.status !== 'pending') {
+            return res.status(400).json({ success: false, message: `Cannot reject a gate pass with status: ${gp.status}` });
+        }
 
         gp.status          = 'rejected';
         gp.rejectionReason = req.body.rejectionReason || 'Rejected by manager';
@@ -151,6 +155,10 @@ export const recordExit = async (req, res) => {
     try {
         const gp = await GatePass.findById(req.params.id);
         if (!gp) return res.status(404).json({ success: false, message: 'Gate pass not found' });
+
+        if (gp.status !== 'approved') {
+            return res.status(400).json({ success: false, message: 'Only an approved gate pass can exit' });
+        }
 
         gp.status   = 'exited';
         gp.exitTime = new Date();

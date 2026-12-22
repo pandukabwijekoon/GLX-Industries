@@ -2,9 +2,10 @@ import mongoose from 'mongoose';
 import asyncHandler from 'express-async-handler';
 import Quotation from '../models/Quotation.js';
 import { createAuditLog } from '../utils/auditLogger.js';
-
-// Customer names can contain regex characters, e.g. "ABC (PVT) LTD"
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import {
+    deductStockForInvoice, movePaymentAllocations, restockStockForInvoice, updateCustomerBalance,
+} from './invoiceController.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * @desc    Create a quotation from an inquiry
@@ -89,13 +90,13 @@ export const getQuotations = asyncHandler(async (req, res) => {
     if (search) {
         andConditions.push({
             $or: [
-                { quoteNumber: { $regex: search, $options: 'i' } },
-                { quotationCode: { $regex: search, $options: 'i' } },
-                { customerName: { $regex: search, $options: 'i' } },
-                { vehicleOwner: { $regex: search, $options: 'i' } },
-                { vehicleNo: { $regex: search, $options: 'i' } },
-                { vehicleModel: { $regex: search, $options: 'i' } },
-                { insuranceCompany: { $regex: search, $options: 'i' } },
+                { quoteNumber: { $regex: escapeRegex(search), $options: 'i' } },
+                { quotationCode: { $regex: escapeRegex(search), $options: 'i' } },
+                { customerName: { $regex: escapeRegex(search), $options: 'i' } },
+                { vehicleOwner: { $regex: escapeRegex(search), $options: 'i' } },
+                { vehicleNo: { $regex: escapeRegex(search), $options: 'i' } },
+                { vehicleModel: { $regex: escapeRegex(search), $options: 'i' } },
+                { insuranceCompany: { $regex: escapeRegex(search), $options: 'i' } },
             ]
         });
     }
@@ -439,13 +440,17 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
     }
 
     const { default: Payment } = await import('../models/Payment.js');
+    // Payments may already sit on a proforma that was made from this quotation earlier
+    const paidDocumentIds = [quotation._id, quotation.convertedInvoiceId].filter(Boolean);
+    const isPaidDocument = (a) => paidDocumentIds.some((id) => String(id) === String(a.documentId));
     const existingPayments = await Payment.find({
-        'allocations.documentId': quotation._id,
+        'allocations.documentId': { $in: paidDocumentIds },
+        status: { $ne: 'cancelled' },
         deletedAt: null
     }).sort({ paymentDate: 1 });
 
     const totalPaymentsOnQuote = existingPayments.reduce((sum, p) => {
-        const alloc = p.allocations.find(a => String(a.documentId) === String(quotation._id));
+        const alloc = p.allocations.find(isPaidDocument);
         return sum + Number(alloc?.amount || p.amount || 0);
     }, 0);
 
@@ -541,7 +546,7 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
     for (const p of existingPayments) {
         let updated = false;
         p.allocations.forEach(a => {
-            if (String(a.documentId) === String(quotation._id)) {
+            if (isPaidDocument(a)) {
                 a.documentType = 'invoice';
                 a.documentId = invoice._id;
                 a.documentNumber = invoice.invoiceNumber;
@@ -558,12 +563,14 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
     const additionalAdvance = +(advancePaid - totalPaymentsOnQuote).toFixed(2);
     if (additionalAdvance > 0) {
         const { default: BankAccount } = await import('../models/BankAccount.js');
+        const isChequePending = req.body.paymentMethod === 'cheque' && req.body.chequeStatus !== 'cleared';
         const payment = new Payment({
             direction: 'received',
             customerId: quotation.customerId || undefined,
             bankAccountId: req.body.bankAccountId || undefined,
             amount: additionalAdvance,
             method: req.body.paymentMethod || 'cash',
+            chequeStatus: req.body.paymentMethod === 'cheque' ? (req.body.chequeStatus || 'pending') : undefined,
             paymentDate: new Date(),
             partyName: quotation.vehicleOwner || quotation.customerName || 'Valued Customer',
             customerPhone: quotation.customerPhone || quotation.whatsappNum || (quotation.contactPerson?.mobile || quotation.contactPerson?.phone) || '',
@@ -581,7 +588,7 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
         });
         await payment.save();
 
-        if (req.body.bankAccountId) {
+        if (req.body.bankAccountId && !isChequePending) {
             const bankAccount = await BankAccount.findById(req.body.bankAccountId);
             if (bankAccount) {
                 bankAccount.balance = +(bankAccount.balance + additionalAdvance).toFixed(2);
@@ -591,8 +598,19 @@ export const convertQuotationToInvoice = asyncHandler(async (req, res) => {
     }
 
     if (invoice.invoiceType !== 'proforma') {
-        const { deductStockForInvoice } = await import('./invoiceController.js');
         await deductStockForInvoice(invoice, req.user._id);
+
+        // The earlier proforma is now covered by this invoice, so it cannot be converted a second time
+        if (quotation.convertedInvoiceId) {
+            await Invoice.updateOne(
+                { _id: quotation.convertedInvoiceId, invoiceType: 'proforma' },
+                { $set: {
+                    status: 'converted', convertedAs: 'commercial', convertedAt: new Date(), convertedBy: req.user._id,
+                    convertedToCommercial: invoice._id, convertedToDocNumber: invoice.invoiceNumber,
+                } }
+            );
+        }
+        if (invoice.customerId) await updateCustomerBalance(invoice.customerId);
     }
 
     await Quotation.updateOne(
@@ -702,12 +720,15 @@ export const convertQuotationToProject = asyncHandler(async (req, res) => {
         await invoice.save();
 
         // 2. Register a Payment entry
+        const isChequePending = req.body.paymentMethod === 'cheque' && req.body.chequeStatus !== 'cleared';
         const payment = new Payment({
             direction: 'received',
             customerId: project.customer,
             bankAccountId: req.body.bankAccountId || undefined,
             amount: advanceAmount,
             method: req.body.paymentMethod || 'cash',
+            chequeStatus: req.body.paymentMethod === 'cheque' ? (req.body.chequeStatus || 'pending') : undefined,
+            transactionReference: req.body.paymentReference || undefined,
             paymentDate: new Date(),
             partyName: quotation.customerName || 'Walk-in Customer',
             customerPhone: quotation.customerPhone || quotation.whatsappNum || (quotation.contactPerson?.mobile || quotation.contactPerson?.phone) || '',
@@ -724,7 +745,7 @@ export const convertQuotationToProject = asyncHandler(async (req, res) => {
         await payment.save();
 
         // 3. Update Bank/Cash Account balance if provided
-        if (req.body.bankAccountId) {
+        if (req.body.bankAccountId && !isChequePending) {
             const bankAccount = await BankAccount.findById(req.body.bankAccountId);
             if (bankAccount) {
                 bankAccount.balance = +(bankAccount.balance + advanceAmount).toFixed(2);
@@ -808,10 +829,18 @@ export const revertQuotationConversion = asyncHandler(async (req, res) => {
         const { default: Invoice } = await import('../models/Invoice.js');
         const invoice = await Invoice.findById(quotation.convertedInvoiceId);
         if (invoice) {
+            await restockStockForInvoice(invoice, req.user._id);
             invoice.deletedAt = new Date();
             invoice.status = 'cancelled';
             invoice.cancellationReason = `Reverted conversion by Admin (${req.user?.firstName || 'Admin'})`;
             await invoice.save();
+
+            await movePaymentAllocations(
+                invoice._id,
+                { type: quotation.documentType || 'quotation', id: quotation._id, number: quotation.quoteNumber },
+                `Transferred back from ${invoice.invoiceNumber} to ${quotation.quoteNumber}`
+            );
+            if (invoice.customerId) await updateCustomerBalance(invoice.customerId);
         }
     }
 

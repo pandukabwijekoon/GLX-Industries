@@ -1,6 +1,7 @@
 import asyncHandler from 'express-async-handler';
 import BillOfMaterials from '../models/BillOfMaterials.js';
 import Product from '../models/Product.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createBom = asyncHandler(async (req, res) => {
     const { finishedProductId, components, ...rest } = req.body;
@@ -74,9 +75,9 @@ export const getBoms = asyncHandler(async (req, res) => {
     const filter = {};
     if (search) {
         filter.$or = [
-            { name: { $regex: search, $options: 'i' } },
-            { bomCode: { $regex: search, $options: 'i' } },
-            { finishedProductName: { $regex: search, $options: 'i' } },
+            { name: { $regex: escapeRegex(search), $options: 'i' } },
+            { bomCode: { $regex: escapeRegex(search), $options: 'i' } },
+            { finishedProductName: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (finishedProductId) filter.finishedProductId = finishedProductId;

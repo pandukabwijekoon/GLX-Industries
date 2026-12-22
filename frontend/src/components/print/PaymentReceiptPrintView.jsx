@@ -77,9 +77,7 @@ const convertNumberToWords = (amount) => {
     return words + ' Only';
 };
 
-const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar = false, hideLetterheadHeader = false, onPrint, onDownload }, ref) => {
-    if (!payment) return null;
-
+const PaymentReceiptPrintViewContent = forwardRef(({ payment, companyInfo, hideToolbar = false, hideLetterheadHeader = false, onPrint, onDownload }, ref) => {
     const { user: currentUser } = useAuthStore();
     const { currencySymbol, numberToCurrencyWords } = useCurrency();
     const { isItalian } = useTranslation();
@@ -694,5 +692,10 @@ const PaymentReceiptPrintView = forwardRef(({ payment, companyInfo, hideToolbar 
     );
 });
 
-PaymentReceiptPrintView.displayName = 'PaymentReceiptPrintView';
+PaymentReceiptPrintViewContent.displayName = 'PaymentReceiptPrintView';
+// Nothing to print until the payment is loaded
+const PaymentReceiptPrintView = forwardRef((props, ref) => (
+    props.payment ? <PaymentReceiptPrintViewContent {...props} ref={ref} /> : null
+));
+
 export default PaymentReceiptPrintView;

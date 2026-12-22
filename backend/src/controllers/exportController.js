@@ -8,6 +8,8 @@ import Product from '../models/Product.js';
 import Customer from '../models/Customer.js';
 import StockItem from '../models/StockItem.js';
 import { reportService } from '../services/reportService.js';
+import { SALES_INVOICE } from '../utils/reportFilters.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const exportPettyCash = asyncHandler(async (req, res) => {
     const { startDate, endDate, category, search, status } = req.query;
@@ -16,9 +18,9 @@ export const exportPettyCash = asyncHandler(async (req, res) => {
     if (status) filter.status = status;
     if (search) {
         filter.$or = [
-            { voucherCode: { $regex: search, $options: 'i' } },
-            { description: { $regex: search, $options: 'i' } },
-            { paidTo: { $regex: search, $options: 'i' } }
+            { refNo: { $regex: escapeRegex(search), $options: 'i' } },
+            { item: { $regex: escapeRegex(search), $options: 'i' } },
+            { supplier: { $regex: escapeRegex(search), $options: 'i' } }
         ];
     }
     if (startDate || endDate) {
@@ -33,12 +35,12 @@ export const exportPettyCash = asyncHandler(async (req, res) => {
 
     sheet.columns = [
         { header: 'Date', key: 'date', width: 15 },
-        { header: 'Voucher', key: 'voucherCode', width: 15 },
-        { header: 'Type', key: 'type', width: 12 },
+        { header: 'Voucher', key: 'refNo', width: 15 },
+        { header: 'Type', key: 'transactionType', width: 12 },
         { header: 'Category', key: 'category', width: 15 },
         { header: 'Amount', key: 'amount', width: 12 },
-        { header: 'Description', key: 'description', width: 30 },
-        { header: 'Paid To', key: 'paidTo', width: 20 },
+        { header: 'Description', key: 'item', width: 30 },
+        { header: 'Paid To', key: 'supplier', width: 20 },
         { header: 'Status', key: 'status', width: 12 },
     ];
 
@@ -61,17 +63,17 @@ export const exportProduction = asyncHandler(async (req, res) => {
     if (status) filter.status = status;
     if (search) {
         filter.$or = [
-            { batchNumber: { $regex: search, $options: 'i' } },
-            { product: { $regex: search, $options: 'i' } }
+            { batchNo: { $regex: escapeRegex(search), $options: 'i' } },
+            { product: { $regex: escapeRegex(search), $options: 'i' } }
         ];
     }
     if (startDate || endDate) {
-        filter.createdAt = {};
-        if (startDate) filter.createdAt.$gte = new Date(startDate);
-        if (endDate) filter.createdAt.$lte = new Date(endDate);
+        filter.date = {};
+        if (startDate) filter.date.$gte = new Date(startDate);
+        if (endDate) filter.date.$lte = new Date(endDate);
     }
 
-    const data = await ProductionBatch.find(filter).populate('productId').sort({ createdAt: -1 });
+    const data = await ProductionBatch.find(filter).populate('productId').sort({ date: -1 });
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Production');
 
@@ -87,13 +89,13 @@ export const exportProduction = asyncHandler(async (req, res) => {
 
     data.forEach(item => {
         sheet.addRow({
-            batchNumber: item.batchNumber,
+            batchNumber: item.batchNo,
             productName: item.productId?.name || item.product || 'N/A',
             status: item.status,
-            totalInputWeight: item.totalInputWeight,
-            totalOutputWeight: item.totalOutputWeight,
-            totalWastage: item.totalWastage,
-            actualCompletionDate: item.actualCompletionDate ? item.actualCompletionDate.toISOString().split('T')[0] : 'N/A',
+            totalInputWeight: item.inputWeight_total,
+            totalOutputWeight: item.outputWeight_total,
+            totalWastage: item.totalWastageWeight ?? Math.max(0, (item.inputWeight_total || 0) - (item.outputWeight_total || 0)),
+            actualCompletionDate: item.stageTimestamps?.completed ? item.stageTimestamps.completed.toISOString().split('T')[0] : 'N/A',
         });
     });
 
@@ -119,10 +121,16 @@ export const exportPnL = asyncHandler(async (req, res) => {
     sheet.columns = [
         { header: 'Date', key: 'date', width: 15 },
         { header: 'Revenue', key: 'totalRevenue', width: 15 },
-        { header: 'COGS', key: 'totalCogs', width: 15 },
-        { header: 'Gross Profit', key: 'grossProfit', width: 15 },
-        { header: 'Expenses', key: 'operatingExpenses', width: 15 },
-        { header: 'Other Income', key: 'otherIncome', width: 15 },
+        { header: 'Raw Material', key: 'rawMaterial', width: 15 },
+        { header: 'Labour', key: 'labourSalary', width: 15 },
+        { header: 'Supervisor / QC', key: 'supervisorQC', width: 15 },
+        { header: 'Electricity', key: 'electricity', width: 12 },
+        { header: 'Firewood', key: 'firewood', width: 12 },
+        { header: 'Packing', key: 'packing', width: 12 },
+        { header: 'Transport', key: 'transport', width: 12 },
+        { header: 'Communication', key: 'communication', width: 14 },
+        { header: 'Other', key: 'other', width: 12 },
+        { header: 'Total Expenses', key: 'totalExpenses', width: 15 },
         { header: 'Net Profit', key: 'netProfit', width: 15 },
         { header: 'Margin %', key: 'marginPercent', width: 12 },
     ];
@@ -155,7 +163,7 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
 
     // Fetch all collections
     const [invoices, batches, pettyCash, pnls] = await Promise.all([
-        Invoice.find({ invoiceDate: { $gte: startDate, $lte: endDate }, deletedAt: null }).sort({ invoiceDate: 1 }),
+        Invoice.find({ ...SALES_INVOICE, invoiceDate: { $gte: startDate, $lte: endDate } }).sort({ invoiceDate: 1 }),
         ProductionBatch.find({ date: { $gte: startDate, $lte: endDate }, deletedAt: null }).sort({ date: 1 }),
         PettyCash.find({ date: { $gte: startDate, $lte: endDate }, transactionType: 'expense', status: 'approved', deletedAt: null }).sort({ date: 1 }),
         DailyPnL.find({ date: { $gte: startDate, $lte: endDate }, deletedAt: null }).sort({ date: 1 })
@@ -249,7 +257,7 @@ export const exportMonthlyPerformance = asyncHandler(async (req, res) => {
         const row = salesSheet.addRow({
             invoiceDate: inv.invoiceDate ? inv.invoiceDate.toISOString().split('T')[0] : 'N/A',
             invoiceNumber: inv.invoiceNumber,
-            customerName: inv.customerName || (inv.customerId ? inv.customerId.displayName : 'N/A'),
+            customerName: inv.customerSnapshot?.name || inv.vehicleOwner || 'N/A',
             paymentStatus: inv.paymentStatus,
             grandTotal: inv.grandTotal || 0
         });

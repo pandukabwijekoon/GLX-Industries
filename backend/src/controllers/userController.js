@@ -1,6 +1,7 @@
 import asyncHandler from 'express-async-handler';
 import User from '../models/User.js';
 import path from 'path';
+import { escapeRegex } from '../utils/regex.js';
 
 export const uploadUserDocument = asyncHandler(async (req, res) => {
     if (!req.file) {
@@ -48,9 +49,9 @@ export const getUsers = asyncHandler(async (req, res) => {
     }
     if (search) {
         filter.$or = [
-            { firstName: { $regex: search, $options: 'i' } },
-            { lastName: { $regex: search, $options: 'i' } },
-            { email: { $regex: search, $options: 'i' } },
+            { firstName: { $regex: escapeRegex(search), $options: 'i' } },
+            { lastName: { $regex: escapeRegex(search), $options: 'i' } },
+            { email: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
 

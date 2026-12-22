@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import InventoryRecipe from '../models/InventoryRecipe.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createRecipe = asyncHandler(async (req, res) => {
     const recipe = await InventoryRecipe.create({
@@ -18,7 +19,7 @@ export const getRecipes = asyncHandler(async (req, res) => {
     const filter = {};
 
     if (search) {
-        filter.name = { $regex: search, $options: 'i' };
+        filter.name = { $regex: escapeRegex(search), $options: 'i' };
     }
     if (status) {
         filter.status = status;

@@ -2261,7 +2261,7 @@ export default function EmployeePaymentRecordSheetPage() {
 
                         <button
                             onClick={() => refetch()}
-                            disabled={Boolean(isFetching)}
+                            disabled={Boolean(isFetching) || !selectedEmployeeId}
                             className="p-1 text-xs bg-white border border-slate-300 rounded-lg shadow-xs hover:bg-slate-50 text-slate-700 transition cursor-pointer"
                             title="Reload sheet"
                         >

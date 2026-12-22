@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import asyncHandler from 'express-async-handler';
 import Warehouse from '../models/Warehouse.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createWarehouse = asyncHandler(async (req, res) => {
     const payload = { ...req.body, createdBy: req.user._id };
@@ -22,8 +23,8 @@ export const getWarehouses = asyncHandler(async (req, res) => {
 
     if (search) {
         filter.$or = [
-            { name: { $regex: search, $options: 'i' } },
-            { warehouseCode: { $regex: search, $options: 'i' } },
+            { name: { $regex: escapeRegex(search), $options: 'i' } },
+            { warehouseCode: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (type) filter.type = type;

@@ -15,6 +15,9 @@ router.route('/')
     .get(requirePermission('returns.view'), getReturns)
     .post(requirePermission('returns.manage'), createReturn);
 
+// Before '/:id', which would take 'eligible-orders' as an id
+router.get('/eligible-orders', requirePermission('returns.manage'), getEligibleOrders);
+
 router.route('/:id').get(requirePermission('returns.view'), getReturnById);
 
 router.patch('/:id/approve', requirePermission('returns.manage'), approveReturn);
@@ -23,6 +26,5 @@ router.patch('/:id/receive', requirePermission('inventory.manage', 'returns.mana
 router.patch('/:id/process', requirePermission('inventory.manage', 'returns.manage'), processReturn);
 router.patch('/:id/issue-credit-note', requirePermission('credit_notes.manage'), issueCreditNote);
 router.patch('/:id/complete', requirePermission('returns.manage'), completeReturn);
-router.get('/eligible-orders', requirePermission('returns.manage'), getEligibleOrders);
 
 export default router;

@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import Category from '../models/Category.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createCategory = asyncHandler(async (req, res) => {
     let { code, name } = req.body;
@@ -11,7 +12,7 @@ export const createCategory = asyncHandler(async (req, res) => {
 
     // Check if category already exists (case-insensitive)
     const existing = await Category.findOne({
-        name: { $regex: new RegExp(`^${name}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(name)}$`, 'i') },
     });
     if (existing) {
         if (existing.deletedAt) {
@@ -42,8 +43,8 @@ export const getCategories = asyncHandler(async (req, res) => {
 
     if (search) {
         filter.$or = [
-            { name: { $regex: search, $options: 'i' } },
-            { code: { $regex: search, $options: 'i' } },
+            { name: { $regex: escapeRegex(search), $options: 'i' } },
+            { code: { $regex: escapeRegex(search), $options: 'i' } },
         ];
     }
     if (type) filter.type = type;

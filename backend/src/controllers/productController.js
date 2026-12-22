@@ -5,6 +5,7 @@ import PartCounter from '../models/PartCounter.js';
 import ProductionBatch from '../models/ProductionBatch.js';
 import backupEmitter, { BACKUP_EVENTS } from '../utils/backupEventEmitter.js';
 import { createAuditLog } from '../utils/auditLogger.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createProduct = asyncHandler(async (req, res) => {
     const product = await Product.create({
@@ -20,7 +21,8 @@ export const createProduct = asyncHandler(async (req, res) => {
             
             let warehouseId = req.body.warehouseId;
             if (!warehouseId) {
-                const wh = await Warehouse.findOne({ deletedAt: null });
+                const wh = await Warehouse.findOne({ isDefault: true, deletedAt: null })
+                    || await Warehouse.findOne({ deletedAt: null });
                 if (wh) {
                     warehouseId = wh._id;
                 }
@@ -451,7 +453,7 @@ export const getProductByBarcode = asyncHandler(async (req, res) => {
         res.status(400); throw new Error('Barcode / product code is required');
     }
 
-    const codeRegex = new RegExp(`^${rawCode}$`, 'i');
+    const codeRegex = new RegExp(`^${escapeRegex(rawCode)}$`, 'i');
     
     // Find matching product by barcode, sku, productCode, or short code
     let product = await Product.findOne({

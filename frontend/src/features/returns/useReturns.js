@@ -36,7 +36,7 @@ export const useApplyCreditNote = () => { const qc = useQueryClient(); return us
 export const useDamages = (filters = {}) => useQuery({ queryKey: ['damages', filters], queryFn: () => damagesApi.list(filters), keepPreviousData: true });
 export const useDamage = (id) => useQuery({ queryKey: ['damage', id], queryFn: () => damagesApi.getById(id), enabled: !!id });
 export const useCreateDamage = () => { const qc = useQueryClient(); return useMutation({ mutationFn: damagesApi.create, onSuccess: success(qc, ['damages', 'stock'], 'Damage recorded'), onError }); };
-export const useUpdateDamage = () => { const qc = useQueryClient(); return useMutation({ mutationFn: damagesApi.update, onSuccess: success(qc, ['damages', 'damage'], 'Damage updated'), onError }); };
+export const useUpdateDamage = () => { const qc = useQueryClient(); return useMutation({ mutationFn: ({ id, data }) => damagesApi.update(id, data), onSuccess: success(qc, ['damages', 'damage'], 'Damage updated'), onError }); };
 export const useDeleteDamage = () => { const qc = useQueryClient(); return useMutation({ mutationFn: damagesApi.delete, onSuccess: success(qc, ['damages'], 'Damage deleted'), onError }); };
 export const useWriteOffDamage = () => { const qc = useQueryClient(); return useMutation({ mutationFn: damagesApi.writeOff, onSuccess: success(qc, ['damages'], 'Written off'), onError }); };
 export const useDamageSummary = () => useQuery({ queryKey: ['damageSummary'], queryFn: damagesApi.summary });

@@ -15,6 +15,7 @@ import { recalculateProjectFinancials } from './projectController.js';
 import { calculatePayslip } from '../services/payrollCalculator.js';
 import PdfPrinter from 'pdfkit-table';
 import { formatHoursHM, minutesToHours, payForHours, payForMinutes } from '../utils/timeFormat.js';
+import { escapeRegex } from '../utils/regex.js';
 
 /**
  * Helper: calculate scheduled salary payment date based on settings
@@ -23,7 +24,7 @@ const calculateScheduledPaymentDate = async (year, month) => {
     const settings = await Settings.findOne();
     if (!settings) {
         // Default to 25th if no settings exist
-        return new Date(year, month, 25);
+        return new Date(year, month - 1, 25);
     }
 
     if (settings.salaryPaymentDayType === 'last_working_day') {
@@ -49,7 +50,7 @@ const calculateScheduledPaymentDate = async (year, month) => {
     } else {
         // Fixed day payment
         const paymentDay = Math.min(settings.salaryPaymentDay || 25, new Date(year, month, 0).getDate());
-        return new Date(year, month, paymentDay);
+        return new Date(year, month - 1, paymentDay);
     }
 };
 
@@ -244,7 +245,12 @@ export const processPayroll = asyncHandler(async (req, res) => {
 
     const workingDays = await countWorkingDays(periodYear, periodMonth);
 
+    const periodStartDate = new Date(periodYear, periodMonth - 1, 1);
+    const periodEndDate = new Date(periodYear, periodMonth, 0);
+    const scheduledPaymentDate = await calculateScheduledPaymentDate(periodYear, periodMonth);
+
     const payslips = [];
+    const deductedAdvanceIds = [];
 
     for (const emp of employees) {
         const isHourly = emp.salaryStructureId?.frequency === 'hourly' || (!emp.basicSalary && emp.basicWageRate > 0);
@@ -315,8 +321,9 @@ export const processPayroll = asyncHandler(async (req, res) => {
 
         let totalAdvanceForEmp = 0;
         advances.forEach((adv) => {
-            const advAmt = adv.amount || 0;
+            const advAmt = adv.remainingBalance > 0 ? adv.remainingBalance : adv.amount || 0; // part may be repaid already
             totalAdvanceForEmp += advAmt;
+            deductedAdvanceIds.push(adv._id);
             otherDeductions.push({
                 name: `Salary Advance (${adv.advanceType === 'percentage' ? adv.requestedPercentage + '%' : 'LKR ' + advAmt})`,
                 amount: advAmt,
@@ -398,10 +405,6 @@ export const processPayroll = asyncHandler(async (req, res) => {
         });
     }
 
-    const periodStartDate = new Date(periodYear, periodMonth - 1, 1);
-    const periodEndDate = new Date(periodYear, periodMonth, 0);
-    const scheduledPaymentDate = await calculateScheduledPaymentDate(periodYear, periodMonth);
-
     const payroll = new Payroll({
         periodMonth, periodYear, periodStartDate, periodEndDate, scheduledPaymentDate,
         payslips,
@@ -413,10 +416,10 @@ export const processPayroll = asyncHandler(async (req, res) => {
     await payroll.save();
 
     // Mark deducted advances as deducted in DB
-    const processedEmpIds = employees.map(e => e._id);
     await SalaryAdvance.updateMany(
-        { employeeId: { $in: processedEmpIds }, status: 'approved', isDeducted: false },
-        { $set: { isDeducted: true, deductedPayrollId: payroll._id } }
+        { _id: { $in: deductedAdvanceIds } },
+        [{ $set: { isDeducted: true, deductedPayrollId: payroll._id, amountPaid: '$amount', remainingBalance: 0 } }],
+        { updatePipeline: true }
     );
 
     // Calculate and return the next salary period
@@ -604,7 +607,7 @@ export const getMyPayslips = asyncHandler(async (req, res) => {
         throw new Error('Employee profile not found for this user');
     }
 
-    const payrolls = await Payroll.find({ 'payslips.employeeId': emp._id, status: 'approved' })
+    const payrolls = await Payroll.find({ 'payslips.employeeId': emp._id, status: { $in: ['approved', 'paid'] } })
         .select('payrollNumber periodMonth periodYear periodStartDate periodEndDate payslips.$');
 
     const payslips = payrolls.map(p => {
@@ -887,6 +890,20 @@ export const processDailyPayout = asyncHandler(async (req, res) => {
     const payoutDate = date ? new Date(date) : new Date();
     const createdPayments = [];
 
+    // A second click, or a second open tab, must not pay the same day twice
+    const dayStart = new Date(payoutDate); dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(payoutDate); dayEnd.setHours(23, 59, 59, 999);
+    const paidAlready = await DailyWagePayment.findOne({
+        employeeId: { $in: payouts.map((item) => item.employeeId) },
+        date: { $gte: dayStart, $lte: dayEnd },
+        deletedAt: null,
+        status: { $ne: 'cancelled' },
+    });
+    if (paidAlready) {
+        res.status(400);
+        throw new Error(`${paidAlready.employeeName} is already paid for this day (${paidAlready.voucherNumber})`);
+    }
+
     for (const item of payouts) {
         const {
             employeeId, employeeCode, employeeName, payType,
@@ -985,9 +1002,9 @@ export const getDailyPayrollHistory = asyncHandler(async (req, res) => {
 
     if (search) {
         filter.$or = [
-            { employeeName: new RegExp(search, 'i') },
-            { employeeCode: new RegExp(search, 'i') },
-            { voucherNumber: new RegExp(search, 'i') }
+            { employeeName: new RegExp(escapeRegex(search), 'i') },
+            { employeeCode: new RegExp(escapeRegex(search), 'i') },
+            { voucherNumber: new RegExp(escapeRegex(search), 'i') }
         ];
     }
 

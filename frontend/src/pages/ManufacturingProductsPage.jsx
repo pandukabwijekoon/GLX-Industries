@@ -15,12 +15,14 @@ import {
     X,
     UserCheck,
     AlertCircle,
+    Pencil,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import PageHeader from '../components/ui/PageHeader';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import Modal from '../components/ui/Modal';
 import EmptyState from '../components/ui/EmptyState';
 import { manufacturingProductsApi } from '../features/manufacturingProducts/manufacturingProductsApi';
 import { invalidateStockQueries } from '../features/stock/useStock';
@@ -58,6 +60,9 @@ export default function ManufacturingProductsPage() {
     const [checkedMap, setCheckedMap] = useState({});
     const [rowInputs, setRowInputs] = useState({});
     const [rowErrors, setRowErrors] = useState({});
+
+    // Saved entry open in the Edit window: { item, date, manufacturingQty, manufacturingPerson, specialNote }
+    const [editing, setEditing] = useState(null);
 
     // Fetch manufacturing products for selected date
     const {
@@ -310,6 +315,65 @@ export default function ManufacturingProductsPage() {
         });
     };
 
+    // Edit one saved entry. The server moves stock by the difference in quantity.
+    const editMutation = useMutation({
+        mutationFn: manufacturingProductsApi.saveRecords,
+        onSuccess: (_res, { items: [saved] }) => {
+            toast.success(t('mfg.editSuccess', { name: saved.itemName }));
+            // Other ticked rows keep their unsaved input; this row reloads from the server
+            setCheckedMap((prev) => ({ ...prev, [saved.itemCode]: false }));
+            setEditing(null);
+            queryClient.invalidateQueries({ queryKey: ['manufacturing-products'] });
+            invalidateStockQueries(queryClient);
+        },
+        onError: (err) => {
+            toast.error(err.response?.data?.message || 'Failed to update manufacturing record');
+        },
+    });
+
+    const openEdit = (item) =>
+        setEditing({
+            item,
+            date: selectedDate,
+            manufacturingQty: String(item.manufacturingQty ?? ''),
+            manufacturingPerson: item.manufacturingPerson || '',
+            specialNote: item.specialNote || '',
+        });
+
+    const closeEdit = () => {
+        if (!editMutation.isPending) setEditing(null);
+    };
+
+    const handleEditSubmit = (e) => {
+        e.preventDefault();
+        if (editMutation.isPending) return;
+        const { item, date } = editing;
+        const names = { code: item.itemCode, name: item.itemName };
+        const qty = Number(editing.manufacturingQty);
+        const person = editing.manufacturingPerson.trim();
+        if (!(qty > 0)) {
+            toast.error(t('mfg.errQtyRequired', names));
+            return;
+        }
+        if (!person) {
+            toast.error(t('mfg.errPersonRequired', names));
+            return;
+        }
+        editMutation.mutate({
+            date,
+            items: [
+                {
+                    productId: item.productId,
+                    itemCode: item.itemCode,
+                    itemName: item.itemName,
+                    manufacturingQty: qty,
+                    manufacturingPerson: person,
+                    specialNote: editing.specialNote.trim(),
+                },
+            ],
+        });
+    };
+
     const recordedCount = mfgData?.savedCount || 0;
 
     return (
@@ -463,7 +527,7 @@ export default function ManufacturingProductsPage() {
                 ))}
             </datalist>
 
-            {/* ── Manufacturing Products Table (Exact 6 Required Columns in Order) ── */}
+            {/* ── Manufacturing Products Table (6 data columns, then Edit) ── */}
             <Card className="overflow-hidden border border-gray-200 dark:border-slate-700 relative">
                 {isLoading ? (
                     <div className="py-16 text-center text-gray-500 dark:text-slate-400 text-sm">
@@ -524,6 +588,11 @@ export default function ManufacturingProductsPage() {
                                         {/* 6. Special Note */}
                                         <th className="sticky top-0 z-20 min-w-[240px] px-4 py-3.5 text-left text-xs font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 whitespace-nowrap">
                                             {t('mfg.colSpecialNote')}
+                                        </th>
+
+                                        {/* 7. Edit */}
+                                        <th className="sticky top-0 z-20 w-28 px-4 py-3.5 text-center text-xs font-bold text-gray-600 dark:text-slate-300 uppercase tracking-wider bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 whitespace-nowrap">
+                                            {t('mfg.colEdit')}
                                         </th>
                                     </tr>
                                 </thead>
@@ -738,6 +807,22 @@ export default function ManufacturingProductsPage() {
                                                         }`}
                                                     />
                                                 </td>
+
+                                                {/* 7. Edit (only entries already saved for this date) */}
+                                                <td className="px-4 py-3 text-center border-b border-gray-100 dark:border-slate-800/60">
+                                                    {item.isSavedForDate && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => openEdit(item)}
+                                                            aria-label={`${t('mfg.editBtn')} ${item.itemName}`}
+                                                        >
+                                                            <Pencil size={14} className="mr-1.5" />
+                                                            {t('mfg.editBtn')}
+                                                        </Button>
+                                                    )}
+                                                </td>
                                             </tr>
                                         );
                                     })}
@@ -778,6 +863,84 @@ export default function ManufacturingProductsPage() {
                     <div className="absolute inset-0 bg-white/20 dark:bg-slate-900/20 pointer-events-none" />
                 )}
             </Card>
+
+            {/* ── Edit Saved Entry ── */}
+            <Modal isOpen={Boolean(editing)} onClose={closeEdit} title={t('mfg.editModalTitle')} size="md">
+                {editing && (
+                    <form onSubmit={handleEditSubmit} noValidate className="space-y-4">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                            <p className="font-semibold">{editing.item.itemName}</p>
+                            <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                                {editing.item.itemCode} · {editing.date}
+                            </p>
+                        </div>
+                        <div>
+                            <label
+                                htmlFor="mfg-edit-qty"
+                                className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5"
+                            >
+                                {t('mfg.colMfgQty')}
+                            </label>
+                            <input
+                                id="mfg-edit-qty"
+                                type="number"
+                                min="0.01"
+                                step="any"
+                                value={editing.manufacturingQty}
+                                onChange={(e) =>
+                                    setEditing((prev) => ({ ...prev, manufacturingQty: e.target.value }))
+                                }
+                                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <div>
+                            <label
+                                htmlFor="mfg-edit-person"
+                                className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5"
+                            >
+                                {t('mfg.colMfgPerson')}
+                            </label>
+                            <input
+                                id="mfg-edit-person"
+                                type="text"
+                                list="mfg-employee-suggestions"
+                                value={editing.manufacturingPerson}
+                                onChange={(e) =>
+                                    setEditing((prev) => ({ ...prev, manufacturingPerson: e.target.value }))
+                                }
+                                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <div>
+                            <label
+                                htmlFor="mfg-edit-note"
+                                className="block text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5"
+                            >
+                                {t('mfg.colSpecialNote')}
+                            </label>
+                            <input
+                                id="mfg-edit-note"
+                                type="text"
+                                value={editing.specialNote}
+                                onChange={(e) =>
+                                    setEditing((prev) => ({ ...prev, specialNote: e.target.value }))
+                                }
+                                className="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-[#132238] text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{t('mfg.editStockHint')}</p>
+                        <div className="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-slate-800">
+                            <Button type="button" variant="outline" onClick={closeEdit}>
+                                {t('common.cancel')}
+                            </Button>
+                            <Button type="submit" variant="primary" loading={editMutation.isPending}>
+                                <Save size={15} className="mr-1.5" />
+                                {t('mfg.editSave')}
+                            </Button>
+                        </div>
+                    </form>
+                )}
+            </Modal>
         </div>
     );
 }

@@ -1,5 +1,6 @@
 import asyncHandler from 'express-async-handler';
 import InsuranceCompany from '../models/InsuranceCompany.js';
+import { escapeRegex } from '../utils/regex.js';
 
 export const createInsuranceCompany = asyncHandler(async (req, res) => {
     const { name, code, contactPhone } = req.body;
@@ -11,7 +12,7 @@ export const createInsuranceCompany = asyncHandler(async (req, res) => {
     const trimmedName = name.trim();
     // Check if already exists (case-insensitive)
     const existing = await InsuranceCompany.findOne({
-        name: { $regex: new RegExp(`^${trimmedName}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(trimmedName)}$`, 'i') },
     }).setOptions({ includeDeleted: true });
     if (existing) {
         if (existing.deletedAt) {
@@ -38,7 +39,7 @@ export const getInsuranceCompanies = asyncHandler(async (req, res) => {
     const filter = { deletedAt: null };
 
     if (search) {
-        filter.name = { $regex: search, $options: 'i' };
+        filter.name = { $regex: escapeRegex(search), $options: 'i' };
     }
     if (isActive !== undefined && isActive !== '' && isActive !== null) {
         filter.isActive = isActive === 'true' || isActive === true;

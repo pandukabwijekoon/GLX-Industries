@@ -627,7 +627,7 @@ export default function PosPage() {
     return (
         <div
             data-no-dom-i18n="true"
-            className="h-screen flex flex-col bg-gray-100 dark:bg-slate-900 -m-3 sm:-m-4 lg:-m-6 overflow-hidden"
+            className="h-[calc(100%+1.5rem)] sm:h-[calc(100%+2rem)] lg:h-[calc(100%+3rem)] flex flex-col bg-gray-100 dark:bg-slate-900 -m-3 sm:-m-4 lg:-m-6 overflow-hidden"
         >
             {/* ─── TOP BAR ─── */}
             <div className="bg-white dark:bg-[#111F33] border-b border-gray-200 dark:border-slate-800 shadow-xs z-20 flex-shrink-0">
@@ -1135,7 +1135,7 @@ export default function PosPage() {
                 </div>
 
                 {/* ─── DESKTOP CART (lg+) ─── */}
-                <div className="hidden lg:flex w-[360px] xl:w-[400px] bg-white dark:bg-[#111F33] border-l border-gray-200 dark:border-slate-800 flex-col shadow-xl">
+                <div className="hidden lg:flex w-[360px] xl:w-[400px] bg-white dark:bg-[#111F33] border-l border-gray-200 dark:border-slate-800 flex-col shadow-xl overflow-y-auto">
                     <CartPanel
                         cart={cart}
                         stockMap={stockMap}
@@ -1229,7 +1229,7 @@ export default function PosPage() {
 
                     <div
                         ref={cartDrawerRef}
-                        className="relative bg-white dark:bg-[#111F33] rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col animate-slideUp text-gray-900 dark:text-white"
+                        className="relative bg-white dark:bg-[#111F33] rounded-t-3xl shadow-2xl max-h-[85vh] overflow-y-auto flex flex-col animate-slideUp text-gray-900 dark:text-white"
                         style={{
                             animation: 'slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
                         }}
@@ -1530,7 +1530,7 @@ function CartPanel({
     return (
         <>
             <div
-                className={`flex-1 overflow-y-auto ${embedded ? 'p-4' : 'px-4 pt-2 pb-3'} space-y-2`}
+                className={`flex-1 min-h-[5.5rem] overflow-y-auto ${embedded ? 'p-4' : 'px-4 pt-2 pb-3'} space-y-2`}
             >
                 {cart.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 text-gray-400">
@@ -1641,7 +1641,7 @@ function CartPanel({
             </div>
 
             {cart.length > 0 && (
-                <div className="border-t border-gray-100 dark:border-slate-800 bg-white dark:bg-[#111F33] flex-shrink-0 px-4 pt-3 pb-5 space-y-2.5">
+                <div className="border-t border-gray-100 dark:border-slate-800 bg-white dark:bg-[#111F33] flex-shrink-0 px-4 pt-3 space-y-2.5">
                     <div className="space-y-1.5">
                         <div className="flex justify-between text-sm text-gray-600 dark:text-slate-300">
                             <span>{t('pos.subtotal')}</span>
@@ -1865,7 +1865,7 @@ function CartPanel({
                     </div>
 
                     {/* Action buttons */}
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="sticky bottom-0 bg-white dark:bg-[#111F33] grid grid-cols-2 gap-2 pt-1 pb-5">
                         <button
                             onClick={() => handleCheckout(true)}
                             disabled={!customerId || isPending}

@@ -34,7 +34,7 @@ export const validateYield = async (batch) => {
                 recipient: batch.createdBy,
                 type: 'notification:low_yield',
                 title: 'Low Production Yield',
-                message: `Batch ${batch.batchNumber} has a yield deviation of ${deviationPercent.toFixed(1)}%, which exceeds tolerance.`,
+                message: `Batch ${batch.batchNo} has a yield deviation of ${deviationPercent.toFixed(1)}%, which exceeds tolerance.`,
                 link: `/manufacturing/batches/${batch._id}`
             });
         }

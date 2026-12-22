@@ -21,6 +21,7 @@ export default function BankTransactionsPage() {
     const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         accountId: '',
+        toAccountId: '',
         type: 'deposit',
         amount: '',
         referenceNo: '',
@@ -56,23 +57,10 @@ export default function BankTransactionsPage() {
             // Sort by date descending
             allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
             setTransactions(allTransactions);
-
-            // Fallback stubs if no transactions exist yet
-            if (allTransactions.length === 0) {
-                setTransactions([
-                    { _id: 't1', date: '2026-07-22', type: 'deposit', amount: 85000, referenceNo: 'REF-849102', description: 'Customer payment - ITALANKA ABRASIVES', accountName: 'Commercial Bank (8204910)' },
-                    { _id: 't2', date: '2026-07-20', type: 'withdrawal', amount: 15000, referenceNo: 'CHQ-002948', description: 'Office supplies replenishment', accountName: 'Seylan Bank (1029481)' },
-                    { _id: 't3', date: '2026-07-18', type: 'transfer', amount: 50000, referenceNo: 'TRF-001294', description: 'Internal cash transfer', accountName: 'Commercial Bank (8204910)' }
-                ]);
-            }
         } catch (err) {
             console.error('Error fetching bank transaction data:', err);
-            // Fallback stub data
-            setTransactions([
-                { _id: 't1', date: '2026-07-22', type: 'deposit', amount: 85000, referenceNo: 'REF-849102', description: 'Customer payment - ITALANKA ABRASIVES', accountName: 'Commercial Bank (8204910)' },
-                { _id: 't2', date: '2026-07-20', type: 'withdrawal', amount: 15000, referenceNo: 'CHQ-002948', description: 'Office supplies replenishment', accountName: 'Seylan Bank (1029481)' },
-                { _id: 't3', date: '2026-07-18', type: 'transfer', amount: 50000, referenceNo: 'TRF-001294', description: 'Internal cash transfer', accountName: 'Commercial Bank (8204910)' }
-            ]);
+            setTransactions([]);
+            toast.error(err.response?.data?.message || 'Failed to load bank transactions');
         } finally {
             setLoading(false);
         }
@@ -88,12 +76,16 @@ export default function BankTransactionsPage() {
             toast.error('Please select an account and enter an amount');
             return;
         }
+        if (formData.type === 'transfer' && !formData.toAccountId) {
+            toast.error('Please select the account to transfer to');
+            return;
+        }
 
         setSubmitting(true);
         try {
-            // Post transaction using post ledger endpoint if available, or simulate locally
             const postData = {
                 type: formData.type,
+                toAccountId: formData.type === 'transfer' ? formData.toAccountId : undefined,
                 amount: parseFloat(formData.amount),
                 referenceNo: formData.referenceNo,
                 description: formData.description,
@@ -106,19 +98,7 @@ export default function BankTransactionsPage() {
             fetchData();
         } catch (err) {
             console.error('Error posting transaction:', err);
-            // Fallback simulation: add transaction locally
-            const newTx = {
-                _id: Math.random().toString(),
-                date: formData.date,
-                type: formData.type,
-                amount: parseFloat(formData.amount),
-                referenceNo: formData.referenceNo || 'MANUAL',
-                description: formData.description || 'Manual entry',
-                accountName: accounts.find(a => a._id === formData.accountId)?.bankName || 'Unknown Bank'
-            };
-            setTransactions(prev => [newTx, ...prev]);
-            toast.success('Transaction added (local simulation)');
-            setShowModal(false);
+            toast.error(err.response?.data?.message || 'Failed to save the transaction');
         } finally {
             setSubmitting(false);
         }
@@ -128,7 +108,7 @@ export default function BankTransactionsPage() {
         const matchesSearch = (tx.description || '').toLowerCase().includes(search.toLowerCase()) || 
                               (tx.referenceNo || '').toLowerCase().includes(search.toLowerCase());
         const matchesAccount = !accountFilter || tx.accountId === accountFilter || tx.accountName.includes(accountFilter);
-        const matchesType = !typeFilter || tx.type === typeFilter;
+        const matchesType = !typeFilter || (typeFilter === 'transfer' ? tx.isTransfer : tx.type === typeFilter);
         const matchesDate = (!startDate || new Date(tx.date) >= new Date(startDate)) &&
                             (!endDate || new Date(tx.date) <= new Date(`${endDate}T23:59:59.999`));
         return matchesSearch && matchesAccount && matchesType && matchesDate;
@@ -152,6 +132,7 @@ export default function BankTransactionsPage() {
                     onClick={() => {
                         setFormData({
                             accountId: accounts[0]?._id || '',
+                            toAccountId: '',
                             type: 'deposit',
                             amount: '',
                             referenceNo: '',
@@ -312,6 +293,22 @@ export default function BankTransactionsPage() {
                                     />
                                 </div>
                             </div>
+
+                            {formData.type === 'transfer' && (
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Transfer To</label>
+                                    <select
+                                        value={formData.toAccountId}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, toAccountId: e.target.value }))}
+                                        className="w-full p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg text-xs bg-white dark:bg-[#132238] text-slate-700 dark:text-white outline-none"
+                                    >
+                                        <option value="">Select Account</option>
+                                        {accounts.filter(acc => acc._id !== formData.accountId).map(acc => (
+                                            <option key={acc._id} value={acc._id}>{acc.bankName} ({acc.accountNumber})</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                 <div>

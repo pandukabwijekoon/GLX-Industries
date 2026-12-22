@@ -299,10 +299,16 @@ export default function AttendancePage() {
         }
         const [inH, inM] = r.checkInTime.split(':').map(Number);
         const [outH, outM] = r.checkOutTime.split(':').map(Number);
-        const diffM = Math.max(0, (outH * 60 + outM) - (inH * 60 + inM));
+        const span = (outH * 60 + outM) - (inH * 60 + inM);
+        const diffM = span < 0 ? span + 24 * 60 : span; // out before in = night shift
         const hours = minutesToHours(diffM); // exact real time
         const salary = payForMinutes(diffM, r.hourlyRate);
         return { hours, salary, isAbsent: false };
+    };
+
+    // Enter moves to the next time box
+    const focusBulkCell = (row, col) => {
+        document.querySelector(`[data-bulk-row="${row}"][data-bulk-col="${col}"]`)?.focus();
     };
 
     const submitBulk = async () => {
@@ -810,7 +816,7 @@ export default function AttendancePage() {
                                         const q = bulkSearchQuery.toLowerCase();
                                         return r.employeeName.toLowerCase().includes(q) || (r.employeeCode && r.employeeCode.toLowerCase().includes(q));
                                     })
-                                    .map((r) => {
+                                    .map((r, idx) => {
                                         const realIdx = bulkRecords.findIndex(item => item.employeeId === r.employeeId);
                                         const wageStats = calcBulkRowWage(r);
                                         const isAbsentOrLeave = ['absent', 'leave'].includes(r.status);
@@ -1071,7 +1077,8 @@ export default function AttendancePage() {
                                     {(() => {
                                         const [inH, inM] = manualCheckIn.split(':').map(Number);
                                         const [outH, outM] = manualCheckOut.split(':').map(Number);
-                                        const diffM = Math.max(0, (outH * 60 + outM) - (inH * 60 + inM));
+                                        const span = (outH * 60 + outM) - (inH * 60 + inM);
+        const diffM = span < 0 ? span + 24 * 60 : span; // out before in = night shift
                                         const sal = payForMinutes(diffM, manualModalRecord.hourlyRate);
                                         return `${getActiveCurrSymbol()} ${sal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                                     })()}
